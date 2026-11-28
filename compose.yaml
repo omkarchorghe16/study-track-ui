@@ -1,0 +1,16 @@
+# Runs only the UI in Docker, with the API (docker compose up in study-track-api, or mvn spring-boot:run) on the host.
+# Open http://localhost:8080. Set FRONTEND_ORIGIN=http://localhost:8080 in the API's .env, so the API accepts it.
+# For the whole stack (database, API and UI) use compose.stack.yaml in the study-track-api repository.
+services:
+  study-track-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: study-track-ui:local
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${UI_PORT:-8080}:80"
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8083}

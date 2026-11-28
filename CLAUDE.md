@@ -36,6 +36,10 @@ npm run typecheck                           # tsc --noEmit -p tsconfig.app.json 
 
 `npm test` does not work yet (no spec files).
 
+Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves the app, forwards `/api` to `API_UPSTREAM`),
+`compose.yaml` (UI only), `k8s/` and `scripts/deploy-local-k8s.sh`; the combined deploy script is in `study-track-api`
+(`scripts/deploy-local-stack.sh`). See the README.
+
 ## Related repositories (siblings in ../)
 
 - `study-track-api` (8083): the only backend. Flyway migrations; keep its H2 `test-schema.sql` in step.

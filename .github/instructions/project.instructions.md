@@ -13,6 +13,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `proxy.conf.json` sends `/api` to `http://localhost:8083`. Never put a host in a service URL.
 - `environment.apiDocsBaseUrl` is only for links that open on the API itself (Swagger UI).
 - There is no authentication; the API acts as its configured user (1). Never send a user id.
+- In Docker and Kubernetes the app is served by nginx (`nginx/default.conf.template`, `Dockerfile`), which forwards `/api` and the API
+  docs to `API_UPSTREAM`; keep the app calling relative `/api` paths so it needs no host or CORS setting. nginx keeps the browser's
+  `Host` (with port) when it forwards, because the API compares it with `Origin`; do not change that to `$host`. The proxy timeout
+  (300 s) and upload limit (25 MB) match AI explanations and 20 MB imports; change them together with the API and the ingress
+  annotations in `k8s/ingress.yaml`. The k8s scripts refuse any `kubectl` context other than `docker-desktop`.
 - Show failures with `apiErrorMessage` (`core/services/api-error.ts`).
 
 ## Components

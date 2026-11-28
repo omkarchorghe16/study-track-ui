@@ -1,0 +1,8 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before the templates are filled. Sets the DNS servers nginx uses to find
+# the API at request time (not only at start), so the UI starts even when the API is not up yet and follows it
+# when its address changes. The official image sets the same variable; this makes sure it exists.
+if [ -z "${NGINX_LOCAL_RESOLVERS:-}" ]; then
+  NGINX_LOCAL_RESOLVERS="$(awk 'BEGIN{ORS=" "} $1=="nameserver" {if ($2 ~ ":") {print "["$2"]"} else {print $2}}' /etc/resolv.conf)"
+  export NGINX_LOCAL_RESOLVERS
+fi

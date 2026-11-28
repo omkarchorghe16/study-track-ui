@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+.idea
+.angular
+dist
+node_modules
+npm-debug.log*
+k8s
+scripts
+*.md
