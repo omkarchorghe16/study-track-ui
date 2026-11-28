@@ -44,6 +44,10 @@ Start `study-track-api` first (see its README). If it is not running, pages say
 
 ## Docker and Kubernetes (Mac)
 
+**To start everything with one click** (PostgreSQL, API and this UI, in Docker Desktop's Kubernetes or in Docker), use the launchers in the
+`study-track-api` repository: double-click `Start-StudyTrack-Kubernetes.command` or `Start-StudyTrack-Docker.command` in Finder, or press Run
+on the `StudyTrack: start ...` configurations in IntelliJ (see that README, "One-click start"). The details below are for doing it by hand.
+
 The UI image (`Dockerfile`) builds the Angular app and serves it with nginx, which also forwards `/api` and the API docs
 (`/swagger-ui`, `/v3/api-docs`) to the API. So the app keeps calling relative `/api` paths, people open **one address**, and
 there is no CORS to set up. nginx finds the API when a request arrives, so the UI container starts even before the API is ready.
