@@ -26,6 +26,7 @@ import { ExplanationPanelComponent } from './explanation-panel.component';
 import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { QuickQuestionDialogComponent } from './quick-question-dialog.component';
 import { TopicDialogComponent } from './topic-dialog.component';
+import { TopicOverviewComponent } from './topic-overview.component';
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +44,7 @@ const PAGE_SIZE = 20;
   imports: [
     ShellComponent, RouterLink, FormsModule, TopicTreeComponent, TopicDialogComponent, ConfirmDialogComponent,
     ProgressBarComponent, RichContentComponent, QuickQuestionDialogComponent, QuestionsCsvDialogComponent, ExplanationPanelComponent,
+    TopicOverviewComponent,
   ],
   templateUrl: './subject-detail.component.html',
   styleUrl: './subject-detail.component.scss',
@@ -134,6 +136,13 @@ export class SubjectDetailComponent {
     this.router.navigate([], { queryParams: { topic: topicId }, replaceUrl: true });
     // Best effort: a failed save only means "Continue" points at the previous place.
     this.progressService.saveResumePoint(this.id(), topicId, null).subscribe({ error: () => undefined });
+  }
+
+  /** Like selecting in the tree, but Back returns to the topic cards the user came from. */
+  protected openTopic(topicId: number): void {
+    this.router.navigate([], { queryParams: { topic: topicId } });
+    this.progressService.saveResumePoint(this.id(), topicId, null).subscribe({ error: () => undefined });
+    window.scrollTo({ top: 0 });
   }
 
   protected toggleTopicComplete(topic: TopicNode): void {

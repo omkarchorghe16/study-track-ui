@@ -55,7 +55,8 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
                             [attr.aria-label]="(subject.id === previewId() ? 'Hide topics of ' : 'Preview topics of ') + subject.name"
                             (click)="togglePreview(subject)">{{ subject.id === previewId() ? 'Hide topics' : 'Preview topics' }}</button>
                     @if (subject.copiedSubjectId) {
-                      <a class="btn btn-small btn-success" [routerLink]="['/subjects', subject.copiedSubjectId]" [attr.aria-label]="'Open your ' + subject.name">✓ Added · Open</a>
+                      <a class="btn btn-small btn-primary" [routerLink]="['/subjects', subject.copiedSubjectId]" [attr.aria-label]="'Open your ' + subject.name">Open</a>
+                      <span class="added">✓ Added</span>
                     } @else {
                       <button type="button" class="btn btn-small btn-primary" [disabled]="enrollingId() === subject.id"
                               [attr.aria-label]="'Add ' + subject.name + ' to my subjects'" (click)="enroll(subject)">
@@ -110,7 +111,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
     .track-field{max-width:420px}
     .subject-grid{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
     .subject-card{display:flex;flex-direction:column;gap:8px;padding:18px}.subject-card.previewing{border-color:var(--accent)}
-    .subject-name{font-weight:700}.subject-counts{margin:0;color:var(--muted);font-size:.75rem}
+    .subject-name{font-weight:700}.added{align-self:center;color:var(--muted);font-size:.75rem}.subject-counts{margin:0;color:var(--muted);font-size:.75rem}
     .preview{padding:18px}.preview h2{margin:0 0 10px;font-size:1rem}
     .topic-list{list-style:none;margin:0;padding-left:18px;font-size:.84rem}.topic-list li{margin:4px 0}
     .preview>.topic-list{padding-left:0}.topic-list summary{cursor:pointer}.leaf::before{content:'• ';color:var(--muted)}

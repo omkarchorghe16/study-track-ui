@@ -20,7 +20,7 @@ import { SubjectDialogComponent } from './subject-dialog.component';
         <header class="page-header">
           <div>
             <h1>Subjects</h1>
-            <p>Courses and prep tracks. Click a subject to see all its questions and answers.</p>
+            <p>Courses and prep tracks. Open a subject to see its topics and track your progress.</p>
           </div>
           <div class="actions-row">
             <a class="btn" routerLink="/catalog">Browse catalog</a>
@@ -51,9 +51,7 @@ import { SubjectDialogComponent } from './subject-dialog.component';
                 <p class="subject-counts">{{ subject.topicCount }} topics · {{ subject.itemCount }} items · {{ subject.percentDone }}% done</p>
                 <app-progress-bar [value]="subject.percentDone" [label]="subject.name + ' progress'"></app-progress-bar>
                 <div class="actions-row">
-                  @if (subject.itemCount) {
-                    <a class="btn btn-small btn-primary" [routerLink]="['/study', subject.id]" [attr.aria-label]="'Study ' + subject.name">Study</a>
-                  }
+                  <a class="btn btn-small btn-primary" [routerLink]="['/subjects', subject.id]" [attr.aria-label]="'Open ' + subject.name">Open</a>
                   <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + subject.name" (click)="openEdit(subject)">Edit</button>
                   <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete ' + subject.name" (click)="askDelete(subject)">Delete</button>
                 </div>

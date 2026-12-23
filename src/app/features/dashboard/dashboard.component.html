@@ -61,9 +61,9 @@
               <ul class="study-list">
                 @for (subject of subjectsToStudy(); track subject.id) {
                   <li>
-                    <span>{{ subject.icon || '📘' }} {{ subject.name }}</span>
-                    <a class="btn btn-small btn-primary" [routerLink]="['/study', subject.id]" [attr.aria-label]="'Study ' + subject.name + ': ' + subject.dueCount + ' due, ' + subject.newCount + ' new'">
-                      Study {{ subject.dueCount + subject.newCount }}
+                    <a [routerLink]="['/subjects', subject.id]">{{ subject.icon || '📘' }} {{ subject.name }}</a>
+                    <a class="btn btn-small btn-primary" [routerLink]="['/study', subject.id]" [attr.aria-label]="'Flashcards for ' + subject.name + ': ' + subject.dueCount + ' due, ' + subject.newCount + ' new'">
+                      Flashcards {{ subject.dueCount + subject.newCount }}
                     </a>
                   </li>
                 }
