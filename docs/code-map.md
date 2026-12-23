@@ -7,7 +7,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Route | Files | Services |
 |---|---|---|
-| `/dashboard` (also `/`) | `features/dashboard/` | stats, progress |
+| `/dashboard` (also `/`) | `features/dashboard/` | stats (with study goal), progress |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
 | `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, explanations, users, toast |
 | `/topics` | `features/topics/` | topics, toast |

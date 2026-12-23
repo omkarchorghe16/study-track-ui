@@ -40,3 +40,22 @@ export interface StatsOverview {
   /** The last 30 days, oldest first. */
   reviewsPerDay: DailyReviewCount[];
 }
+
+/** One row of GET /api/v1/stats/weak-areas; weakness is 0 to 100. */
+export interface WeakArea {
+  topicId: number;
+  topicName: string;
+  subtopicId: number;
+  subtopicName: string;
+  weakness: number;
+  signalCount: number;
+}
+
+/** Response of /api/v1/study-goal. */
+export interface StudyGoal {
+  /** yyyy-mm-dd */
+  targetDate: string;
+  daysLeft: number;
+  questionsLeft: number;
+  questionsPerDay: number;
+}

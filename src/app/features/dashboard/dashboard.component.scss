@@ -1,7 +1,7 @@
 .card{padding:18px 20px}
 .card h2{margin:0 0 14px}
 .top-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
-.bottom-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+.bottom-grid{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
 .overall-body{display:flex;align-items:center;gap:20px}
 .legend{display:grid;gap:6px;margin:0;font-size:.8rem;flex:1}
 .legend div{display:flex;justify-content:space-between;gap:10px}

@@ -10,6 +10,7 @@ import { ProgressBarComponent } from '../../shared/components/progress-bar/progr
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { environment } from '../../../environments/environment';
 import { ActivityChartComponent } from './activity-chart.component';
+import { StudyPlanComponent } from './study-plan.component';
 import { ProgressRingComponent } from './progress-ring.component';
 
 /**
@@ -19,7 +20,7 @@ import { ProgressRingComponent } from './progress-ring.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [ShellComponent, RouterLink, ProgressBarComponent, ProgressRingComponent, ActivityChartComponent],
+  imports: [ShellComponent, RouterLink, ProgressBarComponent, ProgressRingComponent, ActivityChartComponent, StudyPlanComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
