@@ -35,7 +35,7 @@ type AdminSection = 'visibility' | 'import' | 'explanations';
             </nav>
           </div>
         } @else {
-          <p class="text-muted" role="status">Loading…</p>
+          <p class="skeleton" role="status">Loading…</p>
         }
       </section>
     </app-shell>

@@ -27,7 +27,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
           <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadTracks()">Retry</button></p>
         }
         @if (loadingTracks()) {
-          <p class="text-muted" role="status">Loading the catalog…</p>
+          <p class="skeleton" role="status">Loading the catalog…</p>
         } @else if (!loadError() && tracks().length === 0) {
           <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Use the Admin page to import tracks, topics and subtopics. }</p></div>
         } @else if (tracks().length) {
@@ -43,7 +43,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
             <p class="load-error" role="alert">{{ topicsError() }}</p>
           }
           @if (loadingTopics()) {
-            <p class="text-muted" role="status">Loading topics…</p>
+            <p class="skeleton" role="status">Loading topics…</p>
           } @else {
             <ul class="topic-grid">
               @for (topic of topics(); track topic.id) {
@@ -75,7 +75,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
             <section class="card preview" aria-labelledby="preview-heading">
               <h2 id="preview-heading">{{ topic.name }}: subtopics</h2>
               @if (loadingSubtopics()) {
-                <p class="text-muted" role="status">Loading subtopics…</p>
+                <p class="skeleton" role="status">Loading subtopics…</p>
               } @else if (subtopicsError()) {
                 <p class="load-error" role="alert">{{ subtopicsError() }}</p>
               } @else {

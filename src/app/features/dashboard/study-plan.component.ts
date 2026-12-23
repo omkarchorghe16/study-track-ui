@@ -42,7 +42,7 @@ import { ToastService } from '../../core/services/toast.service';
             }
           </ul>
         } @else {
-          <p class="text-muted" role="status">Loading…</p>
+          <p class="skeleton" role="status">Loading…</p>
         }
       </article>
     </div>

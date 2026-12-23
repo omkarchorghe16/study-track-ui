@@ -12,7 +12,7 @@
       <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
       <p class="text-muted api-hint">Check that study-track-api is running, or open its <a [href]="swaggerUrl" target="_blank" rel="noopener">Swagger UI<span class="sr-only"> (opens in a new tab)</span></a>.</p>
     } @else if (loading() && !stats()) {
-      <p class="text-muted" role="status">Loading your progress…</p>
+      <p class="skeleton" role="status">Loading your progress…</p>
     } @else if (stats(); as stats) {
       @if (stats.totalItems === 0) {
         <div class="card empty-state">
@@ -75,6 +75,7 @@
         </div>
 
         <app-study-plan></app-study-plan>
+        <app-activity-calendar></app-activity-calendar>
 
         <div class="bottom-grid">
           <article class="card" aria-labelledby="topics-heading">

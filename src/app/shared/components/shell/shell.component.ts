@@ -1,6 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { FocusTimerService } from '../../../core/services/focus-timer.service';
 import { UsersService } from '../../../core/services/users.service';
+import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 
 interface NavLink {
@@ -13,12 +15,16 @@ interface NavLink {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, ToastHostComponent],
+  imports: [RouterLink, RouterLinkActive, ToastHostComponent, CommandPaletteComponent],
+  host: { '[class.focus]': 'focus()' },
   template: `
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="layout">
       <aside class="sidebar">
         <a class="brand" routerLink="/dashboard" aria-label="StudyTrack dashboard"><span class="brand-mark" aria-hidden="true">✓</span><span class="name">Study<b>Track</b></span></a>
+        <button type="button" class="jump" aria-label="Jump to a page, topic or question" (click)="palette.open()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Jump to…</span><kbd>⌘K</kbd>
+        </button>
         <nav aria-label="Main navigation">
           @for (link of links(); track link.path) {
             <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="link.label" [title]="link.label">
@@ -26,9 +32,16 @@ interface NavLink {
             </a>
           }
         </nav>
+        <div class="timer">
+          <button type="button" class="btn btn-small" [attr.aria-label]="(timer.running() ? 'Pause' : 'Start') + (timer.onBreak() ? ' break timer' : ' study timer')"
+                  (click)="timer.toggle()">{{ timer.running() ? '❚❚' : '▶' }} {{ timer.label() }}</button>
+          <button type="button" class="btn btn-small btn-ghost" aria-label="Reset timer" (click)="timer.reset()">↺</button>
+          <small>{{ timer.onBreak() ? 'Break' : 'Focus' }}</small>
+        </div>
       </aside>
       <main id="main-content" class="main-panel" tabindex="-1"><ng-content></ng-content></main>
     </div>
+    <app-command-palette #palette></app-command-palette>
     <app-toast-host></app-toast-host>
   `,
   styles: [`
@@ -38,16 +51,22 @@ interface NavLink {
     .brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:700;font-size:1.05rem;letter-spacing:-.02em}.brand b{color:var(--primary)}
     .brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:var(--primary-solid);color:#fff}
     nav{display:flex;flex-direction:column;gap:4px}
+    .jump{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--sunken);color:var(--muted);font-size:.84rem}
+    kbd{margin-left:auto;font:inherit;font-size:.72rem}.timer{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.timer small{width:100%;color:var(--muted);font-size:.72rem;padding-left:4px}
+    :host(.focus) .layout{display:block}:host(.focus) .sidebar{display:none}
     nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;color:var(--muted);font-size:.9rem;font-weight:500;white-space:nowrap}
     nav a:hover{color:var(--text);background:var(--overlay-1)}
     nav a.active{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--primary) 18%,transparent)}nav a.active svg{stroke:var(--primary)}
     svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .main-panel{min-width:0;padding:28px clamp(18px,3.5vw,56px);outline:none}
-    @media(max-width:900px){.layout{grid-template-columns:64px minmax(0,1fr)}.sidebar{padding:14px 8px}.brand{justify-content:center;padding:0}.name,nav span{display:none}nav a{justify-content:center}}
+    @media(max-width:900px){.layout{grid-template-columns:64px minmax(0,1fr)}.sidebar{padding:14px 8px}.brand{justify-content:center;padding:0}.name,nav span,.jump span,kbd,.timer{display:none}nav a,.jump{justify-content:center}}
     @media(max-width:620px){.layout{display:block}.sidebar{height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border)}nav{flex-direction:row;overflow:auto}.main-panel{padding:18px}}
   `],
 })
 export class ShellComponent {
+  /** Focus mode: the page without the sidebar. */
+  readonly focus = input(false);
+  protected readonly timer = inject(FocusTimerService);
   private readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },
@@ -55,6 +74,7 @@ export class ShellComponent {
     { path: '/catalog', label: 'Catalog', icon: 'M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13' },
     { path: '/practice', label: 'Practice', icon: 'M12 8v5l3 2M9 2h6M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' },
     { path: '/saved', label: 'Saved', icon: 'M6 3h12v18l-6-4-6 4z' },
+    { path: '/notes', label: 'Notes', icon: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7' },
     { path: '/import', label: 'Import', icon: 'M12 15V4m0 0L8 8m4-4l4 4M4 15v5h16v-5' },
     { path: '/search', label: 'Search', icon: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4' },
     { path: '/settings', label: 'Settings', icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4' },

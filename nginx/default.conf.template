@@ -15,6 +15,11 @@ server {
     add_header Referrer-Policy "same-origin" always;
 
     # Used by Docker and Kubernetes health checks; does not need the API.
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+    }
+
     location = /healthz {
         access_log off;
         default_type text/plain;

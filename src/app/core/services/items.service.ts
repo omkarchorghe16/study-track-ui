@@ -21,6 +21,11 @@ export class ItemsService {
   }
 
   /** Bookmarked questions and those with notes. */
+  /** One page of the items that have notes, by topic and subtopic. */
+  listNotedItems(page = 0, size = 100): Observable<SavedPage> {
+    return this.http.get<SavedPage>(`${ITEMS_URL}/notes`, { params: new HttpParams().set('page', page).set('size', size) });
+  }
+
   listSavedItems(page = 0): Observable<SavedPage> {
     return this.http.get<SavedPage>(`${ITEMS_URL}/saved`, { params: new HttpParams().set('page', page) });
   }

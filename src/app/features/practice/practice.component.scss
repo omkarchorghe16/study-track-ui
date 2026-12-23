@@ -9,3 +9,6 @@ h2 { font-size: 1rem; margin: 24px 0 10px; }
 .history li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; font-size: .85rem; }
 .history a { font-weight: 700; }
 .history strong { margin-left: auto; }
+.trend { display: flex; align-items: flex-end; gap: 10px; max-width: 640px; margin: 0; padding: 14px; list-style: none; }
+.trend li { flex: 1; display: grid; justify-items: center; gap: 4px; font-size: .72rem; }
+.trend i { width: 100%; max-width: 36px; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--primary); }

@@ -49,3 +49,13 @@ dialog.app-dialog::backdrop{background:#0009}
 .btn{transition:background-color .15s,border-color .15s,filter .15s}
 a.card,li.card{transition:border-color .15s,transform .15s}a.card:hover,li.card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+
+/* ---- Loading placeholder: shimmering lines; the words stay for screen readers ---- */
+.skeleton{display:grid;gap:10px;margin:12px 0;font-size:0}
+.skeleton::before,.skeleton::after{content:'';height:14px;border-radius:6px;background:linear-gradient(90deg,var(--overlay-1) 25%,var(--overlay-2) 37%,var(--overlay-1) 63%) 0 0/400% 100%;animation:shimmer 1.4s ease infinite}
+.skeleton::before{height:56px}.skeleton::after{width:70%}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ---- Reading settings (Settings, Appearance) ---- */
+:root[data-text=large]{font-size:112.5%}:root[data-text=larger]{font-size:125%}
+:root[data-width=wide]{--reading-width:1100px}

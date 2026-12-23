@@ -14,7 +14,7 @@
     @if (loadError()) {
       <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
     } @else if (loading()) {
-      <p class="text-muted" role="status">Loading flashcards…</p>
+      <p class="skeleton" role="status">Loading flashcards…</p>
     } @else if (cards().length === 0) {
       <div class="card empty-state">
         <p>Nothing due today in this topic. Come back tomorrow, or add new items.</p>

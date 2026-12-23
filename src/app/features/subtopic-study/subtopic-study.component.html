@@ -1,4 +1,4 @@
-<app-shell>
+<app-shell [focus]="focus()">
   <section class="page-shell study">
     @if (subtopic(); as current) {
       <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -7,14 +7,17 @@
       </nav>
       <header class="page-header">
         <h1>{{ current.name }}</h1>
-        <button type="button" class="btn" [attr.aria-expanded]="discussing() === 'subtopic'" (click)="toggleDiscussion('subtopic')">✨ Discuss this subtopic</button>
+        <div class="actions-row">
+          <button type="button" class="btn" [attr.aria-pressed]="focus()" (click)="focus.set(!focus())">{{ focus() ? 'Exit focus' : 'Focus mode' }}</button>
+          <button type="button" class="btn" [attr.aria-expanded]="discussing() === 'subtopic'" (click)="toggleDiscussion('subtopic')">✨ Discuss this subtopic</button>
+        </div>
       </header>
     }
 
     @if (loadError()) {
       <p class="load-error" role="alert">{{ loadError() }}</p>
     } @else if (loading()) {
-      <p class="text-muted" role="status">Loading questions…</p>
+      <p class="skeleton" role="status">Loading questions…</p>
     } @else if (questions().length === 0) {
       <div class="card empty-state"><p>No questions in this subtopic yet.</p></div>
     } @else if (current(); as question) {
@@ -40,7 +43,7 @@
             <button type="button" class="btn btn-primary" (click)="revealed.set(true)">Show answer</button>
           }
         } @else {
-          <p class="text-muted" role="status">Loading the question…</p>
+          <p class="skeleton" role="status">Loading the question…</p>
         }
       </article>
 
@@ -53,7 +56,7 @@
         <button type="button" class="btn btn-primary" [disabled]="index() + 1 >= questions().length" (click)="goTo(index() + 1)">Next →</button>
       </div>
       <button type="button" class="btn btn-small" [attr.aria-expanded]="discussing() === 'question'" (click)="toggleDiscussion('question')">✨ Discuss this question</button>
-      <p class="keys text-muted">Space: show answer · ← →: previous, next · D: done · L: learning · B: bookmark</p>
+      <p class="keys text-muted">Space: show answer · ← →: previous, next · D: done · L: learning · B: bookmark · F: focus mode</p>
     }
 
     @if (discussing() === 'question' && current(); as question) {

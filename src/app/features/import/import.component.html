@@ -101,7 +101,7 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
           }
         </div>
 
-        @if (candidatesLoading()) { <p class="text-muted" role="status">Loading candidates…</p> }
+        @if (candidatesLoading()) { <p class="skeleton" role="status">Loading candidates…</p> }
         @if (candidates().length) {
           <h2 class="section-heading">Saved questions</h2>
           <p class="text-muted list-hint">Tick a question once you have gone through it; it is saved as completed.
@@ -164,7 +164,7 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
           <p class="card empty-state">No questions were found in this file.</p>
         }
       } @else if (!jobError()) {
-        <p class="text-muted" role="status">Loading the import…</p>
+        <p class="skeleton" role="status">Loading the import…</p>
       }
     }
   </section>

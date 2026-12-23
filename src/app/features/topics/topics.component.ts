@@ -32,7 +32,7 @@ import { TopicDialogComponent } from './topic-dialog.component';
           <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadTopics()">Retry</button></p>
         }
         @if (loading()) {
-          <p class="text-muted" role="status">Loading topics…</p>
+          <p class="skeleton" role="status">Loading topics…</p>
         } @else if (!loadError() && topics().length === 0) {
           <div class="card empty-state">
             <p>No topics yet. Create one for each course or interview track you are preparing.</p>

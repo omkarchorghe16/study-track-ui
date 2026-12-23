@@ -28,7 +28,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         @if (loadError()) {
           <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadSettings()">Retry</button></p>
         } @else if (loading()) {
-          <p class="text-muted" role="status">Loading settings…</p>
+          <p class="skeleton" role="status">Loading settings…</p>
         } @else {
           <form class="card settings-card" (ngSubmit)="save()">
             <h2>LLM for imports</h2>
@@ -91,6 +91,19 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
               </label>
             }
           </fieldset>
+          <div class="field-row">
+            <label class="field"><span>Text size</span>
+              <select (change)="themeService.changeTextSize($any($event.target).value)">
+                @for (size of ['normal', 'large', 'larger']; track size) { <option [value]="size" [selected]="themeService.textSize() === size">{{ size === 'normal' ? 'Normal' : size === 'large' ? 'Large' : 'Larger' }}</option> }
+              </select>
+            </label>
+            <label class="field"><span>Reading width</span>
+              <select (change)="themeService.changeReadingWidth($any($event.target).value)">
+                <option value="normal" [selected]="themeService.readingWidth() === 'normal'">Comfortable</option>
+                <option value="wide" [selected]="themeService.readingWidth() === 'wide'">Wide</option>
+              </select>
+            </label>
+          </div>
           <p class="text-muted note">Saved in this browser.</p>
         </section>
       </section>

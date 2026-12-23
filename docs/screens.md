@@ -13,9 +13,17 @@
 | `/saved` | Bookmarked questions and questions with notes, 20 per page; a title opens it on the study page (`GET /api/v1/items/saved`) | live |
 | `/practice?topic=` | Set up a practice test (topic, subtopics, difficulty, 5 to 50 questions, time limit) and see the latest 20 with their score (`/api/v1/practice`) | live |
 | `/practice/:id` | The test: answer, show the stored answer, mark "I got it", "Partly" or "I did not"; finishes when the time is up; then the score and every question | live |
+| `/notes` | Every item with notes, by topic (`/api/v1/items/notes`); Export downloads one HTML file | live |
 | `/study/:topicId` | Flashcards: cards due today, then new ones; show the answer, rate Again / Hard / Good / Easy (`GET /api/v1/reviews/due`, `POST /api/v1/reviews`). Keys: Space or Enter shows the answer, 1–4 rate it | live |
 | `/import`, `/import?job=` | Import: pick a topic from the list or type a new name (created when the import starts), choose a .docx/.pdf/.md/.txt file (read by the LLM) or a .csv (question, answer, optional subtopic; read directly, no LLM) (≤20 MB, checked before upload) and follow the progress (polled every 2.5 s). Every question is saved to the topic straight away; questions the topic already has are skipped and shown as duplicates. The saved questions are listed with their answers and an unticked "completed" checkbox (ticked = `DONE` in `question_progress`), Open and Edit. Recent imports are listed | live |
 | `/settings` | LLM for imports: provider (Anthropic, OpenAI, Groq, Ollama), model, base URL, on/off, whether the server has the API key, Test connection, Save. Appearance: Dark (default), Light or same as the system, and a theme (Midnight by default; Classic, Mocha, Nord) | live |
 | `/search?q=&topic=` | Full-text search across all items (or one topic): every word must match as a prefix; results show topic › subtopic, a snippet with the matching words highlighted, type, difficulty and status; 20 at a time (`GET /api/v1/items/search`) | live |
 
 Unknown paths redirect to `/dashboard`. There is no login; the API acts as user 1.
+
+## On every page
+
+- **Ctrl or ⌘ K** (or "Jump to…" in the sidebar): pages, topics, questions (`/api/v1/items/search`) and themes.
+- **Study timer** in the sidebar on wide screens: 25 minutes of focus, then a 5 minute break.
+- **Install:** `public/manifest.webmanifest` lets the browser install StudyTrack as an app. It still needs the API; there is no offline mode.
+- Settings → Appearance also has text size and reading width. The subtopic study page has a focus mode (F); Practice shows a score trend; the dashboard shows 12 weeks of reviews (`/api/v1/stats/activity`).

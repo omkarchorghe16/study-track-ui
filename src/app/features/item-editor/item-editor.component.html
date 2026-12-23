@@ -11,7 +11,7 @@
       <p class="load-error" role="alert">{{ loadError() }}</p>
       <a class="btn" routerLink="/topics">Go to topics</a>
     } @else if (loading()) {
-      <p class="text-muted" role="status">Loading…</p>
+      <p class="skeleton" role="status">Loading…</p>
     } @else {
       <form (ngSubmit)="save()" class="card editor-card">
         @if (saveError()) { <p class="form-error" role="alert">{{ saveError() }}</p> }

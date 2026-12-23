@@ -79,7 +79,7 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
             }
           </nav>
         } @else {
-          <p class="text-muted" role="status">Loading item…</p>
+          <p class="skeleton" role="status">Loading item…</p>
         }
       </article>
       <app-confirm-dialog [open]="confirmingDelete()" heading="Delete item?" [busy]="deleteBusy()" [error]="deleteError()"

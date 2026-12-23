@@ -39,7 +39,7 @@
         <button type="button" class="all-items" [class.selected]="!selectedSubtopic()" [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
                 (click)="showAllItems()">All questions · {{ topic()?.itemCount ?? 0 }}</button>
         @if (loadingTree() && tree().length === 0) {
-          <p class="text-muted" role="status">Loading subtopics…</p>
+          <p class="skeleton" role="status">Loading subtopics…</p>
         } @else if (tree().length === 0) {
           <div class="empty-state"><p>No subtopics yet.</p><button type="button" class="btn btn-primary btn-small" (click)="openNewSubtopic(null)">Add the first subtopic</button></div>
         } @else {
@@ -115,7 +115,7 @@
         @if (itemsError()) {
           <p class="load-error" role="alert">{{ itemsError() }}</p>
         } @else if (itemsLoading() && !items()) {
-          <p class="text-muted" role="status">Loading items…</p>
+          <p class="skeleton" role="status">Loading items…</p>
         } @else if (items(); as page) {
           @if (page.items.length === 0) {
             <div class="empty-state">
@@ -178,7 +178,7 @@
                       } @else if (detailError()) {
                         <p class="form-error" role="alert">{{ detailError() }}</p>
                       } @else {
-                        <p class="text-muted" role="status">Loading the answer…</p>
+                        <p class="skeleton" role="status">Loading the answer…</p>
                       }
                     </div>
                   }

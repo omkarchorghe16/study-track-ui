@@ -19,7 +19,8 @@ const PAGE_SIZE = 100;
 
 /**
  * One subtopic (with everything under it), one question at a time. The current question is kept in `?item=` and
- * saved as the topic's resume point. Keys: Space or Enter shows the answer, ← → move, D done, L learning, B bookmark.
+ * saved as the topic's resume point. Keys: Space or Enter shows the answer, ← → move, D done, L learning, B bookmark,
+ * F focus mode (Esc leaves it).
  */
 @Component({
   selector: 'app-subtopic-study',
@@ -50,6 +51,7 @@ export class SubtopicStudyComponent {
   protected readonly detailError = signal<string | null>(null);
   protected readonly revealed = signal(false);
   protected readonly saving = signal(false);
+  protected readonly focus = signal(false);
   /** Which chat is open: about the current question, about the whole subtopic, or none. */
   protected readonly discussing = signal<'question' | 'subtopic' | null>(null);
 
@@ -150,6 +152,8 @@ export class SubtopicStudyComponent {
       d: () => this.mark('DONE'),
       l: () => this.mark('LEARNING'),
       b: () => this.toggleBookmark(),
+      f: () => this.focus.update((on) => !on),
+      Escape: () => this.focus.set(false),
     };
     actions[event.key]?.();
   }

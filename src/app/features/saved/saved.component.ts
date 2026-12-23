@@ -49,7 +49,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
             }
           }
         } @else if (!loadError()) {
-          <p class="text-muted" role="status">Loading saved questions…</p>
+          <p class="skeleton" role="status">Loading saved questions…</p>
         }
       </section>
     </app-shell>

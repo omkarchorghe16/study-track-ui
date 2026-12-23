@@ -39,6 +39,8 @@ export class PracticeComponent {
   protected readonly history = signal<PracticeAttempt[]>([]);
   protected readonly starting = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Scores of the latest finished tests, oldest first. */
+  protected readonly trend = computed(() => this.history().filter((each) => each.finishedAt).slice(0, 10).reverse());
   protected readonly withQuestions = computed(() => this.subtopics().filter((each) => each.totalItemCount > 0));
 
   constructor() {

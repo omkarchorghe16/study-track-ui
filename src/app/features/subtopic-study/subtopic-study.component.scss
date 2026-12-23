@@ -1,4 +1,4 @@
-.study { max-width: 860px; margin: 0 auto; }
+.study { max-width: var(--reading-width, 860px); margin: 0 auto; }
 .counter { margin: 0 0 8px; font-size: .8rem; }
 .question { padding: 22px; }
 .question h2 { margin: 12px 0 16px; font-size: 1.15rem; }

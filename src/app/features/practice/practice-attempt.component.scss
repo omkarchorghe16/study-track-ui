@@ -1,4 +1,4 @@
-.attempt { max-width: 860px; margin: 0 auto; }
+.attempt { max-width: var(--reading-width, 860px); margin: 0 auto; }
 .clock { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .counter { margin: 0 0 8px; font-size: .8rem; }
 .question, .score { padding: 22px; }

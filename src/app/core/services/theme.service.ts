@@ -20,6 +20,11 @@ export const PALETTES: readonly { value: Palette; label: string; hint: string }[
   { value: 'nord', label: 'Nord', hint: 'Cool blue grey, calm' },
 ];
 
+export type TextSize = 'normal' | 'large' | 'larger';
+export type ReadingWidth = 'normal' | 'wide';
+
+const TEXT_KEY = 'studytrack.text';
+const WIDTH_KEY = 'studytrack.width';
 const STORAGE_KEY = 'studytrack.theme';
 const PALETTE_KEY = 'studytrack.palette';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -37,6 +42,9 @@ export class ThemeService {
 
   readonly palette = signal<Palette>('midnight');
 
+  readonly textSize = signal<TextSize>('normal');
+  readonly readingWidth = signal<ReadingWidth>('normal');
+
   constructor() {
     this.darkQuery?.addEventListener('change', () => this.applyTheme());
   }
@@ -45,6 +53,8 @@ export class ThemeService {
   applyStoredTheme(): void {
     this.mode.set(readStoredMode(this.document));
     this.palette.set(readStoredPalette(this.document));
+    this.textSize.set(readStored(this.document, TEXT_KEY, ['normal', 'large', 'larger']));
+    this.readingWidth.set(readStored(this.document, WIDTH_KEY, ['normal', 'wide']));
     this.applyTheme();
   }
 
@@ -68,11 +78,42 @@ export class ThemeService {
     this.applyTheme();
   }
 
+  changeTextSize(size: TextSize): void {
+    this.textSize.set(size);
+    this.remember(TEXT_KEY, size);
+  }
+
+  changeReadingWidth(width: ReadingWidth): void {
+    this.readingWidth.set(width);
+    this.remember(WIDTH_KEY, width);
+  }
+
+  private remember(key: string, value: string): void {
+    try {
+      this.document.defaultView?.localStorage.setItem(key, value);
+    } catch {
+      // Without storage the choice lasts until the page is reloaded.
+    }
+    this.applyTheme();
+  }
+
   private applyTheme(): void {
     const mode = this.mode();
     const resolved = mode === 'system' ? (this.darkQuery?.matches === false ? 'light' : 'dark') : mode;
     this.document.documentElement.dataset['theme'] = resolved;
     this.document.documentElement.dataset['palette'] = this.palette();
+    this.document.documentElement.dataset['text'] = this.textSize();
+    this.document.documentElement.dataset['width'] = this.readingWidth();
+  }
+}
+
+/** The stored value if it is one of those allowed, otherwise the first. */
+function readStored<T extends string>(document: Document, key: string, allowed: readonly T[]): T {
+  try {
+    const stored = document.defaultView?.localStorage.getItem(key);
+    return allowed.find((each) => each === stored) ?? allowed[0];
+  } catch {
+    return allowed[0];
   }
 }
 

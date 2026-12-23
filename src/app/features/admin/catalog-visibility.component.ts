@@ -15,7 +15,7 @@ import { ToastService } from '../../core/services/toast.service';
       <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
     }
     @if (loading()) {
-      <p class="text-muted" role="status">Loading…</p>
+      <p class="skeleton" role="status">Loading…</p>
     }
     @for (track of tracks(); track track.id) {
       <fieldset class="card">

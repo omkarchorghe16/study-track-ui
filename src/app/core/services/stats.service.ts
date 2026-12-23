@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { StatsOverview, StudyGoal, WeakArea } from '../models/stats.models';
+import { DailyReviewCount, StatsOverview, StudyGoal, WeakArea } from '../models/stats.models';
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
@@ -9,6 +9,11 @@ export class StatsService {
 
   getOverview(): Observable<StatsOverview> {
     return this.http.get<StatsOverview>('/api/v1/stats/overview');
+  }
+
+  /** Flashcard reviews per day for the last `days` days, oldest first. */
+  listActivity(days: number): Observable<DailyReviewCount[]> {
+    return this.http.get<DailyReviewCount[]>('/api/v1/stats/activity', { params: { days } });
   }
 
   listWeakAreas(): Observable<WeakArea[]> {
