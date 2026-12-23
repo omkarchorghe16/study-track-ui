@@ -16,10 +16,24 @@ import { Component, ElementRef, effect, input, output, viewChild } from '@angula
       <div class="dialog-body"><ng-content></ng-content></div>
     </dialog>
   `,
-  styles: [`
-    .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 0}
-    .dialog-header h2{margin:0;font-size:1.1rem}.dialog-body{padding:16px 20px 20px}
-  `],
+  styles: [
+    `
+      .dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px 0;
+      }
+      .dialog-header h2 {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+      .dialog-body {
+        padding: 16px 20px 20px;
+      }
+    `,
+  ],
 })
 export class DialogComponent {
   private static nextId = 0;

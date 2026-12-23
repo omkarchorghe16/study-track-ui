@@ -7,40 +7,55 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Browse the shared catalog (track, topic, subtopics) and add a topic, with its subtopics, to your own. */
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [ShellComponent, RouterLink, NgTemplateOutlet],
+  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, NgTemplateOutlet],
   template: `
     <app-shell>
       <section class="page-shell">
         <header class="page-header">
           <div>
             <h1>Catalog</h1>
-            <p>Pick a track, preview its topics and subtopics, and add the ones you want to study to your topics. Starter questions and answers come with them.</p>
+            <p>
+              Pick a track, preview its topics and subtopics, and add the ones you want to study to your topics. Starter questions and
+              answers come with them.
+            </p>
           </div>
         </header>
 
         @if (loadError()) {
-          <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadTracks()">Retry</button></p>
+          <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadTracks()" />
         }
         @if (loadingTracks()) {
           <p class="skeleton" role="status">Loading the catalog…</p>
         } @else if (!loadError() && tracks().length === 0) {
-          <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Use the Admin page to import tracks, topics and subtopics. }</p></div>
+          <app-empty-state
+            ><p>
+              The catalog is empty.
+              @if (isAdmin()) {
+                Use the Admin page to import tracks, topics and subtopics.
+              }
+            </p></app-empty-state
+          >
         } @else if (tracks().length) {
-          <label class="field track-field"><span>Track</span>
+          <label class="field track-field"
+            ><span>Track</span>
             <select [value]="selectedTrackId()" (change)="selectTrack($event)">
               @for (track of tracks(); track track.id) {
-                <option [value]="track.id" [selected]="track.id === selectedTrackId()">{{ track.name }} ({{ track.topicCount }} topics)</option>
+                <option [value]="track.id" [selected]="track.id === selectedTrackId()">
+                  {{ track.name }} ({{ track.topicCount }} topics)
+                </option>
               }
             </select>
           </label>
 
           @if (topicsError()) {
-            <p class="load-error" role="alert">{{ topicsError() }}</p>
+            <app-error-banner [message]="topicsError()" />
           }
           @if (loadingTopics()) {
             <p class="skeleton" role="status">Loading topics…</p>
@@ -48,18 +63,36 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
             <ul class="topic-grid">
               @for (topic of topics(); track topic.id) {
                 <li class="card topic-card" [class.previewing]="topic.id === previewId()">
-                  <span class="topic-name"><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</span>
+                  <span class="topic-name"
+                    ><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</span
+                  >
                   <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.questionCount }} questions</p>
                   <div class="actions-row">
-                    <button type="button" class="btn btn-small" [attr.aria-expanded]="topic.id === previewId()"
-                            [attr.aria-label]="(topic.id === previewId() ? 'Hide subtopics of ' : 'Preview subtopics of ') + topic.name"
-                            (click)="togglePreview(topic)">{{ topic.id === previewId() ? 'Hide subtopics' : 'Preview subtopics' }}</button>
+                    <button
+                      type="button"
+                      class="btn btn-small"
+                      [attr.aria-expanded]="topic.id === previewId()"
+                      [attr.aria-label]="(topic.id === previewId() ? 'Hide subtopics of ' : 'Preview subtopics of ') + topic.name"
+                      (click)="togglePreview(topic)"
+                    >
+                      {{ topic.id === previewId() ? 'Hide subtopics' : 'Preview subtopics' }}
+                    </button>
                     @if (topic.copiedTopicId) {
-                      <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.copiedTopicId]" [attr.aria-label]="'Open your ' + topic.name">Open</a>
+                      <a
+                        class="btn btn-small btn-primary"
+                        [routerLink]="['/topics', topic.copiedTopicId]"
+                        [attr.aria-label]="'Open your ' + topic.name"
+                        >Open</a
+                      >
                       <span class="added">✓ Added</span>
                     } @else {
-                      <button type="button" class="btn btn-small btn-primary" [disabled]="enrollingId() === topic.id"
-                              [attr.aria-label]="'Add ' + topic.name + ' to my topics'" (click)="enroll(topic)">
+                      <button
+                        type="button"
+                        class="btn btn-small btn-primary"
+                        [disabled]="enrollingId() === topic.id"
+                        [attr.aria-label]="(enrollingId() === topic.id ? 'Adding… ' : 'Add to my topics: ') + topic.name"
+                        (click)="enroll(topic)"
+                      >
                         {{ enrollingId() === topic.id ? 'Adding…' : 'Add to my topics' }}
                       </button>
                     }
@@ -77,14 +110,17 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
               @if (loadingSubtopics()) {
                 <p class="skeleton" role="status">Loading subtopics…</p>
               } @else if (subtopicsError()) {
-                <p class="load-error" role="alert">{{ subtopicsError() }}</p>
+                <app-error-banner [message]="subtopicsError()" />
               } @else {
                 <ng-template #branch let-nodes>
                   <ul class="subtopic-list">
                     @for (node of nodes; track node.id) {
                       <li>
                         @if (node.children.length) {
-                          <details><summary>{{ node.name }} <span class="text-muted">({{ node.children.length }})</span></summary>
+                          <details>
+                            <summary>
+                              {{ node.name }} <span class="text-muted">({{ node.children.length }})</span>
+                            </summary>
                             <ng-container *ngTemplateOutlet="branch; context: { $implicit: node.children }"></ng-container>
                           </details>
                         } @else {
@@ -103,19 +139,72 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
             </section>
           }
         }
-
       </section>
     </app-shell>
   `,
-  styles: [`
-    .track-field{max-width:420px}
-    .topic-grid{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-    .topic-card{display:flex;flex-direction:column;gap:8px;padding:18px}.topic-card.previewing{border-color:var(--accent)}
-    .topic-name{font-weight:700}.added{align-self:center;color:var(--muted);font-size:.75rem}.topic-counts{margin:0;color:var(--muted);font-size:.75rem}
-    .preview{padding:18px}.preview h2{margin:0 0 10px;font-size:1rem}
-    .subtopic-list{list-style:none;margin:0;padding-left:18px;font-size:.84rem}.subtopic-list li{margin:4px 0}
-    .preview>.subtopic-list{padding-left:0}.subtopic-list summary{cursor:pointer}.leaf::before{content:'• ';color:var(--muted)}
-  `],
+  styles: [
+    `
+      .track-field {
+        max-width: 420px;
+      }
+      .topic-grid {
+        list-style: none;
+        margin: 0 0 20px;
+        padding: 0;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+      .topic-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px;
+      }
+      .topic-card.previewing {
+        border-color: var(--accent);
+      }
+      .topic-name {
+        font-weight: 700;
+      }
+      .added {
+        align-self: center;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .topic-counts {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .preview {
+        padding: 18px;
+      }
+      .preview h2 {
+        margin: 0 0 10px;
+        font-size: 1rem;
+      }
+      .subtopic-list {
+        list-style: none;
+        margin: 0;
+        padding-left: 18px;
+        font-size: 0.84rem;
+      }
+      .subtopic-list li {
+        margin: 4px 0;
+      }
+      .preview > .subtopic-list {
+        padding-left: 0;
+      }
+      .subtopic-list summary {
+        cursor: pointer;
+      }
+      .leaf::before {
+        content: '• ';
+        color: var(--muted);
+      }
+    `,
+  ],
 })
 export class CatalogComponent {
   private readonly catalogService = inject(CatalogService);

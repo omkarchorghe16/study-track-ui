@@ -9,6 +9,8 @@ import { TopicsService } from '../../core/services/topics.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 const CARDS_PER_SESSION = 100;
 
@@ -19,7 +21,7 @@ const CARDS_PER_SESSION = 100;
 @Component({
   selector: 'app-study',
   standalone: true,
-  imports: [ShellComponent, RouterLink, RichContentComponent, ProgressBarComponent],
+  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent, ProgressBarComponent],
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -48,8 +50,7 @@ export class StudyComponent {
 
   protected readonly current = computed(() => this.cards()[this.position()] ?? null);
   protected readonly finished = computed(() => !this.loading() && this.cards().length > 0 && !this.current());
-  protected readonly percent = computed(() =>
-    this.cards().length ? Math.floor((this.position() * 100) / this.cards().length) : 0);
+  protected readonly percent = computed(() => (this.cards().length ? Math.floor((this.position() * 100) / this.cards().length) : 0));
   protected readonly reviewedCount = computed(() => Object.values(this.tally()).reduce((sum, count) => sum + count, 0));
 
   constructor() {
@@ -64,19 +65,18 @@ export class StudyComponent {
     this.loadError.set(null);
     this.position.set(0);
     this.revealed.set(false);
-    forkJoin([this.topicsService.getTopic(topicId), this.progressService.listDueItems(topicId, CARDS_PER_SESSION)])
-      .subscribe({
-        next: ([topic, due]) => {
-          this.topicName.set(topic.name);
-          this.cards.set(due.items);
-          this.hasMore.set(due.dueCount + due.newCount > due.items.length);
-          this.loading.set(false);
-        },
-        error: (error: unknown) => {
-          this.loading.set(false);
-          this.loadError.set(apiErrorMessage(error, 'Could not load your flashcards.'));
-        },
-      });
+    forkJoin([this.topicsService.getTopic(topicId), this.progressService.listDueItems(topicId, CARDS_PER_SESSION)]).subscribe({
+      next: ([topic, due]) => {
+        this.topicName.set(topic.name);
+        this.cards.set(due.items);
+        this.hasMore.set(due.dueCount + due.newCount > due.items.length);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(apiErrorMessage(error, 'Could not load your flashcards.'));
+      },
+    });
   }
 
   /**
@@ -134,8 +134,10 @@ export class StudyComponent {
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || !!target.closest('dialog[open]'));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || !!target.closest('dialog[open]'))
+  );
 }
 
 function isPressableTarget(target: EventTarget | null): boolean {

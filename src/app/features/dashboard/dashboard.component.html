@@ -9,19 +9,23 @@
     </header>
 
     @if (loadError()) {
-      <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
-      <p class="text-muted api-hint">Check that study-track-api is running, or open its <a [href]="swaggerUrl" target="_blank" rel="noopener">Swagger UI<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+      <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load()" />
+      <p class="text-muted api-hint">
+        Check that study-track-api is running, or open its
+        <a [href]="swaggerUrl" target="_blank" rel="noopener">Swagger UI<span class="sr-only"> (opens in a new tab)</span></a
+        >.
+      </p>
     } @else if (loading() && !stats()) {
       <p class="skeleton" role="status">Loading your progress…</p>
     } @else if (stats(); as stats) {
       @if (stats.totalItems === 0) {
-        <div class="card empty-state">
+        <app-empty-state>
           <p>Nothing to track yet. Create a topic, add subtopics and questions, and your progress shows up here.</p>
           <div class="actions-row empty-actions">
             <a class="btn btn-primary" routerLink="/topics">Go to topics</a>
             <a class="btn" routerLink="/import">Import notes</a>
           </div>
-        </div>
+        </app-empty-state>
       } @else {
         <div class="top-grid">
           <article class="card overall" aria-labelledby="overall-heading">
@@ -29,10 +33,22 @@
             <div class="overall-body">
               <app-progress-ring [value]="stats.percentDone"></app-progress-ring>
               <dl class="legend">
-                <div><dt><span class="dot done" aria-hidden="true"></span>Done</dt><dd>{{ stats.doneItems }}</dd></div>
-                <div><dt><span class="dot learning" aria-hidden="true"></span>Learning</dt><dd>{{ stats.learningItems }}</dd></div>
-                <div><dt><span class="dot new" aria-hidden="true"></span>Not started</dt><dd>{{ stats.notStartedItems }}</dd></div>
-                <div><dt>Subtopics complete</dt><dd>{{ stats.completedSubtopics }} / {{ stats.totalSubtopics }}</dd></div>
+                <div>
+                  <dt><span class="dot done" aria-hidden="true"></span>Done</dt>
+                  <dd>{{ stats.doneItems }}</dd>
+                </div>
+                <div>
+                  <dt><span class="dot learning" aria-hidden="true"></span>Learning</dt>
+                  <dd>{{ stats.learningItems }}</dd>
+                </div>
+                <div>
+                  <dt><span class="dot new" aria-hidden="true"></span>Not started</dt>
+                  <dd>{{ stats.notStartedItems }}</dd>
+                </div>
+                <div>
+                  <dt>Subtopics complete</dt>
+                  <dd>{{ stats.completedSubtopics }} / {{ stats.totalSubtopics }}</dd>
+                </div>
               </dl>
             </div>
           </article>
@@ -41,7 +57,12 @@
             <h2 id="continue-heading" class="eyebrow">Continue where you left off</h2>
             @if (resume(); as resume) {
               <p class="resume-topic">{{ resume.topicIcon || '📘' }} {{ resume.topicName }}</p>
-              <p class="resume-place">{{ resume.subtopicName ?? 'No subtopic opened yet' }}@if (resume.itemTitle) { › {{ resume.itemTitle }}}</p>
+              <p class="resume-place">
+                {{ resume.subtopicName ?? 'No subtopic opened yet' }}
+                @if (resume.itemTitle) {
+                  › {{ resume.itemTitle }}
+                }
+              </p>
               <a class="btn btn-primary" [routerLink]="continueLink(resume)" [queryParams]="continueQuery(resume)">Continue</a>
             } @else {
               <p class="text-muted">Open an item and it will be waiting here next time.</p>
@@ -52,17 +73,41 @@
           <article class="card today" aria-labelledby="today-heading">
             <h2 id="today-heading" class="eyebrow">Today</h2>
             <div class="today-numbers">
-              <p><strong>{{ stats.dueToday }}</strong><span>due</span></p>
-              <p><strong>{{ stats.newItems }}</strong><span>new</span></p>
-              <p><strong>{{ stats.currentStreakDays }}</strong><span>day streak</span></p>
+              <p>
+                <strong>{{ stats.dueToday }}</strong><span>due</span>
+              </p>
+              <p>
+                <strong>{{ stats.newItems }}</strong><span>new</span>
+              </p>
+              <p>
+                <strong>{{ stats.currentStreakDays }}</strong><span>day streak</span>
+              </p>
             </div>
-            <p class="text-muted small">{{ stats.reviewsToday }} reviewed today · best streak {{ stats.longestStreakDays }} day{{ stats.longestStreakDays === 1 ? '' : 's' }}</p>
+            <p class="text-muted small">
+              {{ stats.reviewsToday }} reviewed today · best streak {{ stats.longestStreakDays }} day{{
+                stats.longestStreakDays === 1 ? '' : 's'
+              }}
+            </p>
             @if (topicsToStudy().length) {
               <ul class="study-list">
                 @for (topic of topicsToStudy(); track topic.id) {
                   <li>
                     <a [routerLink]="['/topics', topic.id]">{{ topic.icon || '📘' }} {{ topic.name }}</a>
-                    <a class="btn btn-small btn-primary" [routerLink]="['/study', topic.id]" [attr.aria-label]="'Flashcards for ' + topic.name + ': ' + topic.dueCount + ' due, ' + topic.newCount + ' new'">
+                    <a
+                      class="btn btn-small btn-primary"
+                      [routerLink]="['/study', topic.id]"
+                      [attr.aria-label]="
+                        'Flashcards ' +
+                        (topic.dueCount + topic.newCount) +
+                        ' for ' +
+                        topic.name +
+                        ': ' +
+                        topic.dueCount +
+                        ' due, ' +
+                        topic.newCount +
+                        ' new'
+                      "
+                    >
                       Flashcards {{ topic.dueCount + topic.newCount }}
                     </a>
                   </li>

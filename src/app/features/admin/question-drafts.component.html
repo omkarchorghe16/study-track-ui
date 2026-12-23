@@ -1,26 +1,39 @@
 <section class="card panel">
   <h2>Question drafts</h2>
   <p class="text-muted">The AI drafts an easy, a medium and a hard question per subtopic. Nobody sees them until you approve.</p>
-  @if (error()) { <p class="load-error" role="alert">{{ error() }}</p> }
+  @if (error()) {
+    <app-error-banner [message]="error()" />
+  }
 
   @if (topics(); as list) {
     <div class="field-row">
-      <label class="field"><span>Catalog topic</span>
+      <label class="field"
+        ><span>Catalog topic</span>
         <select (change)="selectTopic(+$any($event.target).value)" [disabled]="!!progress()">
-          @for (topic of list; track topic.id) { <option [value]="topic.id" [selected]="topic.id === topicId()">{{ topic.name }}</option> }
+          @for (topic of list; track topic.id) {
+            <option [value]="topic.id" [selected]="topic.id === topicId()">{{ topic.name }}</option>
+          }
         </select>
       </label>
-      <label class="field"><span>Subtopics per run</span>
+      <label class="field"
+        ><span>Subtopics per run</span>
         <select (change)="batch.set(+$any($event.target).value)" [disabled]="!!progress()">
-          @for (size of [1, 5, 10, 20]; track size) { <option [value]="size" [selected]="size === batch()">{{ size }}</option> }
+          @for (size of [1, 5, 10, 20]; track size) {
+            <option [value]="size" [selected]="size === batch()">{{ size }}</option>
+          }
         </select>
       </label>
     </div>
-    <p>{{ coverage().length - empty().length }} of {{ coverage().length }} subtopics have questions · {{ drafts().length }} drafts waiting</p>
+    <p>
+      {{ coverage().length - empty().length }} of {{ coverage().length }} subtopics have questions · {{ drafts().length }} drafts waiting
+    </p>
     <div class="actions-row">
       <button type="button" class="btn btn-primary" [disabled]="!!progress() || !empty().length" (click)="generate()">
-        {{ progress() ? 'Generating ' + progress() + '…' : 'Generate drafts' }}</button>
-      @if (drafts().length) { <button type="button" class="btn" [disabled]="busy()" (click)="approveAll()">Approve all {{ drafts().length }}</button> }
+        {{ progress() ? 'Generating ' + progress() + '…' : 'Generate drafts' }}
+      </button>
+      @if (drafts().length) {
+        <button type="button" class="btn" [disabled]="busy()" (click)="approveAll()">Approve all {{ drafts().length }}</button>
+      }
     </div>
   } @else if (!error()) {
     <p class="skeleton" role="status">Loading…</p>
@@ -29,13 +42,22 @@
 
 @for (draft of drafts(); track draft.id) {
   <article class="card draft">
-    <p class="text-muted meta">{{ draft.path }} · {{ typeLabels[draft.type] }} · {{ difficultyLabel(draft.difficulty) }} · {{ draft.aiModel }}</p>
+    <p class="text-muted meta">
+      {{ draft.path }} · {{ typeLabels[draft.type] }} · {{ difficultyLabel(draft.difficulty) }} · {{ draft.aiModel }}
+    </p>
     @if (editing() === draft.id) {
       <form #form (submit)="$event.preventDefault(); save(draft, form)">
-        <label class="field"><span>Difficulty</span>
-          <select name="difficulty">@for (level of difficulties; track level.value) { <option [value]="level.value" [selected]="level.value === draft.difficulty">{{ level.label }}</option> }</select>
+        <label class="field"
+          ><span>Difficulty</span>
+          <select name="difficulty">
+            @for (level of difficulties; track level.value) {
+              <option [value]="level.value" [selected]="level.value === draft.difficulty">{{ level.label }}</option>
+            }
+          </select>
         </label>
-        <label class="field"><span>Question</span><textarea name="question" required maxlength="4000" [value]="draft.question"></textarea></label>
+        <label class="field"
+          ><span>Question</span><textarea name="question" required maxlength="4000" [value]="draft.question"></textarea>
+        </label>
         <label class="field"><span>Short answer</span><textarea name="answer" required [value]="draft.answer"></textarea></label>
         <label class="field"><span>Explanation</span><textarea name="explanation" [value]="draft.explanation ?? ''"></textarea></label>
         <label class="field"><span>Code example</span><textarea name="codeExample" [value]="draft.codeExample ?? ''"></textarea></label>
@@ -46,13 +68,28 @@
       </form>
     } @else {
       <h3>{{ draft.question }}</h3>
-      @if (draft.type === 'CODE_OUTPUT') { <p class="form-error">AI is often wrong about what code prints. Run it before approving.</p> }
+      @if (draft.type === 'CODE_OUTPUT') {
+        <p class="form-error">AI is often wrong about what code prints. Run it before approving.</p>
+      }
       @if (draft.options.length) {
-        <ol type="A">@for (option of draft.options; track $index) { <li [class.right]="$index === draft.correctOption">{{ option }}@if ($index === draft.correctOption) { ✓ }</li> }</ol>
+        <ol type="A">
+          @for (option of draft.options; track $index) {
+            <li [class.right]="$index === draft.correctOption">
+              {{ option }}
+              @if ($index === draft.correctOption) {
+                ✓
+              }
+            </li>
+          }
+        </ol>
       }
       <p>{{ draft.answer }}</p>
-      @if (draft.explanation) { <p class="text-muted">{{ draft.explanation }}</p> }
-      @if (draft.codeExample) { <pre>{{ draft.codeExample }}</pre> }
+      @if (draft.explanation) {
+        <p class="text-muted">{{ draft.explanation }}</p>
+      }
+      @if (draft.codeExample) {
+        <pre>{{ draft.codeExample }}</pre>
+      }
       <div class="actions-row">
         <button type="button" class="btn btn-small btn-success" [disabled]="busy()" (click)="approve([draft.id])">Approve</button>
         <button type="button" class="btn btn-small" (click)="editing.set(draft.id)">Edit</button>

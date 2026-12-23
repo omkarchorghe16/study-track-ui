@@ -1,9 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  ApproveResponse, CandidateSelectionRequest, ImportCandidate, ImportJob,
-} from '../models/import.models';
+import { ApproveResponse, CandidateSelectionRequest, ImportCandidate, ImportJob } from '../models/import.models';
 
 const IMPORTS_URL = '/api/v1/imports';
 

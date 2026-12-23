@@ -8,32 +8,44 @@
     </header>
 
     @if (loadError()) {
-      <p class="load-error" role="alert">{{ loadError() }}</p>
+      <app-error-banner [message]="loadError()" />
       <a class="btn" routerLink="/topics">Go to topics</a>
     } @else if (loading()) {
       <p class="skeleton" role="status">Loading…</p>
     } @else {
       <form (ngSubmit)="save()" class="card editor-card">
-        @if (saveError()) { <p class="form-error" role="alert">{{ saveError() }}</p> }
-        @if (uploadError()) { <p class="form-error" role="alert">{{ uploadError() }}</p> }
+        @if (saveError()) {
+          <p class="form-error" role="alert">{{ saveError() }}</p>
+        }
+        @if (uploadError()) {
+          <p class="form-error" role="alert">{{ uploadError() }}</p>
+        }
         <p class="text-muted upload-status" role="status" aria-live="polite">{{ uploadStatus() }}</p>
 
-        <label class="field"><span>Title</span>
-          <input name="title" [(ngModel)]="title" required maxlength="300" placeholder="How does a HashMap work?" autocomplete="off">
+        <label class="field"
+          ><span>Title</span>
+          <input name="title" [(ngModel)]="title" required maxlength="300" placeholder="How does a HashMap work?" autocomplete="off" />
         </label>
 
         <div class="field-row">
-          <label class="field"><span>Type</span>
+          <label class="field"
+            ><span>Type</span>
             <select name="itemType" [(ngModel)]="itemType">
-              @for (type of itemTypes; track type.value) { <option [ngValue]="type.value">{{ type.label }}</option> }
+              @for (type of itemTypes; track type.value) {
+                <option [ngValue]="type.value">{{ type.label }}</option>
+              }
             </select>
           </label>
-          <label class="field"><span>Difficulty</span>
+          <label class="field"
+            ><span>Difficulty</span>
             <select name="difficulty" [(ngModel)]="difficulty">
-              @for (option of difficulties; track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }
+              @for (option of difficulties; track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
             </select>
           </label>
-          <label class="field"><span>Subtopic</span>
+          <label class="field"
+            ><span>Subtopic</span>
             <select name="subtopic" [(ngModel)]="selectedSubtopicId" required>
               @for (option of subtopicOptions(); track option.id) {
                 <option [ngValue]="option.id">{{ '  '.repeat(option.depth) + option.name }}</option>
@@ -44,22 +56,44 @@
 
         <div class="field">
           <span class="field-label" id="question-label">Question</span>
-          <quill-editor name="question" [(ngModel)]="questionHtml" format="html" [valueGetter]="readEditorHtml" [modules]="modules"
-                        placeholder="The question, as you would be asked it" (onEditorCreated)="labelEditor($event, 'Question')"></quill-editor>
+          <quill-editor
+            name="question"
+            [(ngModel)]="questionHtml"
+            format="html"
+            [valueGetter]="readEditorHtml"
+            [modules]="modules"
+            placeholder="The question, as you would be asked it"
+            (onEditorCreated)="labelEditor($event, 'Question')"
+          ></quill-editor>
         </div>
         <div class="field">
           <span class="field-label">Answer</span>
-          <quill-editor name="answer" [(ngModel)]="answerHtml" format="html" [valueGetter]="readEditorHtml" [modules]="modules"
-                        placeholder="Your answer" (onEditorCreated)="labelEditor($event, 'Answer')"></quill-editor>
+          <quill-editor
+            name="answer"
+            [(ngModel)]="answerHtml"
+            format="html"
+            [valueGetter]="readEditorHtml"
+            [modules]="modules"
+            placeholder="Your answer"
+            (onEditorCreated)="labelEditor($event, 'Answer')"
+          ></quill-editor>
         </div>
         <div class="field">
           <span class="field-label">Notes</span>
-          <quill-editor name="notes" [(ngModel)]="notesHtml" format="html" [valueGetter]="readEditorHtml" [modules]="modules"
-                        placeholder="Extra notes, pitfalls, follow-up questions" (onEditorCreated)="labelEditor($event, 'Notes')"></quill-editor>
+          <quill-editor
+            name="notes"
+            [(ngModel)]="notesHtml"
+            format="html"
+            [valueGetter]="readEditorHtml"
+            [modules]="modules"
+            placeholder="Extra notes, pitfalls, follow-up questions"
+            (onEditorCreated)="labelEditor($event, 'Notes')"
+          ></quill-editor>
         </div>
 
-        <label class="field"><span>Tags</span>
-          <input name="tags" [(ngModel)]="tagsText" placeholder="java, collections" autocomplete="off" aria-describedby="tags-hint">
+        <label class="field"
+          ><span>Tags</span>
+          <input name="tags" [(ngModel)]="tagsText" placeholder="java, collections" autocomplete="off" aria-describedby="tags-hint" />
           <span class="field-hint" id="tags-hint">Separate tags with commas.</span>
         </label>
 
@@ -68,7 +102,12 @@
             <p><strong>This question is already in the topic.</strong> Open the existing item (new tab) or save this one anyway.</p>
             <ul>
               @for (duplicate of duplicates(); track duplicate.id) {
-                <li><a [routerLink]="['/items', duplicate.id]" target="_blank" rel="noopener">{{ duplicate.title }}</a><span class="text-muted">{{ ' in ' + duplicate.subtopicName }}</span></li>
+                <li>
+                  <a [routerLink]="['/items', duplicate.id]" target="_blank" rel="noopener">{{ duplicate.title }}</a><span
+                    class="text-muted"
+                    >{{ ' in ' + duplicate.subtopicName }}</span
+                  >
+                </li>
               }
             </ul>
             <div class="actions-row">
@@ -79,7 +118,11 @@
         }
         <div class="actions-row end">
           <a class="btn btn-ghost" [routerLink]="cancelLink()">Cancel</a>
-          <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadsInProgress() > 0 || !title.trim() || selectedSubtopicId === null">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving() || uploadsInProgress() > 0 || !title.trim() || selectedSubtopicId === null"
+          >
             {{ saving() ? 'Saving…' : 'Save item' }}
           </button>
         </div>

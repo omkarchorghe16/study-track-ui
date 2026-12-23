@@ -8,6 +8,7 @@ import { PracticeService } from '../../core/services/practice.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const RESULTS: readonly { value: PracticeResult; label: string }[] = [
   { value: 'CORRECT', label: 'I got it' },
@@ -19,7 +20,7 @@ const RESULTS: readonly { value: PracticeResult; label: string }[] = [
 @Component({
   selector: 'app-practice-attempt',
   standalone: true,
-  imports: [ShellComponent, RouterLink, RichContentComponent],
+  imports: [ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
   templateUrl: './practice-attempt.component.html',
   styleUrl: './practice-attempt.component.scss',
 })
@@ -63,10 +64,15 @@ export class PracticeAttemptComponent {
       });
       const request = this.practiceService.getAttempt(id).subscribe({
         next: (attempt) => {
-          this.deadline = attempt.secondsLeft === undefined || attempt.secondsLeft === null
-            ? null : Date.now() + attempt.secondsLeft * 1000;
+          this.deadline =
+            attempt.secondsLeft === undefined || attempt.secondsLeft === null ? null : Date.now() + attempt.secondsLeft * 1000;
           this.show(attempt);
-          this.index.set(Math.max(0, attempt.questions.findIndex((each) => !each.result)));
+          this.index.set(
+            Math.max(
+              0,
+              attempt.questions.findIndex((each) => !each.result),
+            ),
+          );
           this.tick();
         },
         error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load the test.')),

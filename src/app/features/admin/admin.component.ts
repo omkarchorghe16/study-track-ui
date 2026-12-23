@@ -7,32 +7,60 @@ import { QuestionDraftsComponent } from './question-drafts.component';
 import { CatalogVisibilityComponent } from './catalog-visibility.component';
 
 type AdminSection = 'visibility' | 'drafts' | 'import' | 'explanations';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Admin tools, chosen from a menu on the right. The API checks the admin right on every call. */
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [ShellComponent, CatalogVisibilityComponent, CatalogImportComponent, CatalogExplanationsComponent, QuestionDraftsComponent],
+  imports: [
+    EmptyStateComponent,
+    ShellComponent,
+    CatalogVisibilityComponent,
+    CatalogImportComponent,
+    CatalogExplanationsComponent,
+    QuestionDraftsComponent,
+  ],
   template: `
     <app-shell>
       <section class="page-shell">
-        <header class="page-header"><div><h1>Admin</h1><p>Manage the shared catalog.</p></div></header>
+        <header class="page-header">
+          <div>
+            <h1>Admin</h1>
+            <p>Manage the shared catalog.</p>
+          </div>
+        </header>
         @if (isAdmin() === false) {
-          <div class="card empty-state"><p>Only an admin can use this page.</p></div>
+          <app-empty-state><p>Only an admin can use this page.</p></app-empty-state>
         } @else if (isAdmin()) {
           <div class="admin-layout">
             <div>
               @switch (section()) {
-                @case ('visibility') { <app-catalog-visibility></app-catalog-visibility> }
-                @case ('drafts') { <app-question-drafts></app-question-drafts> }
-                @case ('import') { <app-catalog-import></app-catalog-import> }
-                @case ('explanations') { <app-catalog-explanations></app-catalog-explanations> }
+                @case ('visibility') {
+                  <app-catalog-visibility></app-catalog-visibility>
+                }
+                @case ('drafts') {
+                  <app-question-drafts></app-question-drafts>
+                }
+                @case ('import') {
+                  <app-catalog-import></app-catalog-import>
+                }
+                @case ('explanations') {
+                  <app-catalog-explanations></app-catalog-explanations>
+                }
               }
             </div>
             <nav class="card admin-menu" aria-label="Admin menu">
               @for (item of menu; track item.id) {
-                <button type="button" class="btn" [class.btn-primary]="section() === item.id"
-                        [attr.aria-current]="section() === item.id ? 'page' : null" (click)="section.set(item.id)">{{ item.label }}</button>
+                <button
+                  type="button"
+                  class="btn"
+                  [class.btn-primary]="section() === item.id"
+                  [attr.aria-current]="section() === item.id ? 'page' : null"
+                  (click)="section.set(item.id)"
+                >
+                  {{ item.label }}
+                </button>
               }
             </nav>
           </div>
@@ -42,11 +70,32 @@ type AdminSection = 'visibility' | 'drafts' | 'import' | 'explanations';
       </section>
     </app-shell>
   `,
-  styles: [`
-    .admin-layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
-    .admin-menu{display:grid;gap:8px;padding:12px;position:sticky;top:70px}
-    @media(max-width:700px){.admin-layout{grid-template-columns:1fr}.admin-menu{position:static;order:-1}}
-  `],
+  styles: [
+    `
+      .admin-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 20px;
+        align-items: start;
+      }
+      .admin-menu {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        position: sticky;
+        top: 70px;
+      }
+      @media (max-width: 700px) {
+        .admin-layout {
+          grid-template-columns: 1fr;
+        }
+        .admin-menu {
+          position: static;
+          order: -1;
+        }
+      }
+    `,
+  ],
 })
 export class AdminComponent {
   protected readonly menu: readonly { id: AdminSection; label: string }[] = [
@@ -60,9 +109,11 @@ export class AdminComponent {
   protected readonly isAdmin = signal<boolean | null>(null);
 
   constructor() {
-    inject(UsersService).getCurrentUser().subscribe({
-      next: (user) => this.isAdmin.set(user.admin),
-      error: () => this.isAdmin.set(false),
-    });
+    inject(UsersService)
+      .getCurrentUser()
+      .subscribe({
+        next: (user) => this.isAdmin.set(user.admin),
+        error: () => this.isAdmin.set(false),
+      });
   }
 }

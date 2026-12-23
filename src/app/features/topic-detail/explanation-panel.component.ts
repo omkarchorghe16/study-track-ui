@@ -20,22 +20,57 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
           <h3><span aria-hidden="true">✨</span> Detailed explanation</h3>
           <span class="text-muted by">AI · {{ current.model }}</span>
           @if (isAdmin()) {
-            <button type="button" class="btn btn-small btn-ghost" [disabled]="busy()" (click)="rewrite()">{{ busy() ? 'Rewriting…' : 'Rewrite' }}</button>
+            <button type="button" class="btn btn-small btn-ghost" [disabled]="busy()" (click)="rewrite()">
+              {{ busy() ? 'Rewriting…' : 'Rewrite' }}
+            </button>
           }
         </div>
         <app-explanation-view [content]="current.content"></app-explanation-view>
       } @else if (busy()) {
-        <p class="text-muted" role="status"><span aria-hidden="true">✨</span> {{ writing() ? 'Writing a detailed explanation with AI. This happens once for this question and is then saved for everyone; it can take up to a minute.' : 'Looking for a detailed explanation…' }}</p>
+        <p class="text-muted" role="status">
+          <span aria-hidden="true">✨</span>
+          {{
+            writing()
+              ? 'Writing a detailed explanation with AI. This happens once for this question and is then saved for everyone; it can take up to a minute.'
+              : 'Looking for a detailed explanation…'
+          }}
+        </p>
       } @else if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
         <button type="button" class="btn btn-small" (click)="loadOrWrite()">Try again</button>
       }
     </section>
   `,
-  styles: [`
-    .panel{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}.panel p{margin:0 0 8px;font-size:.84rem}
-    .panel-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}.panel-head h3{margin:0;font-size:.9rem}.by{font-size:.74rem}.panel-head .btn-ghost{margin-left:auto}
-  `],
+  styles: [
+    `
+      .panel {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--border);
+      }
+      .panel p {
+        margin: 0 0 8px;
+        font-size: 0.84rem;
+      }
+      .panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        margin-bottom: 10px;
+      }
+      .panel-head h3 {
+        margin: 0;
+        font-size: 0.9rem;
+      }
+      .by {
+        font-size: 0.74rem;
+      }
+      .panel-head .btn-ghost {
+        margin-left: auto;
+      }
+    `,
+  ],
 })
 export class ExplanationPanelComponent {
   private readonly explanationsService = inject(ExplanationsService);

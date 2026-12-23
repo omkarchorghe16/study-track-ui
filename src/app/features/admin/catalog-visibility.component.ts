@@ -3,16 +3,18 @@ import { AdminCatalogTopic, AdminCatalogTrack } from '../../core/models/catalog.
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Show or hide catalog tracks and topics. A change is saved at once. */
 @Component({
   selector: 'app-catalog-visibility',
+  imports: [ErrorBannerComponent],
   standalone: true,
   template: `
     <h2>Catalog visibility</h2>
     <p class="text-muted">Unticked tracks and topics are hidden from the catalog. Topics people already added stay.</p>
     @if (loadError()) {
-      <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
+      <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load()" />
     }
     @if (loading()) {
       <p class="skeleton" role="status">Loading…</p>
@@ -20,24 +22,50 @@ import { ToastService } from '../../core/services/toast.service';
     @for (track of tracks(); track track.id) {
       <fieldset class="card">
         <legend>
-          <label><input type="checkbox" [checked]="track.visible" (change)="toggleTrack(track, $event)"> {{ track.name }}</label>
+          <label><input type="checkbox" [checked]="track.visible" (change)="toggleTrack(track, $event)" /> {{ track.name }}</label>
         </legend>
         <ul>
           @for (topic of track.topics; track topic.id) {
             <li>
-              <label><input type="checkbox" [checked]="topic.visible" [disabled]="!track.visible" (change)="toggleTopic(topic, $event)">
-                {{ topic.name }} <span class="text-muted">({{ topic.questionCount }} questions)</span></label>
+              <label
+                ><input type="checkbox" [checked]="topic.visible" [disabled]="!track.visible" (change)="toggleTopic(topic, $event)" />
+                {{ topic.name }} <span class="text-muted">({{ topic.questionCount }} questions)</span></label
+              >
             </li>
           }
         </ul>
       </fieldset>
     }
   `,
-  styles: [`
-    h2{font-size:1rem}fieldset{margin:0 0 14px;padding:12px 16px}legend{font-weight:700}
-    ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));font-size:.84rem}
-    label{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
-  `],
+  styles: [
+    `
+      h2 {
+        font-size: 1rem;
+      }
+      fieldset {
+        margin: 0 0 14px;
+        padding: 12px 16px;
+      }
+      legend {
+        font-weight: 700;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        font-size: 0.84rem;
+      }
+      label {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+      }
+    `,
+  ],
 })
 export class CatalogVisibilityComponent {
   private readonly catalogService = inject(CatalogService);

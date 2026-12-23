@@ -13,6 +13,8 @@ import { ActivityChartComponent } from './activity-chart.component';
 import { ActivityCalendarComponent } from './activity-calendar.component';
 import { StudyPlanComponent } from './study-plan.component';
 import { ProgressRingComponent } from './progress-ring.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /**
  * Overall progress, "continue where you left off", flashcards due today with the streak, progress per
@@ -21,7 +23,17 @@ import { ProgressRingComponent } from './progress-ring.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [ShellComponent, RouterLink, ProgressBarComponent, ProgressRingComponent, ActivityChartComponent, StudyPlanComponent, ActivityCalendarComponent],
+  imports: [
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    ProgressBarComponent,
+    ProgressRingComponent,
+    ActivityChartComponent,
+    StudyPlanComponent,
+    ActivityCalendarComponent,
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -36,8 +48,7 @@ export class DashboardComponent {
   protected readonly swaggerUrl = `${environment.apiDocsBaseUrl}/swagger-ui.html`;
 
   protected readonly activeTopics = computed(() => (this.stats()?.topics ?? []).filter((topic) => !topic.archived));
-  protected readonly topicsToStudy = computed(() =>
-    this.activeTopics().filter((topic) => topic.dueCount + topic.newCount > 0));
+  protected readonly topicsToStudy = computed(() => this.activeTopics().filter((topic) => topic.dueCount + topic.newCount > 0));
 
   constructor() {
     this.load();

@@ -19,7 +19,9 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     const body = error.error as ApiError | null;
     const detail = Object.entries(body?.details ?? {})[0];
     const message = detail ? `${detail[0]} ${detail[1]}` : body?.message;
-    return message ? `${fallback} ${message}.` : fallback;
+    return message ? `${fallback} ${message.replace(/\.$/, '')}.` : fallback;
   }
-  return fallback;
+  // A failure of the API itself: its request ID finds the matching log lines.
+  const reference = error.headers.get('X-Request-ID');
+  return reference ? `${fallback} Reference: ${reference}.` : fallback;
 }

@@ -10,12 +10,14 @@ import { PracticeService } from '../../core/services/practice.service';
 import { SubtopicsService } from '../../core/services/subtopics.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Choose what a practice test covers, start it, and look back at earlier ones. */
 @Component({
   selector: 'app-practice',
   standalone: true,
-  imports: [ShellComponent, RouterLink, DatePipe],
+  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, DatePipe],
   templateUrl: './practice.component.html',
   styleUrl: './practice.component.scss',
 })
@@ -40,7 +42,12 @@ export class PracticeComponent {
   protected readonly starting = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Scores of the latest finished tests, oldest first. */
-  protected readonly trend = computed(() => this.history().filter((each) => each.finishedAt).slice(0, 10).reverse());
+  protected readonly trend = computed(() =>
+    this.history()
+      .filter((each) => each.finishedAt)
+      .slice(0, 10)
+      .reverse(),
+  );
   protected readonly withQuestions = computed(() => this.subtopics().filter((each) => each.totalItemCount > 0));
 
   constructor() {
@@ -93,18 +100,20 @@ export class PracticeComponent {
     }
     this.starting.set(true);
     this.error.set(null);
-    this.practiceService.startAttempt({
-      topicId,
-      subtopicIds: [...this.chosen()],
-      difficulty: this.difficulty() || undefined,
-      count: this.count(),
-      minutes: this.minutes() || undefined,
-    }).subscribe({
-      next: (attempt) => this.router.navigate(['/practice', attempt.id]),
-      error: (error: unknown) => {
-        this.starting.set(false);
-        this.error.set(apiErrorMessage(error, 'Could not start the test.'));
-      },
-    });
+    this.practiceService
+      .startAttempt({
+        topicId,
+        subtopicIds: [...this.chosen()],
+        difficulty: this.difficulty() || undefined,
+        count: this.count(),
+        minutes: this.minutes() || undefined,
+      })
+      .subscribe({
+        next: (attempt) => this.router.navigate(['/practice', attempt.id]),
+        error: (error: unknown) => {
+          this.starting.set(false);
+          this.error.set(apiErrorMessage(error, 'Could not start the test.'));
+        },
+      });
   }
 }

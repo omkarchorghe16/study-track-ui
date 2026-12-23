@@ -6,14 +6,20 @@
         <p>Random questions against the clock. You mark your own answers.</p>
       </div>
     </header>
-    @if (error()) { <p class="load-error" role="alert">{{ error() }}</p> }
+    @if (error()) {
+      <app-error-banner [message]="error()" />
+    }
 
     @if (topics(); as list) {
       @if (list.length === 0) {
-        <div class="card empty-state"><p>Add a topic with questions first.</p><a class="btn btn-primary" routerLink="/catalog">Browse the catalog</a></div>
+        <app-empty-state
+          ><p>Add a topic with questions first.</p>
+          <a class="btn btn-primary" routerLink="/catalog">Browse the catalog</a></app-empty-state
+        >
       } @else {
         <form class="card setup" (submit)="$event.preventDefault(); start()">
-          <label class="field"><span>Topic</span>
+          <label class="field"
+            ><span>Topic</span>
             <select (change)="topicId.set(+$any($event.target).value)">
               @for (option of list; track option.id) {
                 <option [value]="option.id" [selected]="option.id === topicId()">{{ option.name }}</option>
@@ -24,24 +30,33 @@
             <fieldset>
               <legend>Subtopics (none ticked means all)</legend>
               @for (subtopic of withQuestions(); track subtopic.id) {
-                <label class="check"><input type="checkbox" [checked]="chosen().has(subtopic.id)" (change)="toggle(subtopic.id)">
-                  {{ subtopic.name }} <span class="text-muted">({{ subtopic.totalItemCount }})</span></label>
+                <label class="check"
+                  ><input type="checkbox" [checked]="chosen().has(subtopic.id)" (change)="toggle(subtopic.id)" /> {{ subtopic.name }}
+                  <span class="text-muted">({{ subtopic.totalItemCount }})</span></label
+                >
               }
             </fieldset>
           }
           <div class="choices">
-            <label class="field"><span>Difficulty</span>
+            <label class="field"
+              ><span>Difficulty</span>
               <select (change)="difficulty.set($any($event.target).value)">
                 <option value="">Any</option>
-                @for (level of difficulties; track level.value) { <option [value]="level.value">{{ level.label }}</option> }
+                @for (level of difficulties; track level.value) {
+                  <option [value]="level.value">{{ level.label }}</option>
+                }
               </select>
             </label>
-            <label class="field"><span>Questions</span>
+            <label class="field"
+              ><span>Questions</span>
               <select (change)="count.set(+$any($event.target).value)">
-                @for (option of [5, 10, 20, 50]; track option) { <option [value]="option" [selected]="option === count()">{{ option }}</option> }
+                @for (option of [5, 10, 20, 50]; track option) {
+                  <option [value]="option" [selected]="option === count()">{{ option }}</option>
+                }
               </select>
             </label>
-            <label class="field"><span>Time limit</span>
+            <label class="field"
+              ><span>Time limit</span>
               <select (change)="minutes.set(+$any($event.target).value)">
                 @for (option of [0, 5, 15, 30, 60]; track option) {
                   <option [value]="option" [selected]="option === minutes()">{{ option ? option + ' minutes' : 'None' }}</option>
@@ -49,7 +64,9 @@
               </select>
             </label>
           </div>
-          <button type="submit" class="btn btn-primary" [disabled]="starting() || topicId() === null">{{ starting() ? 'Starting…' : 'Start test' }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="starting() || topicId() === null">
+            {{ starting() ? 'Starting…' : 'Start test' }}
+          </button>
         </form>
       }
     } @else if (!error()) {

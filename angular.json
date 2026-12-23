@@ -90,7 +90,13 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "buildTarget": "study-track-ui:build:development",
-            "runner": "vitest"
+            "runner": "vitest",
+            "coverageThresholds": {
+              "statements": 64,
+              "branches": 64,
+              "functions": 52,
+              "lines": 68
+            }
           }
         }
       }

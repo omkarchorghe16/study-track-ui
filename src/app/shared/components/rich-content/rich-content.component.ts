@@ -18,8 +18,9 @@ import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { MEDIA_URL_PATTERN } from '../../../core/models/media.models';
 
-Object.entries({ bash, cpp, csharp, css, go, java, javascript, json, kotlin, python, sql, typescript, xml, yaml })
-  .forEach(([name, language]) => hljs.registerLanguage(name, language));
+Object.entries({ bash, cpp, csharp, css, go, java, javascript, json, kotlin, python, sql, typescript, xml, yaml }).forEach(
+  ([name, language]) => hljs.registerLanguage(name, language),
+);
 hljs.configure({ ignoreUnescapedHTML: true });
 
 const purifier = DOMPurify();
@@ -58,18 +59,61 @@ function purify(html: string): string {
   // Inserted HTML gets no emulated-encapsulation attributes, so these styles are global and every
   // selector starts with the component's element.
   encapsulation: ViewEncapsulation.None,
-  styles: [`
-    app-rich-content{display:block;min-width:0}
-    app-rich-content .rich-content{font-size:.92rem;line-height:1.7;overflow-wrap:anywhere}
-    app-rich-content .rich-content :is(p,ul,ol,pre,blockquote,figure){margin:0 0 .8em}
-    app-rich-content .rich-content :is(pre,code){font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84em}
-    app-rich-content .rich-content pre{max-width:100%;padding:12px;border-radius:7px;background:var(--code-bg);color:#e6e6ea;overflow:auto;white-space:pre;overflow-wrap:normal}
-    app-rich-content .rich-content code{padding:1px 4px;border-radius:4px;background:var(--overlay-2)}
-    app-rich-content .rich-content pre code{padding:0;background:none}
-    app-rich-content .rich-content blockquote{padding-left:12px;border-left:3px solid var(--border);color:var(--muted)}
-    app-rich-content .rich-content a{color:var(--primary);text-decoration:underline}
-    app-rich-content .rich-content img{display:block;max-width:100%;height:auto;margin:6px 0;border-radius:6px}
-  `],
+  styles: [
+    `
+      app-rich-content {
+        display: block;
+        min-width: 0;
+      }
+      app-rich-content .rich-content {
+        font-size: 0.92rem;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+      app-rich-content .rich-content :is(p, ul, ol, pre, blockquote, figure) {
+        margin: 0 0 0.8em;
+      }
+      app-rich-content .rich-content :is(pre, code) {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.84em;
+      }
+      app-rich-content .rich-content pre {
+        max-width: 100%;
+        padding: 12px;
+        border-radius: 7px;
+        background: var(--code-bg);
+        color: #e6e6ea;
+        overflow: auto;
+        white-space: pre;
+        overflow-wrap: normal;
+      }
+      app-rich-content .rich-content code {
+        padding: 1px 4px;
+        border-radius: 4px;
+        background: var(--overlay-2);
+      }
+      app-rich-content .rich-content pre code {
+        padding: 0;
+        background: none;
+      }
+      app-rich-content .rich-content blockquote {
+        padding-left: 12px;
+        border-left: 3px solid var(--border);
+        color: var(--muted);
+      }
+      app-rich-content .rich-content a {
+        color: var(--primary);
+        text-decoration: underline;
+      }
+      app-rich-content .rich-content img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 6px 0;
+        border-radius: 6px;
+      }
+    `,
+  ],
 })
 export class RichContentComponent {
   private readonly sanitizer = inject(DomSanitizer);

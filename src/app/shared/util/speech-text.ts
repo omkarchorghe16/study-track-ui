@@ -14,7 +14,11 @@ export function htmlToSpeakableText(html: string | null | undefined): string {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   body.querySelectorAll('pre, script, style').forEach((element) => element.remove());
   body.querySelectorAll(BLOCK_SELECTOR).forEach((element) => element.append(' . '));
-  return (body.textContent ?? '').replace(/\s+/g, ' ').replace(/(\s*\.\s*){2,}/g, '. ').replace(/\s+([.,;:!?])/g, '$1').trim();
+  return (body.textContent ?? '')
+    .replace(/\s+/g, ' ')
+    .replace(/(\s*\.\s*){2,}/g, '. ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
 }
 
 /**
@@ -66,7 +70,12 @@ export function explanationToSpeakableText(content: ExplanationContent): string 
     parts.push('Example.', content.example.title, content.example.explanation);
   }
   if (content.realWorldExample.scenario) {
-    parts.push('In the real world.', content.realWorldExample.title, content.realWorldExample.scenario, content.realWorldExample.howItApplies);
+    parts.push(
+      'In the real world.',
+      content.realWorldExample.title,
+      content.realWorldExample.scenario,
+      content.realWorldExample.howItApplies,
+    );
   }
   if (content.commonMistakes.length) {
     parts.push('Common mistakes.', ...content.commonMistakes);
@@ -74,5 +83,8 @@ export function explanationToSpeakableText(content: ExplanationContent): string 
   if (content.interviewTip) {
     parts.push('Interview tip.', content.interviewTip);
   }
-  return parts.filter((part) => part.trim().length > 0).map(asSentence).join(' ');
+  return parts
+    .filter((part) => part.trim().length > 0)
+    .map(asSentence)
+    .join(' ');
 }

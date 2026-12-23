@@ -18,8 +18,19 @@ describe('QuestionDraftsComponent', () => {
       http.expectOne('/api/v1/admin/catalog/topics/7/drafts').flush(drafts);
       fixture.detectChanges();
     };
-    const draft = { id: 4, catalogSubtopicId: 9, path: 'Maps', type: 'THEORY', difficulty: 'EASY', question: 'What is a map?', answer: 'Keys.', options: [] };
-    http.expectOne('/api/v1/admin/catalog/visibility').flush([{ id: 1, name: 'Java', visible: true, topics: [{ id: 7, name: 'Core Java', visible: true, questionCount: 0 }] }]);
+    const draft = {
+      id: 4,
+      catalogSubtopicId: 9,
+      path: 'Maps',
+      type: 'THEORY',
+      difficulty: 'EASY',
+      question: 'What is a map?',
+      answer: 'Keys.',
+      options: [],
+    };
+    http
+      .expectOne('/api/v1/admin/catalog/visibility')
+      .flush([{ id: 1, name: 'Java', visible: true, topics: [{ id: 7, name: 'Core Java', visible: true, questionCount: 0 }] }]);
     load([{ catalogSubtopicId: 9, path: 'Maps', published: 0, drafts: 0 }], []);
 
     press('Generate drafts');

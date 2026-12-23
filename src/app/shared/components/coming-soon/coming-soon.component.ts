@@ -24,10 +24,22 @@ import { ShellComponent } from '../shell/shell.component';
       </section>
     </app-shell>
   `,
-  styles: [`
-    .placeholder{padding:22px;color:var(--muted);font-size:14px}.placeholder p{margin:0 0 12px}
-    .placeholder a{color:var(--primary);font-weight:600}
-  `],
+  styles: [
+    `
+      .placeholder {
+        padding: 22px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .placeholder p {
+        margin: 0 0 12px;
+      }
+      .placeholder a {
+        color: var(--primary);
+        font-weight: 600;
+      }
+    `,
+  ],
 })
 export class ComingSoonComponent {
   readonly heading = input('');

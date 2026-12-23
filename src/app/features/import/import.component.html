@@ -3,7 +3,10 @@
     <header class="page-header">
       <div>
         <h1>Import notes</h1>
-        <p>Upload a Word, PDF, Markdown or text file and the LLM finds the questions and answers, or upload a CSV of questions and answers. Every question is saved to the topic straight away.</p>
+        <p>
+          Upload a Word, PDF, Markdown or text file and the LLM finds the questions and answers, or upload a CSV of questions and answers.
+          Every question is saved to the topic straight away.
+        </p>
       </div>
       @if (job() !== undefined) {
         <a class="btn" routerLink="/import">＋ New import</a>
@@ -14,36 +17,60 @@
 
     @if (job() === undefined) {
       @if (loadError()) {
-        <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadStartData()">Retry</button></p>
+        <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadStartData()" />
       }
       <form class="card upload-card" (ngSubmit)="startImport()">
         <h2>1. Choose a topic and a file</h2>
-        @if (startError()) { <p class="form-error" role="alert">{{ startError() }}</p> }
+        @if (startError()) {
+          <p class="form-error" role="alert">{{ startError() }}</p>
+        }
         <div class="field-row">
-          <label class="field"><span>Topic</span>
-            <input type="text" name="topic" list="topic-options" autocomplete="off" required maxlength="120"
-                   placeholder="Choose or type a topic" [ngModel]="topicText()" (ngModelChange)="topicText.set($event)"
-                   aria-describedby="topic-hint">
+          <label class="field"
+            ><span>Topic</span>
+            <input
+              type="text"
+              name="topic"
+              list="topic-options"
+              autocomplete="off"
+              required
+              maxlength="120"
+              placeholder="Choose or type a topic"
+              [ngModel]="topicText()"
+              (ngModelChange)="topicText.set($event)"
+              aria-describedby="topic-hint"
+            />
             <datalist id="topic-options">
-              @for (topic of activeTopics(); track topic.id) { <option [value]="topic.name"></option> }
+              @for (topic of activeTopics(); track topic.id) {
+                <option [value]="topic.name"></option>
+              }
             </datalist>
             <span class="field-hint" id="topic-hint" aria-live="polite">
-              @if (typedTopicName() && !matchedTopic()) { A new topic “{{ typedTopicName() }}” will be created. }
-              @else { Pick from the list or type a new name. }
+              @if (typedTopicName() && !matchedTopic()) {
+                A new topic “{{ typedTopicName() }}” will be created.
+              } @else {
+                Pick from the list or type a new name.
+              }
             </span>
           </label>
-          <label class="field"><span>File</span>
-            <input type="file" name="file" [accept]="acceptedTypes" (change)="chooseFile($event)" aria-describedby="file-hint">
+          <label class="field"
+            ><span>File</span>
+            <input type="file" name="file" [accept]="acceptedTypes" (change)="chooseFile($event)" aria-describedby="file-hint" />
             <span class="field-hint" id="file-hint">.docx, .pdf, .md, .txt or .csv, up to 20 MB.</span>
           </label>
         </div>
-        @if (fileError()) { <p class="form-error" role="alert">{{ fileError() }}</p> }
+        @if (fileError()) {
+          <p class="form-error" role="alert">{{ fileError() }}</p>
+        }
         <details class="csv-help">
           <summary>CSV format</summary>
-          <p>Column 1 is the question, column 2 the answer, and an optional column 3 the subtopic (use <code>&gt;</code> for subtopics).
-            A first row such as <code>question,answer,subtopic</code> is skipped. Rows without a subtopic go to a subtopic named after the file.
-            Save from Excel or Google Sheets as <strong>CSV UTF-8</strong>. No LLM is used. Rows that repeat a question already in the topic are skipped.</p>
-          <pre>question,answer,subtopic
+          <p>
+            Column 1 is the question, column 2 the answer, and an optional column 3 the subtopic (use <code>&gt;</code> for subtopics). A
+            first row such as <code>question,answer,subtopic</code> is skipped. Rows without a subtopic go to a subtopic named after the
+            file. Save from Excel or Google Sheets as <strong>CSV UTF-8</strong>. No LLM is used. Rows that repeat a question already in the
+            topic are skipped.
+          </p>
+          <pre>
+question,answer,subtopic
 What is a HashMap?,A hash table keyed by hashCode(),Collections
 "What does final do, on a variable?",It can be assigned only once,Java &gt; Keywords</pre>
         </details>
@@ -63,49 +90,67 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
             <li class="card recent-row">
               <a class="recent-name" [routerLink]="['/import']" [queryParams]="{ job: recent.id }">{{ recent.fileName }}</a>
               <span class="text-muted">{{ topicNameFor(recent.topicId) }} · {{ recent.createdAt | date: 'MMM d, h:mm a' }}</span>
-              <span class="status-pill" [class.done]="recent.status === 'COMPLETED'" [class.failed]="recent.status === 'FAILED'">{{ statusLabels[recent.status] }}</span>
-              @if (recent.candidates.approved) { <span class="text-muted">{{ recent.candidates.approved }} saved</span> }
+              <span class="status-pill" [class.done]="recent.status === 'COMPLETED'" [class.failed]="recent.status === 'FAILED'">{{
+                statusLabels[recent.status]
+              }}</span>
+              @if (recent.candidates.approved) {
+                <span class="text-muted">{{ recent.candidates.approved }} saved</span>
+              }
             </li>
           }
         </ul>
       }
     } @else {
-      @if (jobError()) { <p class="load-error" role="alert">{{ jobError() }}</p> }
+      @if (jobError()) {
+        <app-error-banner [message]="jobError()" />
+      }
       @if (currentJob(); as current) {
         <div class="card job-card">
           <div class="job-heading">
             <h2>{{ current.fileName }}</h2>
-            <span class="status-pill" [class.done]="current.status === 'COMPLETED'" [class.failed]="current.status === 'FAILED'">{{ statusLabels[current.status] }}</span>
+            <span class="status-pill" [class.done]="current.status === 'COMPLETED'" [class.failed]="current.status === 'FAILED'">{{
+              statusLabels[current.status]
+            }}</span>
           </div>
           <p class="text-muted job-meta">
-            {{ topicName() }} · {{ current.fileType === 'CSV' ? 'CSV, no LLM' : (current.llmProvider ?? '—') + ' ' + (current.llmModel ?? '') }} ·
+            {{ topicName() }} ·
+            {{ current.fileType === 'CSV' ? 'CSV, no LLM' : (current.llmProvider ?? '—') + ' ' + (current.llmModel ?? '') }} ·
             {{ current.inputTokens | number }} input / {{ current.outputTokens | number }} output tokens
           </p>
           @if (running()) {
             <app-progress-bar [value]="current.percentComplete" label="Import progress" suffix="processed"></app-progress-bar>
             <p class="text-muted" role="status" aria-live="polite">
-              {{ statusLabels[current.status] }}… {{ current.totalChunks ? current.processedChunks + ' of ' + current.totalChunks + ' parts' : '' }}
+              {{ statusLabels[current.status] }}…
+              {{ current.totalChunks ? current.processedChunks + ' of ' + current.totalChunks + ' parts' : '' }}
             </p>
           }
           @if (current.status === 'FAILED') {
             <p class="form-error" role="alert">{{ current.errorMessage || 'The import failed.' }}</p>
           } @else if (current.failedChunks) {
-            <p class="form-error">{{ current.failedChunks }} of {{ current.totalChunks }} parts could not be read by the LLM; their questions are missing.</p>
+            <p class="form-error">
+              {{ current.failedChunks }} of {{ current.totalChunks }} parts could not be read by the LLM; their questions are missing.
+            </p>
           }
           @if (reviewable() || current.candidates.total) {
             <p class="text-muted">
               {{ current.candidates.total }} found · {{ current.candidates.approved }} saved to the topic ·
               {{ current.candidates.duplicates }} already in the topic (skipped)
-              @if (current.candidates.open) { · {{ current.candidates.open }} not saved yet }
+              @if (current.candidates.open) {
+                · {{ current.candidates.open }} not saved yet
+              }
             </p>
           }
         </div>
 
-        @if (candidatesLoading()) { <p class="skeleton" role="status">Loading candidates…</p> }
+        @if (candidatesLoading()) {
+          <p class="skeleton" role="status">Loading candidates…</p>
+        }
         @if (candidates().length) {
           <h2 class="section-heading">Saved questions</h2>
-          <p class="text-muted list-hint">Tick a question once you have gone through it; it is saved as completed.
-            {{ completedCount() }} of {{ current.candidates.approved }} completed.</p>
+          <p class="text-muted list-hint">
+            Tick a question once you have gone through it; it is saved as completed. {{ completedCount() }} of
+            {{ current.candidates.approved }} completed.
+          </p>
           @if (openCandidates().length) {
             <div class="actions-row bulk-bar">
               <button type="button" class="btn btn-primary" [disabled]="actionBusy()" (click)="saveRemaining()">
@@ -118,18 +163,32 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
               <li class="card candidate" [class.closed]="candidate.status !== 'APPROVED'">
                 <div class="candidate-top">
                   @if (candidate.status === 'APPROVED') {
-                    <input type="checkbox" [checked]="candidate.questionStatus === 'DONE'" [disabled]="savingCompletion().has(candidate.id)"
-                           (change)="setCompleted(candidate, $any($event.target).checked)"
-                           [attr.aria-label]="'Mark ' + candidate.title + ' as completed'">
+                    <input
+                      type="checkbox"
+                      [checked]="candidate.questionStatus === 'DONE'"
+                      [disabled]="savingCompletion().has(candidate.id)"
+                      (change)="setCompleted(candidate, $any($event.target).checked)"
+                      [attr.aria-label]="'Mark ' + candidate.title + ' as completed'"
+                    />
                   }
-                  <button type="button" class="candidate-title" [attr.aria-expanded]="expandedIds().has(candidate.id)"
-                          (click)="toggleExpanded(candidate.id)">{{ candidate.title }}</button>
+                  <button
+                    type="button"
+                    class="candidate-title"
+                    [attr.aria-expanded]="expandedIds().has(candidate.id)"
+                    (click)="toggleExpanded(candidate.id)"
+                  >
+                    {{ candidate.title }}
+                  </button>
                 </div>
                 <div class="candidate-meta">
                   <span class="tag-chip">{{ typeLabel(candidate) }}</span>
-                  @if (candidate.difficulty) { <span [class]="'badge ' + candidate.difficulty.toLowerCase()">{{ candidate.difficulty.toLowerCase() }}</span> }
+                  @if (candidate.difficulty) {
+                    <span [class]="'badge ' + candidate.difficulty.toLowerCase()">{{ candidate.difficulty.toLowerCase() }}</span>
+                  }
                   <span class="text-muted">{{ subtopicLabel(candidate) }}</span>
-                  @if (candidate.questionStatus === 'DONE') { <span class="status-pill done">Completed</span> }
+                  @if (candidate.questionStatus === 'DONE') {
+                    <span class="status-pill done">Completed</span>
+                  }
                   @if (candidate.status === 'DUPLICATE') {
                     @if (candidate.duplicateItemId) {
                       <a class="badge warn" [routerLink]="['/items', candidate.duplicateItemId]">Already in the topic, not saved again</a>
@@ -141,19 +200,36 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
                   } @else if (candidate.status !== 'APPROVED') {
                     <span class="badge warn">Not saved yet</span>
                   }
-                  @for (tag of candidate.tags; track tag) { <span class="tag-chip">{{ tag }}</span> }
+                  @for (tag of candidate.tags; track tag) {
+                    <span class="tag-chip">{{ tag }}</span>
+                  }
                 </div>
                 @if (expandedIds().has(candidate.id)) {
                   <div class="candidate-body">
-                    <h3>Question</h3><app-rich-content [html]="candidate.questionHtml"></app-rich-content>
-                    <h3>Answer</h3><app-rich-content [html]="candidate.answerHtml"></app-rich-content>
-                    @if (candidate.notesHtml) { <h3>Notes</h3><app-rich-content [html]="candidate.notesHtml"></app-rich-content> }
+                    <h3>Question</h3>
+                    <app-rich-content [html]="candidate.questionHtml"></app-rich-content>
+                    <h3>Answer</h3>
+                    <app-rich-content [html]="candidate.answerHtml"></app-rich-content>
+                    @if (candidate.notesHtml) {
+                      <h3>Notes</h3>
+                      <app-rich-content [html]="candidate.notesHtml"></app-rich-content>
+                    }
                   </div>
                 }
                 @if (candidate.createdItemId) {
                   <div class="actions-row">
-                    <a class="btn btn-small" [routerLink]="['/items', candidate.createdItemId]" [attr.aria-label]="'Open ' + candidate.title">Open</a>
-                    <a class="btn btn-small" [routerLink]="['/items', candidate.createdItemId, 'edit']" [attr.aria-label]="'Edit ' + candidate.title">Edit</a>
+                    <a
+                      class="btn btn-small"
+                      [routerLink]="['/items', candidate.createdItemId]"
+                      [attr.aria-label]="'Open ' + candidate.title"
+                      >Open</a
+                    >
+                    <a
+                      class="btn btn-small"
+                      [routerLink]="['/items', candidate.createdItemId, 'edit']"
+                      [attr.aria-label]="'Edit ' + candidate.title"
+                      >Edit</a
+                    >
                   </div>
                 }
               </li>
@@ -168,5 +244,4 @@ What is a HashMap?,A hash table keyed by hashCode(),Collections
       }
     }
   </section>
-
 </app-shell>

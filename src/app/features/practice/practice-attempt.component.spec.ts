@@ -5,7 +5,12 @@ import { provideRouter } from '@angular/router';
 import { PracticeAttemptComponent } from './practice-attempt.component';
 
 const attempt = (result?: string, finishedAt?: string) => ({
-  id: 3, topicId: 1, topicName: 'Java', startedAt: '', finishedAt, scorePercent: result ? 100 : 0,
+  id: 3,
+  topicId: 1,
+  topicName: 'Java',
+  startedAt: '',
+  finishedAt,
+  scorePercent: result ? 100 : 0,
   questions: [{ itemId: 9, title: 'What is a map?', difficulty: 'EASY', subtopicName: 'Maps', result }],
 });
 

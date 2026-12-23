@@ -13,6 +13,8 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
 import { DiscussionPanelComponent } from './discussion-panel.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** The largest page the items API accepts. */
 const PAGE_SIZE = 100;
@@ -25,7 +27,15 @@ const PAGE_SIZE = 100;
 @Component({
   selector: 'app-subtopic-study',
   standalone: true,
-  imports: [ShellComponent, RouterLink, RichContentComponent, ExplanationPanelComponent, DiscussionPanelComponent],
+  imports: [
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    RichContentComponent,
+    ExplanationPanelComponent,
+    DiscussionPanelComponent,
+  ],
   templateUrl: './subtopic-study.component.html',
   styleUrl: './subtopic-study.component.scss',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -166,8 +176,9 @@ export class SubtopicStudyComponent {
     this.progressService.updateItemProgress(itemId, update).subscribe({
       next: (progress) => {
         this.saving.set(false);
-        this.questions.update((questions) => questions.map((each) => (each.id === itemId
-          ? { ...each, status: progress.status, bookmarked: progress.bookmarked } : each)));
+        this.questions.update((questions) =>
+          questions.map((each) => (each.id === itemId ? { ...each, status: progress.status, bookmarked: progress.bookmarked } : each)),
+        );
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -187,25 +198,34 @@ export class SubtopicStudyComponent {
       expand((result) => (result.page + 1 < result.totalPages ? page(result.page + 1) : EMPTY)),
       reduce((all, result) => [...all, ...result.items], [] as ItemSummary[]),
     );
-    return forkJoin([this.subtopicsService.getSubtopic(subtopicId), allQuestions]).pipe(
-      // A missing resume point only means starting at the first question.
-      switchMap(([subtopic, questions]) => this.progressService.getResumePoint(subtopic.topicId).pipe(
-        catchError(() => of(null)),
-        map((resume) => ({ subtopic, questions, resumeItemId: resume?.itemId })),
-      )),
-    ).subscribe({
-      next: ({ subtopic, questions, resumeItemId }) => {
-        this.subtopic.set(subtopic);
-        this.questions.set(questions);
-        this.loading.set(false);
-        const wanted = [Number(untracked(this.item)), resumeItemId].find((id) => questions.some((each) => each.id === id));
-        this.goTo(Math.max(0, questions.findIndex((each) => each.id === wanted)));
-      },
-      error: (error: unknown) => {
-        this.loading.set(false);
-        this.loadError.set(apiErrorMessage(error, 'Could not load this subtopic.'));
-      },
-    });
+    return forkJoin([this.subtopicsService.getSubtopic(subtopicId), allQuestions])
+      .pipe(
+        // A missing resume point only means starting at the first question.
+        switchMap(([subtopic, questions]) =>
+          this.progressService.getResumePoint(subtopic.topicId).pipe(
+            catchError(() => of(null)),
+            map((resume) => ({ subtopic, questions, resumeItemId: resume?.itemId })),
+          ),
+        ),
+      )
+      .subscribe({
+        next: ({ subtopic, questions, resumeItemId }) => {
+          this.subtopic.set(subtopic);
+          this.questions.set(questions);
+          this.loading.set(false);
+          const wanted = [Number(untracked(this.item)), resumeItemId].find((id) => questions.some((each) => each.id === id));
+          this.goTo(
+            Math.max(
+              0,
+              questions.findIndex((each) => each.id === wanted),
+            ),
+          );
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          this.loadError.set(apiErrorMessage(error, 'Could not load this subtopic.'));
+        },
+      });
   }
 
   private loadDetail(itemId: number): Subscription {

@@ -5,7 +5,11 @@ export function toStoredHtml(html: string | null): string | null {
   if (!html) {
     return null;
   }
-  const hasText = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0;
+  const hasText =
+    html
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim().length > 0;
   return hasText || /<(img|pre|iframe)\b/i.test(html) ? html : null;
 }
 
@@ -26,17 +30,32 @@ export function labelEditor(editor: Quill, label: string): void {
 
 /** Alt text from a file name: "binary-tree_diagram.png" becomes "binary tree diagram". */
 export function altTextFor(file: File): string {
-  return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 500);
+  return file.name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .slice(0, 500);
 }
 
 /** "Java, spring ,java" becomes ["java", "spring"]. */
 export function parseTags(text: string): string[] {
-  return [...new Set(text.split(',').map((tag) => tag.trim().toLowerCase()).filter((tag) => tag.length > 0))];
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((tag) => tag.trim().toLowerCase())
+        .filter((tag) => tag.length > 0),
+    ),
+  ];
 }
 
 /** Plain text typed in a simple field as stored HTML: blank lines start paragraphs, single line breaks become <br>. */
 export function plainTextToHtml(text: string): string | null {
-  const paragraphs = text.replace(/\r\n/g, '\n').split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter((paragraph) => paragraph.length > 0);
+  const paragraphs = text
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
   if (paragraphs.length === 0) {
     return null;
   }

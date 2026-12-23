@@ -53,9 +53,7 @@ export class ItemsService {
 }
 
 function filterParams(filters: ItemFilters): HttpParams {
-  let params = new HttpParams()
-    .set('page', filters.page ?? 0)
-    .set('size', filters.size ?? 20);
+  let params = new HttpParams().set('page', filters.page ?? 0).set('size', filters.size ?? 20);
   if (filters.status) {
     params = params.set('status', filters.status);
   }

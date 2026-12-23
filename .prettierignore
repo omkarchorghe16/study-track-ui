@@ -1,0 +1,9 @@
+dist
+.angular
+node_modules
+coverage
+public
+package-lock.json
+test-results
+playwright-report
+docs

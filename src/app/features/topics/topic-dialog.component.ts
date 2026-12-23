@@ -13,20 +13,25 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
   template: `
     <app-dialog [open]="open()" [heading]="topic() ? 'Edit topic' : 'New topic'" (closed)="closed.emit()">
       <form (ngSubmit)="save()">
-        @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
         <div class="field-row">
-          <label class="field name-field"><span>Name</span>
-            <input name="name" [(ngModel)]="name" required maxlength="120" placeholder="Java Interview" autocomplete="off">
+          <label class="field name-field"
+            ><span>Name</span>
+            <input name="name" [(ngModel)]="name" required maxlength="120" placeholder="Java Interview" autocomplete="off" />
           </label>
-          <label class="field icon-field"><span>Icon</span>
-            <input name="icon" [(ngModel)]="icon" maxlength="16" placeholder="☕" autocomplete="off">
+          <label class="field icon-field"
+            ><span>Icon</span>
+            <input name="icon" [(ngModel)]="icon" maxlength="16" placeholder="☕" autocomplete="off" />
           </label>
         </div>
-        <label class="field"><span>Description</span>
+        <label class="field"
+          ><span>Description</span>
           <textarea name="description" [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
         </label>
         @if (topic()) {
-          <label class="check"><input type="checkbox" name="archived" [(ngModel)]="archived"> Archived (hidden from the main list)</label>
+          <label class="check"><input type="checkbox" name="archived" [(ngModel)]="archived" /> Archived (hidden from the main list)</label>
         }
         <div class="actions-row end">
           <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
@@ -35,7 +40,24 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
       </form>
     </app-dialog>
   `,
-  styles: [`.end{justify-content:flex-end;margin-top:6px}.field-row{grid-template-columns:1fr 90px}.check{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:.84rem}`],
+  styles: [
+    `
+      .end {
+        justify-content: flex-end;
+        margin-top: 6px;
+      }
+      .field-row {
+        grid-template-columns: 1fr 90px;
+      }
+      .check {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 14px;
+        font-size: 0.84rem;
+      }
+    `,
+  ],
 })
 export class TopicDialogComponent {
   private readonly topicsService = inject(TopicsService);
@@ -77,9 +99,7 @@ export class TopicDialogComponent {
       archived: this.archived,
     };
     this.saving.set(true);
-    const call = topic
-      ? this.topicsService.replaceTopic(topic.id, request)
-      : this.topicsService.createTopic(request);
+    const call = topic ? this.topicsService.replaceTopic(topic.id, request) : this.topicsService.createTopic(request);
     call.subscribe({
       next: (saved) => {
         this.saving.set(false);

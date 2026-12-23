@@ -15,6 +15,7 @@ import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { altTextFor, labelEditor, parseTags, readEditorHtml, toStoredHtml } from '../../shared/editor/editor-html';
 import { mediaEditorModules } from '../../shared/editor/quill-media';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const TOOLBAR = [
   ['bold', 'italic', 'underline', 'strike'],
@@ -28,7 +29,7 @@ const TOOLBAR = [
 @Component({
   selector: 'app-item-editor',
   standalone: true,
-  imports: [ShellComponent, RouterLink, FormsModule, QuillEditorComponent],
+  imports: [ErrorBannerComponent, ShellComponent, RouterLink, FormsModule, QuillEditorComponent],
   templateUrl: './item-editor.component.html',
   styleUrl: './item-editor.component.scss',
 })
@@ -90,7 +91,6 @@ export class ItemEditorComponent {
     return this.id() !== undefined;
   }
 
-
   /**
    * Saves the item. A new item, or an edit that changes the title or question, is first checked for
    * items with the same question in the topic; if there are any, the user sees them and can save
@@ -120,19 +120,18 @@ export class ItemEditorComponent {
       return;
     }
     const itemId = this.id() ?? null;
-    this.itemsService.findDuplicateItems({ subtopicId: request.subtopicId, title, questionHtml: request.questionHtml, itemId })
-      .subscribe({
-        next: (duplicates) => {
-          if (duplicates.length === 0) {
-            this.submitItem(request);
-            return;
-          }
-          this.saving.set(false);
-          this.duplicates.set(duplicates);
-          this.pendingQuestionKey = questionKey;
-        },
-        error: () => this.submitItem(request),
-      });
+    this.itemsService.findDuplicateItems({ subtopicId: request.subtopicId, title, questionHtml: request.questionHtml, itemId }).subscribe({
+      next: (duplicates) => {
+        if (duplicates.length === 0) {
+          this.submitItem(request);
+          return;
+        }
+        this.saving.set(false);
+        this.duplicates.set(duplicates);
+        this.pendingQuestionKey = questionKey;
+      },
+      error: () => this.submitItem(request),
+    });
   }
 
   /** "Save anyway" after the duplicate warning. */
@@ -144,9 +143,7 @@ export class ItemEditorComponent {
 
   private submitItem(request: ItemRequest): void {
     const itemId = this.id();
-    const save$ = itemId === undefined
-      ? this.itemsService.createItem(request)
-      : this.itemsService.replaceItem(itemId, request);
+    const save$ = itemId === undefined ? this.itemsService.createItem(request) : this.itemsService.replaceItem(itemId, request);
     save$.subscribe({
       next: (saved) => {
         this.saving.set(false);
@@ -167,24 +164,30 @@ export class ItemEditorComponent {
   private uploadImages(quill: Quill, index: number, files: File[]): void {
     const accepted = files.filter((file) => IMAGE_TYPES.includes(file.type) && file.size <= MAX_IMAGE_BYTES);
     const refused = files.length - accepted.length;
-    this.uploadError.set(refused === 0 ? null
-      : `${refused === 1 ? 'One file was' : `${refused} files were`} not added: use PNG, JPEG, GIF or WebP images up to 5 MB.`);
+    this.uploadError.set(
+      refused === 0
+        ? null
+        : `${refused === 1 ? 'One file was' : `${refused} files were`} not added: use PNG, JPEG, GIF or WebP images up to 5 MB.`,
+    );
     let position = index;
     this.uploadsInProgress.update((count) => count + accepted.length);
-    from(accepted).pipe(
-      concatMap((file) => this.mediaService.uploadImage(file, altTextFor(file)).pipe(
-        finalize(() => this.uploadsInProgress.update((count) => count - 1)))),
-    ).subscribe({
-      next: (media) => {
-        quill.insertEmbed(position, 'image', media.url, 'user');
-        if (media.altText) {
-          quill.formatText(position, 1, 'alt', media.altText, 'user');
-        }
-        position += 1;
-        quill.setSelection(position, 'silent');
-      },
-      error: (error: unknown) => this.uploadError.set(apiErrorMessage(error, 'Could not upload the image.')),
-    });
+    from(accepted)
+      .pipe(
+        concatMap((file) =>
+          this.mediaService.uploadImage(file, altTextFor(file)).pipe(finalize(() => this.uploadsInProgress.update((count) => count - 1))),
+        ),
+      )
+      .subscribe({
+        next: (media) => {
+          quill.insertEmbed(position, 'image', media.url, 'user');
+          if (media.altText) {
+            quill.formatText(position, 1, 'alt', media.altText, 'user');
+          }
+          position += 1;
+          quill.setSelection(position, 'silent');
+        },
+        error: (error: unknown) => this.uploadError.set(apiErrorMessage(error, 'Could not upload the image.')),
+      });
   }
 
   protected cancelLink(): (string | number)[] {
@@ -201,33 +204,33 @@ export class ItemEditorComponent {
     this.loadError.set(null);
     let source$: Observable<{ topicId: number; subtopicId: number; item: StudyItem | null }>;
     if (itemId !== undefined) {
-      source$ = this.itemsService.getItem(itemId).pipe(
-        map((item) => ({ topicId: item.topicId, subtopicId: item.subtopicId, item })));
+      source$ = this.itemsService.getItem(itemId).pipe(map((item) => ({ topicId: item.topicId, subtopicId: item.subtopicId, item })));
     } else if (subtopicId !== undefined) {
-      source$ = this.subtopicsService.getSubtopic(subtopicId).pipe(
-        map((subtopic) => ({ topicId: subtopic.topicId, subtopicId: subtopic.id, item: null })));
+      source$ = this.subtopicsService
+        .getSubtopic(subtopicId)
+        .pipe(map((subtopic) => ({ topicId: subtopic.topicId, subtopicId: subtopic.id, item: null })));
     } else {
       this.loading.set(false);
       this.loadError.set('Open the editor from a subtopic: choose a topic, pick a subtopic, then "New item".');
       return;
     }
-    source$.pipe(
-      switchMap((context) => this.subtopicsService.listSubtopicTree(context.topicId).pipe(map((tree) => ({ ...context, tree })))),
-    ).subscribe({
-      next: ({ topicId, subtopicId: resolvedSubtopicId, item, tree }) => {
-        this.topicId.set(topicId);
-        this.subtopicOptions.set(flattenSubtopics(tree));
-        this.selectedSubtopicId = resolvedSubtopicId;
-        if (item) {
-          this.fillFrom(item);
-        }
-        this.loading.set(false);
-      },
-      error: (error: unknown) => {
-        this.loading.set(false);
-        this.loadError.set(apiErrorMessage(error, 'Could not open the editor.'));
-      },
-    });
+    source$
+      .pipe(switchMap((context) => this.subtopicsService.listSubtopicTree(context.topicId).pipe(map((tree) => ({ ...context, tree })))))
+      .subscribe({
+        next: ({ topicId, subtopicId: resolvedSubtopicId, item, tree }) => {
+          this.topicId.set(topicId);
+          this.subtopicOptions.set(flattenSubtopics(tree));
+          this.selectedSubtopicId = resolvedSubtopicId;
+          if (item) {
+            this.fillFrom(item);
+          }
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          this.loadError.set(apiErrorMessage(error, 'Could not open the editor.'));
+        },
+      });
   }
 
   private fillFrom(item: StudyItem): void {

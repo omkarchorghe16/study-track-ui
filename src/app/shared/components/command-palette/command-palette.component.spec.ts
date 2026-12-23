@@ -7,8 +7,12 @@ import { CommandPaletteComponent } from './command-palette.component';
 describe('CommandPaletteComponent', () => {
   it('opens with Ctrl+K, narrows the list and goes there on Enter', () => {
     // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-    HTMLDialogElement.prototype.close = function () { this.open = false; };
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(CommandPaletteComponent);

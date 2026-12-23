@@ -5,8 +5,17 @@ import { provideRouter } from '@angular/router';
 import { SubtopicStudyComponent } from './subtopic-study.component';
 
 const summary = (id: number, title: string) => ({
-  id, subtopicId: 5, itemType: 'QUESTION', title, difficulty: 'EASY', tags: [], sortOrder: id, hasAnswer: true,
-  status: 'NOT_STARTED', bookmarked: false, updatedAt: '',
+  id,
+  subtopicId: 5,
+  itemType: 'QUESTION',
+  title,
+  difficulty: 'EASY',
+  tags: [],
+  sortOrder: id,
+  hasAnswer: true,
+  status: 'NOT_STARTED',
+  bookmarked: false,
+  updatedAt: '',
 });
 
 describe('SubtopicStudyComponent', () => {
@@ -18,7 +27,8 @@ describe('SubtopicStudyComponent', () => {
     fixture.detectChanges();
 
     http.expectOne('/api/v1/subtopics/5').flush({ id: 5, topicId: 2, name: 'Collections' });
-    http.expectOne((request) => request.url === '/api/v1/subtopics/5/items')
+    http
+      .expectOne((request) => request.url === '/api/v1/subtopics/5/items')
       .flush({ items: [summary(1, 'First?'), summary(2, 'Second?')], page: 0, size: 100, totalItems: 2, totalPages: 1 });
     http.expectOne((request) => request.url === '/api/v1/sessions/resume').flush({ topicId: 2, itemId: 2 });
     fixture.detectChanges();

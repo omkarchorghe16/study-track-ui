@@ -12,25 +12,35 @@
     </header>
 
     @if (loadError()) {
-      <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load()">Retry</button></p>
+      <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load()" />
     } @else if (loading()) {
       <p class="skeleton" role="status">Loading flashcards…</p>
     } @else if (cards().length === 0) {
-      <div class="card empty-state">
+      <app-empty-state>
         <p>Nothing due today in this topic. Come back tomorrow, or add new items.</p>
         <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
-      </div>
+      </app-empty-state>
     } @else if (finished()) {
       <div class="card summary" role="status">
         <h2>Session done</h2>
-        <p>You reviewed {{ reviewedCount() }} card{{ reviewedCount() === 1 ? '' : 's' }}@if (doneNow()) {, and {{ doneNow() }} became Done}.</p>
+        <p>
+          You reviewed {{ reviewedCount() }} card{{ reviewedCount() === 1 ? '' : 's' }}
+          @if (doneNow()) {
+            , and {{ doneNow() }} became Done
+          }
+          .
+        </p>
         <ul class="tally">
           @for (result of results; track result.value) {
-            <li class="result-{{ result.value.toLowerCase() }}"><strong>{{ tally()[result.value] }}</strong> {{ result.label }}</li>
+            <li class="result-{{ result.value.toLowerCase() }}">
+              <strong>{{ tally()[result.value] }}</strong> {{ result.label }}
+            </li>
           }
         </ul>
         <div class="actions-row">
-          @if (hasMore()) { <button type="button" class="btn btn-primary" (click)="load()">Study more</button> }
+          @if (hasMore()) {
+            <button type="button" class="btn btn-primary" (click)="load()">Study more</button>
+          }
           <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
           <a class="btn btn-ghost" routerLink="/dashboard">Dashboard</a>
         </div>
@@ -45,7 +55,9 @@
         <p class="card-meta">
           <span>{{ card.subtopicName }}</span>
           <span class="badge" [class]="card.difficulty.toLowerCase()">{{ difficultyLabel(card.difficulty) }}</span>
-          @if (card.status === 'NOT_STARTED' && !card.reviewCount) { <span class="status-pill">New</span> }
+          @if (card.status === 'NOT_STARTED' && !card.reviewCount) {
+            <span class="status-pill">New</span>
+          }
         </p>
         <h2 id="card-title">{{ card.title }}</h2>
         @if (card.questionHtml) {
@@ -64,21 +76,34 @@
         }
       </article>
 
-      @if (ratingError()) { <p class="form-error" role="alert">{{ ratingError() }}</p> }
+      @if (ratingError()) {
+        <p class="form-error" role="alert">{{ ratingError() }}</p>
+      }
 
       @if (!revealed()) {
-        <button type="button" class="btn btn-primary reveal" aria-keyshortcuts="Space" (click)="revealed.set(true)">Show answer <kbd>Space</kbd></button>
+        <button type="button" class="btn btn-primary reveal" aria-keyshortcuts="Space" (click)="revealed.set(true)">
+          Show answer <kbd>Space</kbd>
+        </button>
       } @else {
         <div class="ratings" role="group" aria-label="How well did you know it?">
           @for (result of results; track result.value; let index = $index) {
-            <button type="button" class="btn rating result-{{ result.value.toLowerCase() }}" [disabled]="rating()" (click)="rate(result.value)"
-                    [attr.aria-keyshortcuts]="index + 1">
-              <span><kbd>{{ index + 1 }}</kbd> {{ result.label }}</span><small>{{ intervalLabel(result.value, card) }}</small>
+            <button
+              type="button"
+              class="btn rating result-{{ result.value.toLowerCase() }}"
+              [disabled]="rating()"
+              (click)="rate(result.value)"
+              [attr.aria-keyshortcuts]="index + 1"
+            >
+              <span
+                ><kbd>{{ index + 1 }}</kbd> {{ result.label }}</span
+              ><small>{{ intervalLabel(result.value, card) }}</small>
             </button>
           }
         </div>
       }
-      <p class="shortcut-hint text-muted">Keyboard: <kbd>Space</kbd> or <kbd>Enter</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>
+      <p class="shortcut-hint text-muted">
+        Keyboard: <kbd>Space</kbd> or <kbd>Enter</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.
+      </p>
       <a class="item-link" [routerLink]="['/items', card.id]">Open the full item</a>
     }
   </section>

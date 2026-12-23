@@ -15,8 +15,15 @@ interface Command {
 }
 
 const PAGES = [
-  ['Dashboard', '/dashboard'], ['Topics', '/topics'], ['Catalog', '/catalog'], ['Practice test', '/practice'], ['Saved', '/saved'], ['Notes', '/notes'],
-  ['Import', '/import'], ['Search', '/search'], ['Settings', '/settings'],
+  ['Dashboard', '/dashboard'],
+  ['Topics', '/topics'],
+  ['Catalog', '/catalog'],
+  ['Practice test', '/practice'],
+  ['Saved', '/saved'],
+  ['Notes', '/notes'],
+  ['Import', '/import'],
+  ['Search', '/search'],
+  ['Settings', '/settings'],
 ] as const;
 
 /** Ctrl or Cmd+K: jump to a page, a topic or a question, or change the theme. */
@@ -25,14 +32,34 @@ const PAGES = [
   standalone: true,
   host: { '(document:keydown)': 'onShortcut($event)' },
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- backdrop click; Escape closes it -->
     <dialog #dialog class="app-dialog" aria-label="Jump to" (click)="$event.target === dialog && close()">
-      <input #box type="text" class="input" role="combobox" aria-expanded="true" aria-controls="commands" aria-label="Search pages, topics and questions"
-             [attr.aria-activedescendant]="'command-' + active()" placeholder="Jump to a page, topic or question…" autocomplete="off"
-             [value]="query()" (input)="type(box.value)" (keydown)="onKey($event)">
+      <input
+        #box
+        type="text"
+        class="input"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="commands"
+        aria-label="Search pages, topics and questions"
+        [attr.aria-activedescendant]="'command-' + active()"
+        placeholder="Jump to a page, topic or question…"
+        autocomplete="off"
+        [value]="query()"
+        (input)="type(box.value)"
+        (keydown)="onKey($event)"
+      />
       <ul id="commands" role="listbox">
         @for (command of commands(); track $index) {
-          <li [id]="'command-' + $index" role="option" [attr.aria-selected]="$index === active()" (mousemove)="active.set($index)"
-              (click)="choose(command)" (keydown.enter)="choose(command)">
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- arrow keys in the search box move through the options -->
+          <li
+            [id]="'command-' + $index"
+            role="option"
+            [attr.aria-selected]="$index === active()"
+            (mousemove)="active.set($index)"
+            (click)="choose(command)"
+            (keydown.enter)="choose(command)"
+          >
             <span>{{ command.label }}</span><small>{{ command.hint }}</small>
           </li>
         } @empty {
@@ -41,11 +68,50 @@ const PAGES = [
       </ul>
     </dialog>
   `,
-  styles: [`
-    dialog{width:min(600px,calc(100vw - 32px));margin-top:12vh;padding:10px}.input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:6px;background:var(--sunken);color:var(--text)}
-    ul{list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow:auto}li{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:6px;cursor:pointer;font-size:.88rem}
-    li[aria-selected=true]{background:color-mix(in srgb,var(--primary) 18%,transparent)}small{color:var(--muted);white-space:nowrap}.none{color:var(--muted);cursor:default}
-  `],
+  styles: [
+    `
+      dialog {
+        width: min(600px, calc(100vw - 32px));
+        margin-top: 12vh;
+        padding: 10px;
+      }
+      .input {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--sunken);
+        color: var(--text);
+      }
+      ul {
+        list-style: none;
+        margin: 8px 0 0;
+        padding: 0;
+        max-height: 50vh;
+        overflow: auto;
+      }
+      li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.88rem;
+      }
+      li[aria-selected='true'] {
+        background: color-mix(in srgb, var(--primary) 18%, transparent);
+      }
+      small {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .none {
+        color: var(--muted);
+        cursor: default;
+      }
+    `,
+  ],
 })
 export class CommandPaletteComponent {
   private readonly router = inject(Router);
@@ -65,28 +131,41 @@ export class CommandPaletteComponent {
     const fixed: Command[] = [
       ...PAGES.map(([label, path]) => ({ label, hint: 'Page', run: go([path]) })),
       ...this.topics().map((topic) => ({ label: topic.name, hint: 'Topic', run: go(['/topics', topic.id]) })),
-      ...PALETTES.map((palette) => ({ label: `Theme: ${palette.label}`, hint: 'Appearance', run: () => this.themeService.changePalette(palette.value) })),
+      ...PALETTES.map((palette) => ({
+        label: `Theme: ${palette.label}`,
+        hint: 'Appearance',
+        run: () => this.themeService.changePalette(palette.value),
+      })),
     ].filter((command) => command.label.toLowerCase().includes(words));
-    const found = words.length < 2 ? [] : this.questions().map((question) => ({
-      label: question.title,
-      hint: question.topicName,
-      run: go(['/subtopics', question.subtopicId, 'study'], { item: question.itemId }),
-    }));
+    const found =
+      words.length < 2
+        ? []
+        : this.questions().map((question) => ({
+            label: question.title,
+            hint: question.topicName,
+            run: go(['/subtopics', question.subtopicId, 'study'], { item: question.itemId }),
+          }));
     return [...fixed, ...found];
   });
 
   constructor() {
-    toObservable(this.query).pipe(
-      map((query) => query.trim()),
-      debounceTime(250),
-      distinctUntilChanged(),
-      // A failed search only leaves the pages and topics to choose from.
-      switchMap((query) => query.length < 2 ? of([]) : this.searchService.searchItems(query, null, 0, 8).pipe(
-        map((page) => page.items),
-        catchError(() => of([])),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe((items) => this.questions.set(items));
+    toObservable(this.query)
+      .pipe(
+        map((query) => query.trim()),
+        debounceTime(250),
+        distinctUntilChanged(),
+        // A failed search only leaves the pages and topics to choose from.
+        switchMap((query) =>
+          query.length < 2
+            ? of([])
+            : this.searchService.searchItems(query, null, 0, 8).pipe(
+                map((page) => page.items),
+                catchError(() => of([])),
+              ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((items) => this.questions.set(items));
   }
 
   open(): void {

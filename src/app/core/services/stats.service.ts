@@ -22,8 +22,9 @@ export class StatsService {
 
   /** null when no goal is set. */
   getStudyGoal(): Observable<StudyGoal | null> {
-    return this.http.get<StudyGoal>('/api/v1/study-goal', { observe: 'response' })
-      .pipe(map((response) => response.status === 204 ? null : response.body));
+    return this.http
+      .get<StudyGoal>('/api/v1/study-goal', { observe: 'response' })
+      .pipe(map((response) => (response.status === 204 ? null : response.body)));
   }
 
   setStudyGoal(targetDate: string): Observable<StudyGoal> {

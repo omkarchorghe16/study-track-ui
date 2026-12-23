@@ -18,7 +18,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `Host` (with port) when it forwards, because the API compares it with `Origin`; do not change that to `$host`. The proxy timeout
   (300 s) and upload limit (25 MB) match AI explanations and 20 MB imports; change them together with the API and the ingress
   annotations in `k8s/ingress.yaml`. The k8s scripts refuse any `kubectl` context other than `docker-desktop`.
-- Show failures with `apiErrorMessage` (`core/services/api-error.ts`).
+- Show failures with `apiErrorMessage` (`core/services/api-error.ts`). `core/http/http-policy.interceptor.ts` retries and
+  times out reads, sends identical ones once and keeps the catalog's tracks and subtopic trees for a minute.
 
 ## Components
 
@@ -30,6 +31,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   route data bind to inputs of the same name). `AppComponent` stays `ChangeDetectionStrategy.Eager`.
 - Keep each component's styles under the 4 kB budget; shared look lives in `src/styles.scss`.
 
+- A load failure is `<app-error-banner>` and an empty list `<app-empty-state>` (`shared/ui/`).
+- A new screen goes in `SCREENS` (`e2e/support.ts`) and its backend calls get a stub there with made-up data only.
 - Modals use `DialogComponent` (native `<dialog>`: focus trap, Escape, backdrop); confirm destructive
   actions with `ConfirmDialogComponent`. Shared button, field and badge classes live in `src/styles.scss`.
 - Render stored HTML only through `RichContentComponent`, which cleans it with DOMPurify before
@@ -77,7 +80,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 ## Tests and verification
 
 - Verify with `npx ng build` (no errors or budget warnings), `npm run typecheck` and `npm test`
-  (Vitest through `@angular/build:unit-test`; specs sit next to the code). CI runs the same.
+  (Vitest through `@angular/build:unit-test`; specs sit next to the code), plus `npm run lint:all`,
+  `npm run test:coverage` (thresholds in `angular.json`) and `npm run e2e`. CI runs them all.
 - For pages that call the API, load them with `study-track-api` running and once with it stopped,
   to check the error message.
 

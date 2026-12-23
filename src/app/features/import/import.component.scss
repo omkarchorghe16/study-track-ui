@@ -1,31 +1,163 @@
-h2{margin:0 0 14px;font-size:1rem}
-.section-heading{margin:26px 0 12px}
-.upload-card,.job-card{padding:18px}
-.upload-card .field-row{align-items:start}
-.link{color:var(--info-text);text-decoration:underline}
-.recent-list,.candidate-list{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
-.recent-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;font-size:.82rem}
-.recent-name{font-weight:600;overflow-wrap:anywhere}.recent-name:hover{color:var(--accent)}
-.status-pill.failed{border-color:#eb707b66;color:var(--negative-text)}
-.job-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.job-heading h2{margin:0;overflow-wrap:anywhere}
-.job-meta{margin:6px 0 14px;font-size:.8rem}
-.job-card p{font-size:.82rem}
-.bulk-bar{flex-wrap:wrap;margin-bottom:12px}
-.check{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
-.candidate{display:grid;gap:8px;padding:14px;min-width:0}
-.candidate.closed{opacity:.7}
-.candidate-top{display:flex;align-items:flex-start;gap:10px}
-.candidate-top input{margin-top:3px}
-.candidate-title{padding:0;border:0;background:none;color:var(--text);font-weight:600;font-size:.9rem;text-align:left;overflow-wrap:anywhere}
-.candidate-title:hover{color:var(--accent)}
-.candidate-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.74rem}
-.badge.info{background:color-mix(in srgb,var(--primary) 11%,transparent);color:var(--info-text)}
-.badge.info.low{background:#f2ca631c;color:var(--warning-text)}
-.badge.warn{background:#eb707b1c;color:var(--negative-text)}
-.candidate-body{padding:10px 12px;border-radius:7px;background:var(--sunken);min-width:0}
-.candidate-body h3{margin:6px 0;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
-.actions-row{flex-wrap:wrap}
-.csv-help{margin:4px 0 12px;font-size:.8rem;color:var(--muted)}.csv-help summary{cursor:pointer;color:var(--info-text)}
-.csv-help p{margin:8px 0}.csv-help pre{margin:0;padding:8px 10px;border-radius:7px;background:var(--sunken);font-size:.74rem;overflow-x:auto}
-.list-hint{margin:-6px 0 12px;font-size:.8rem}
+h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+}
+.section-heading {
+  margin: 26px 0 12px;
+}
+.upload-card,
+.job-card {
+  padding: 18px;
+}
+.upload-card .field-row {
+  align-items: start;
+}
+.link {
+  color: var(--info-text);
+  text-decoration: underline;
+}
+.recent-list,
+.candidate-list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  font-size: 0.82rem;
+}
+.recent-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.recent-name:hover {
+  color: var(--accent);
+}
+.status-pill.failed {
+  border-color: color-mix(in srgb, var(--negative) 40%, transparent);
+  color: var(--negative-text);
+}
+.job-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.job-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.job-meta {
+  margin: 6px 0 14px;
+  font-size: 0.8rem;
+}
+.job-card p {
+  font-size: 0.82rem;
+}
+.bulk-bar {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.candidate {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  min-width: 0;
+}
+.candidate.closed {
+  opacity: 0.7;
+}
+.candidate-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.candidate-top input {
+  margin-top: 3px;
+}
+.candidate-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.candidate-title:hover {
+  color: var(--accent);
+}
+.candidate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.74rem;
+}
+.badge.info {
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
+  color: var(--info-text);
+}
+.badge.info.low {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--warning-text);
+}
+.badge.warn {
+  background: color-mix(in srgb, var(--negative) 11%, transparent);
+  color: var(--negative-text);
+}
+.candidate-body {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--sunken);
+  min-width: 0;
+}
+.candidate-body h3 {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.actions-row {
+  flex-wrap: wrap;
+}
+.csv-help {
+  margin: 4px 0 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.csv-help summary {
+  cursor: pointer;
+  color: var(--info-text);
+}
+.csv-help p {
+  margin: 8px 0;
+}
+.csv-help pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--sunken);
+  font-size: 0.74rem;
+  overflow-x: auto;
+}
+.list-hint {
+  margin: -6px 0 12px;
+  font-size: 0.8rem;
+}

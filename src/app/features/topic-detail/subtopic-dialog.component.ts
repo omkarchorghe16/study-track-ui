@@ -17,15 +17,19 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
   template: `
     <app-dialog [open]="open()" [heading]="subtopic() ? 'Edit subtopic' : 'New subtopic'" (closed)="closed.emit()">
       <form (ngSubmit)="save()">
-        @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-        <label class="field"><span>Name</span>
-          <input name="name" [(ngModel)]="name" required maxlength="200" placeholder="Spring Security" autocomplete="off">
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
+        <label class="field"
+          ><span>Name</span>
+          <input name="name" [(ngModel)]="name" required maxlength="200" placeholder="Spring Security" autocomplete="off" />
         </label>
-        <label class="field"><span>Parent subtopic</span>
+        <label class="field"
+          ><span>Parent subtopic</span>
           <select name="parent" [(ngModel)]="parentId">
             <option [ngValue]="null">None (top level)</option>
             @for (option of parentOptions(); track option.id) {
-              <option [ngValue]="option.id">{{ '  '.repeat(option.depth) + option.name }}</option>
+              <option [ngValue]="option.id">{{ '\\u00a0\\u00a0'.repeat(option.depth) + option.name }}</option>
             }
           </select>
         </label>
@@ -36,7 +40,13 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
       </form>
     </app-dialog>
   `,
-  styles: [`.end{justify-content:flex-end}`],
+  styles: [
+    `
+      .end {
+        justify-content: flex-end;
+      }
+    `,
+  ],
 })
 export class SubtopicDialogComponent {
   private readonly subtopicsService = inject(SubtopicsService);
@@ -68,7 +78,7 @@ export class SubtopicDialogComponent {
       if (this.open()) {
         const subtopic = this.subtopic();
         this.name = subtopic?.name ?? '';
-        this.parentId = subtopic ? subtopic.parentId ?? null : this.initialParentId();
+        this.parentId = subtopic ? (subtopic.parentId ?? null) : this.initialParentId();
         this.error.set(null);
       }
     });
@@ -81,11 +91,13 @@ export class SubtopicDialogComponent {
     }
     this.saving.set(true);
     const subtopic = this.subtopic();
-    const request$: Observable<Subtopic> = subtopic ? this.updateSubtopic(subtopic, name) : this.subtopicsService.createSubtopic({
-      topicId: this.topicId(),
-      parentId: this.parentId,
-      name,
-    });
+    const request$: Observable<Subtopic> = subtopic
+      ? this.updateSubtopic(subtopic, name)
+      : this.subtopicsService.createSubtopic({
+          topicId: this.topicId(),
+          parentId: this.parentId,
+          name,
+        });
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);
@@ -101,18 +113,19 @@ export class SubtopicDialogComponent {
   private updateSubtopic(subtopic: SubtopicNode, name: string): Observable<Subtopic> {
     const newParentId = this.parentId;
     const parentChanged = newParentId !== (subtopic.parentId ?? null);
-    return this.subtopicsService.replaceSubtopic(subtopic.id, { name, descriptionHtml: subtopic.descriptionHtml ?? null }).pipe(
-      switchMap((replaced) => parentChanged
-        ? this.subtopicsService.moveSubtopic(subtopic.id, { parentId: newParentId, sortOrder: this.nextSortOrder(newParentId) })
-        : of(replaced)),
-    );
+    return this.subtopicsService
+      .replaceSubtopic(subtopic.id, { name, descriptionHtml: subtopic.descriptionHtml ?? null })
+      .pipe(
+        switchMap((replaced) =>
+          parentChanged
+            ? this.subtopicsService.moveSubtopic(subtopic.id, { parentId: newParentId, sortOrder: this.nextSortOrder(newParentId) })
+            : of(replaced),
+        ),
+      );
   }
 
   private nextSortOrder(parentId: number | null): number {
-    const siblings = parentId === null
-      ? this.tree()
-      : findSubtopicNode(this.tree(), parentId)?.children ?? [];
+    const siblings = parentId === null ? this.tree() : (findSubtopicNode(this.tree(), parentId)?.children ?? []);
     return siblings.reduce((max, sibling) => Math.max(max, sibling.sortOrder + 1), 0);
   }
 }
-

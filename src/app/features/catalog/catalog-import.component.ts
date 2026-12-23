@@ -14,34 +14,73 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
     <section class="card import-panel" aria-labelledby="catalog-import-heading">
       <h2 id="catalog-import-heading">Import catalog from CSV</h2>
       <p class="text-muted">
-        Columns: <code>track</code>, <code>topic</code>, <code>subtopic_path</code> (levels separated by <code>&gt;</code>,
-        for example <code>Collections &gt; HashMap</code>) and optionally <code>question</code>, <code>answer</code>, <code>difficulty</code>.
-        Adds what is missing; nothing is changed or deleted.
+        Columns: <code>track</code>, <code>topic</code>, <code>subtopic_path</code> (levels separated by <code>&gt;</code>, for example
+        <code>Collections &gt; HashMap</code>) and optionally <code>question</code>, <code>answer</code>, <code>difficulty</code>. Adds what
+        is missing; nothing is changed or deleted.
         <a [href]="templateUrl" download="catalog-template.csv">Download a sample CSV</a>
       </p>
-      <label class="field"><span>CSV file</span>
-        <input type="file" accept=".csv,text/csv" (change)="onFileChosen($event)" [attr.aria-describedby]="error() ? 'catalog-import-error' : null">
+      <label class="field"
+        ><span>CSV file</span>
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          (change)="onFileChosen($event)"
+          [attr.aria-describedby]="error() ? 'catalog-import-error' : null"
+        />
       </label>
       @if (error()) {
         <p id="catalog-import-error" class="load-error" role="alert">{{ error() }}</p>
       }
-      <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="upload()">{{ busy() ? 'Importing…' : 'Import' }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="upload()">
+        {{ busy() ? 'Importing…' : 'Import' }}
+      </button>
       @if (result(); as summary) {
         <div class="result" role="status">
-          <p><b>{{ summary.rowsRead }}</b> rows read: <b>{{ summary.tracksAdded }}</b> tracks, <b>{{ summary.topicsAdded }}</b> topics,
-            <b>{{ summary.subtopicsAdded }}</b> subtopics and <b>{{ summary.questionsAdded }}</b> questions added.</p>
+          <p>
+            <b>{{ summary.rowsRead }}</b> rows read: <b>{{ summary.tracksAdded }}</b> tracks, <b>{{ summary.topicsAdded }}</b> topics,
+            <b>{{ summary.subtopicsAdded }}</b> subtopics and <b>{{ summary.questionsAdded }}</b> questions added.
+          </p>
           @if (summary.rejectedRowCount) {
-            <p>{{ summary.rejectedRowCount }} rows were skipped{{ summary.rejectedRows.length < summary.rejectedRowCount ? ' (first ' + summary.rejectedRows.length + ' shown)' : '' }}:</p>
-            <ul>@for (row of summary.rejectedRows; track row) { <li>{{ row }}</li> }</ul>
+            <p>
+              {{ summary.rejectedRowCount }} rows were skipped{{
+                summary.rejectedRows.length < summary.rejectedRowCount ? ' (first ' + summary.rejectedRows.length + ' shown)' : ''
+              }}:
+            </p>
+            <ul>
+              @for (row of summary.rejectedRows; track row) {
+                <li>{{ row }}</li>
+              }
+            </ul>
           }
         </div>
       }
     </section>
   `,
-  styles: [`
-    .import-panel{padding:18px;margin-top:24px}.import-panel h2{margin:0 0 6px;font-size:1rem}.import-panel p{margin:0 0 12px;font-size:.82rem}
-    .result{margin-top:14px}.result ul{margin:0;padding-left:18px;font-size:.78rem;color:var(--muted)}
-  `],
+  styles: [
+    `
+      .import-panel {
+        padding: 18px;
+        margin-top: 24px;
+      }
+      .import-panel h2 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+      .import-panel p {
+        margin: 0 0 12px;
+        font-size: 0.82rem;
+      }
+      .result {
+        margin-top: 14px;
+      }
+      .result ul {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+    `,
+  ],
 })
 export class CatalogImportComponent {
   private readonly catalogService = inject(CatalogService);

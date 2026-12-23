@@ -25,7 +25,9 @@ database inside Docker or the cluster (it gets the shared catalog, not your topi
 
 | Also (in this folder) | Command |
 |---|---|
-| Unit tests | `npm test` |
+| Unit tests | `npm test` (with the coverage minimum: `npm run test:coverage`) |
+| Lint and format | `npm run lint:all` (fix formatting: `npm run format`) |
+| Browser and accessibility tests | `npm run e2e` (first time: `npx playwright install chromium`) |
 | Production build | `npx ng build` |
 | Type check | `npm run typecheck` |
 | Docs check | `bash scripts/check-docs.sh` |

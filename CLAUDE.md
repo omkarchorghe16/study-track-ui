@@ -35,6 +35,8 @@ npx ng build                                # production build; must have no err
 npm run typecheck                           # tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 bash scripts/check-docs.sh                  # docs match the code
 npm test                                    # unit tests
+npm run lint:all                            # ESLint, stylelint, Prettier (npm run format fixes formatting)
+npm run e2e                                 # browser + accessibility tests, backend stubbed (e2e/)
 ```
 
 `npm test` runs the Vitest unit tests (`*.spec.ts`).

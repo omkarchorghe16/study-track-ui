@@ -2,7 +2,15 @@ import { Component, DestroyRef, computed, effect, inject, input, numberAttribute
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  DIFFICULTIES, Difficulty, ITEM_STATUSES, ItemPage, ItemStatus, ItemSummary, StudyItem, difficultyLabel, itemStatusLabel,
+  DIFFICULTIES,
+  Difficulty,
+  ITEM_STATUSES,
+  ItemPage,
+  ItemStatus,
+  ItemSummary,
+  StudyItem,
+  difficultyLabel,
+  itemStatusLabel,
   itemTypeLabel,
 } from '../../core/models/item.models';
 import { ExplanationContent } from '../../core/models/explanation.models';
@@ -27,6 +35,7 @@ import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { QuickQuestionDialogComponent } from './quick-question-dialog.component';
 import { SubtopicDialogComponent } from './subtopic-dialog.component';
 import { SubtopicOverviewComponent } from './subtopic-overview.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const PAGE_SIZE = 20;
 
@@ -42,8 +51,18 @@ const PAGE_SIZE = 20;
   selector: 'app-topic-detail',
   standalone: true,
   imports: [
-    ShellComponent, RouterLink, FormsModule, SubtopicTreeComponent, SubtopicDialogComponent, ConfirmDialogComponent,
-    ProgressBarComponent, RichContentComponent, QuickQuestionDialogComponent, QuestionsCsvDialogComponent, ExplanationPanelComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    FormsModule,
+    SubtopicTreeComponent,
+    SubtopicDialogComponent,
+    ConfirmDialogComponent,
+    ProgressBarComponent,
+    RichContentComponent,
+    QuickQuestionDialogComponent,
+    QuestionsCsvDialogComponent,
+    ExplanationPanelComponent,
     SubtopicOverviewComponent,
   ],
   templateUrl: './topic-detail.component.html',
@@ -150,7 +169,9 @@ export class TopicDetailComponent {
     this.progressService.setSubtopicCompleted(subtopic.id, !subtopic.completed).subscribe({
       next: () => {
         this.completionBusy.set(false);
-        this.toastService.showSuccess(subtopic.completed ? `“${subtopic.name}” is no longer marked complete.` : `“${subtopic.name}” marked complete.`);
+        this.toastService.showSuccess(
+          subtopic.completed ? `“${subtopic.name}” is no longer marked complete.` : `“${subtopic.name}” marked complete.`,
+        );
         this.reloadTree();
         this.loadTopic(this.id(), false);
       },
@@ -232,18 +253,22 @@ export class TopicDetailComponent {
     }
     const status: ItemStatus = completed ? 'DONE' : 'NOT_STARTED';
     this.savingCompletion.update((ids) => new Set(ids).add(item.id));
-    const finish = () => this.savingCompletion.update((ids) => {
-      const next = new Set(ids);
-      next.delete(item.id);
-      return next;
-    });
+    const finish = () =>
+      this.savingCompletion.update((ids) => {
+        const next = new Set(ids);
+        next.delete(item.id);
+        return next;
+      });
     this.progressService.updateItemProgress(item.id, { status }).subscribe({
       next: (progress) => {
         finish();
-        this.items.update((page) => page && {
-          ...page,
-          items: page.items.map((each) => (each.id === item.id ? { ...each, status: progress.status } : each)),
-        });
+        this.items.update(
+          (page) =>
+            page && {
+              ...page,
+              items: page.items.map((each) => (each.id === item.id ? { ...each, status: progress.status } : each)),
+            },
+        );
         // Progress bars and "% done" of the topic and its subtopics follow the change.
         this.loadTopic(this.id());
       },
@@ -439,7 +464,9 @@ export class TopicDetailComponent {
       page: this.page(),
       size: PAGE_SIZE,
     };
-    const request = subtopic ? this.itemsService.listSubtopicItems(subtopic.id, filters, true) : this.itemsService.listTopicItems(this.id(), filters);
+    const request = subtopic
+      ? this.itemsService.listSubtopicItems(subtopic.id, filters, true)
+      : this.itemsService.listTopicItems(this.id(), filters);
     const requestId = ++this.itemsRequestId;
     request.subscribe({
       next: (page) => {

@@ -16,15 +16,21 @@ import { ToastService } from '../../core/services/toast.service';
       <article class="card" aria-labelledby="goal-heading">
         <h2 id="goal-heading" class="eyebrow">Study goal</h2>
         @if (goal(); as current) {
-          <p class="big"><strong>{{ current.questionsPerDay }}</strong> questions a day</p>
-          <p class="text-muted">{{ current.questionsLeft }} left by {{ current.targetDate | date: 'mediumDate' }} · {{ current.daysLeft }} days to go</p>
+          <p class="big">
+            <strong>{{ current.questionsPerDay }}</strong> questions a day
+          </p>
+          <p class="text-muted">
+            {{ current.questionsLeft }} left by {{ current.targetDate | date: 'mediumDate' }} · {{ current.daysLeft }} days to go
+          </p>
         } @else {
           <p class="text-muted">Pick a date to finish your questions by, and see how many to do each day.</p>
         }
         <form (submit)="$event.preventDefault(); save(date.value)">
-          <label class="field"><span>Target date</span><input #date type="date" [value]="goal()?.targetDate ?? ''"></label>
+          <label class="field"><span>Target date</span><input #date type="date" [value]="goal()?.targetDate ?? ''" /></label>
           <button type="submit" class="btn btn-small btn-primary">Save</button>
-          @if (goal()) { <button type="button" class="btn btn-small btn-ghost" (click)="remove()">Remove</button> }
+          @if (goal()) {
+            <button type="button" class="btn btn-small btn-ghost" (click)="remove()">Remove</button>
+          }
         </form>
       </article>
 
@@ -34,7 +40,10 @@ import { ToastService } from '../../core/services/toast.service';
           <ul>
             @for (area of areas; track area.subtopicId) {
               <li>
-                <span><a [routerLink]="['/subtopics', area.subtopicId, 'study']">{{ area.subtopicName }}</a> <small class="text-muted">{{ area.topicName }}</small></span>
+                <span
+                  ><a [routerLink]="['/subtopics', area.subtopicId, 'study']">{{ area.subtopicName }}</a>
+                  <small class="text-muted">{{ area.topicName }}</small></span
+                >
                 <span class="text-muted">{{ area.weakness }}% shaky</span>
               </li>
             } @empty {
@@ -47,11 +56,52 @@ import { ToastService } from '../../core/services/toast.service';
       </article>
     </div>
   `,
-  styles: [`
-    .plan{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:16px}.card{padding:18px}
-    .big strong{font-size:2rem}p{margin:6px 0;font-size:.85rem}form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px}
-    ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:.85rem}li a{font-weight:600;margin-right:8px}li a:hover{color:var(--accent)}
-  `],
+  styles: [
+    `
+      .plan {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        margin-top: 16px;
+      }
+      .card {
+        padding: 18px;
+      }
+      .big strong {
+        font-size: 2rem;
+      }
+      p {
+        margin: 6px 0;
+        font-size: 0.85rem;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      ul {
+        list-style: none;
+        margin: 8px 0 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 0.85rem;
+      }
+      li a {
+        font-weight: 600;
+        margin-right: 8px;
+      }
+      li a:hover {
+        color: var(--accent);
+      }
+    `,
+  ],
 })
 export class StudyPlanComponent {
   private readonly statsService = inject(StatsService);
@@ -62,7 +112,9 @@ export class StudyPlanComponent {
 
   constructor() {
     this.statsService.getStudyGoal().subscribe({ next: (goal) => this.goal.set(goal), error: (error: unknown) => this.report(error) });
-    this.statsService.listWeakAreas().subscribe({ next: (areas) => this.weakAreas.set(areas), error: (error: unknown) => this.report(error) });
+    this.statsService
+      .listWeakAreas()
+      .subscribe({ next: (areas) => this.weakAreas.set(areas), error: (error: unknown) => this.report(error) });
   }
 
   protected save(targetDate: string): void {

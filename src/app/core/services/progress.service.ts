@@ -2,9 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ItemProgress } from '../models/item.models';
-import {
-  DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, SubtopicCompletion,
-} from '../models/progress.models';
+import { DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, SubtopicCompletion } from '../models/progress.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProgressService {
@@ -31,8 +29,9 @@ export class ProgressService {
   /** The topic's resume point, or the most recent topic's without one; null when nothing was opened. */
   getResumePoint(topicId?: number): Observable<ResumePoint | null> {
     const params = topicId === undefined ? undefined : new HttpParams().set('topicId', topicId);
-    return this.http.get<ResumePoint>('/api/v1/sessions/resume', { params, observe: 'response' })
-      .pipe(map((response) => response.status === 204 ? null : response.body));
+    return this.http
+      .get<ResumePoint>('/api/v1/sessions/resume', { params, observe: 'response' })
+      .pipe(map((response) => (response.status === 204 ? null : response.body)));
   }
 
   saveResumePoint(topicId: number, subtopicId: number | null, itemId: number | null): Observable<ResumePoint> {

@@ -13,6 +13,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ItemProgressPanelComponent } from './item-progress-panel.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
  * Reading view of one item: progress controls, question, answer and notes, previous/next in its subtopic.
@@ -21,12 +22,12 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
 @Component({
   selector: 'app-item-view',
   standalone: true,
-  imports: [ShellComponent, RouterLink, RichContentComponent, ConfirmDialogComponent, ItemProgressPanelComponent],
+  imports: [ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent, ConfirmDialogComponent, ItemProgressPanelComponent],
   template: `
     <app-shell>
       <article class="page-shell item-page">
         @if (loadError()) {
-          <p class="load-error" role="alert">{{ loadError() }}</p>
+          <app-error-banner [message]="loadError()" />
           <a class="btn" routerLink="/topics">Back to topics</a>
         } @else if (item(); as item) {
           <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -40,7 +41,9 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
               <div class="item-meta">
                 <span>{{ itemTypeLabel(item.itemType) }}</span>
                 <span class="badge" [class]="item.difficulty.toLowerCase()">{{ difficultyLabel(item.difficulty) }}</span>
-                @for (tag of item.tags; track tag) { <span class="tag-chip">{{ tag }}</span> }
+                @for (tag of item.tags; track tag) {
+                  <span class="tag-chip">{{ tag }}</span>
+                }
               </div>
             </div>
             <div class="actions-row">
@@ -49,7 +52,11 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
             </div>
           </header>
 
-          <app-item-progress-panel [itemId]="item.id" [progress]="item.progress" (changed)="onProgressChanged($event)"></app-item-progress-panel>
+          <app-item-progress-panel
+            [itemId]="item.id"
+            [progress]="item.progress"
+            (changed)="onProgressChanged($event)"
+          ></app-item-progress-panel>
 
           @if (item.questionHtml) {
             <section class="card block" aria-labelledby="question-heading">
@@ -73,7 +80,9 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
           <nav class="prev-next" aria-label="Items in this subtopic">
             @if (item.previousItemId) {
               <a class="btn" [routerLink]="['/items', item.previousItemId]">← Previous</a>
-            } @else { <span></span> }
+            } @else {
+              <span></span>
+            }
             @if (item.nextItemId) {
               <a class="btn" [routerLink]="['/items', item.nextItemId]">Next →</a>
             }
@@ -82,16 +91,46 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
           <p class="skeleton" role="status">Loading item…</p>
         }
       </article>
-      <app-confirm-dialog [open]="confirmingDelete()" heading="Delete item?" [busy]="deleteBusy()" [error]="deleteError()"
-                          [message]="'“' + (item()?.title ?? '') + '” will be deleted. This cannot be undone.'"
-                          (confirmed)="deleteItem()" (cancelled)="confirmingDelete.set(false)"></app-confirm-dialog>
+      <app-confirm-dialog
+        [open]="confirmingDelete()"
+        heading="Delete item?"
+        [busy]="deleteBusy()"
+        [error]="deleteError()"
+        [message]="'“' + (item()?.title ?? '') + '” will be deleted. This cannot be undone.'"
+        (confirmed)="deleteItem()"
+        (cancelled)="confirmingDelete.set(false)"
+      ></app-confirm-dialog>
     </app-shell>
   `,
-  styles: [`
-    .item-page{max-width:900px}.block{padding:18px 20px;margin-bottom:14px}.block h2{margin:0 0 10px}
-    .item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;color:var(--muted);font-size:.76rem}
-    .prev-next{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
-  `],
+  styles: [
+    `
+      .item-page {
+        max-width: 900px;
+      }
+      .block {
+        padding: 18px 20px;
+        margin-bottom: 14px;
+      }
+      .block h2 {
+        margin: 0 0 10px;
+      }
+      .item-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+      .prev-next {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 20px;
+      }
+    `,
+  ],
 })
 export class ItemViewComponent {
   private readonly itemsService = inject(ItemsService);
@@ -113,7 +152,7 @@ export class ItemViewComponent {
   private readonly subtopicPaths = signal<ReadonlyMap<number, string>>(new Map());
   protected readonly subtopicPath = computed(() => {
     const item = this.item();
-    return item ? this.subtopicPaths().get(item.subtopicId) ?? null : null;
+    return item ? (this.subtopicPaths().get(item.subtopicId) ?? null) : null;
   });
 
   protected readonly confirmingDelete = signal(false);

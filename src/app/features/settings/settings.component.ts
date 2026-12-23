@@ -1,11 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LLM_API_KEY_VARIABLES, LLM_PROVIDER_LABELS, LlmConnectionTest, LlmProvider, LlmProviderInfo, LlmSettingsRequest } from '../../core/models/llm-settings.models';
+import {
+  LLM_API_KEY_VARIABLES,
+  LLM_PROVIDER_LABELS,
+  LlmConnectionTest,
+  LlmProvider,
+  LlmProviderInfo,
+  LlmSettingsRequest,
+} from '../../core/models/llm-settings.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { SettingsService } from '../../core/services/settings.service';
 import { PALETTES, THEME_MODES, ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
  * LLM settings for imports (`/settings`): provider, model, base URL and on/off, with a connection test.
@@ -14,7 +22,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ShellComponent, FormsModule],
+  imports: [ErrorBannerComponent, ShellComponent, FormsModule],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -26,27 +34,46 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         </header>
 
         @if (loadError()) {
-          <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadSettings()">Retry</button></p>
+          <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadSettings()" />
         } @else if (loading()) {
           <p class="skeleton" role="status">Loading settings…</p>
         } @else {
           <form class="card settings-card" (ngSubmit)="save()">
             <h2>LLM for imports</h2>
-            @if (saveError()) { <p class="form-error" role="alert">{{ saveError() }}</p> }
+            @if (saveError()) {
+              <p class="form-error" role="alert">{{ saveError() }}</p>
+            }
             <div class="field-row">
-              <label class="field"><span>Provider</span>
+              <label class="field"
+                ><span>Provider</span>
                 <select name="provider" [ngModel]="provider()" (ngModelChange)="changeProvider($event)">
                   @for (option of providers(); track option.provider) {
                     <option [ngValue]="option.provider">{{ providerLabels[option.provider] }}</option>
                   }
                 </select>
               </label>
-              <label class="field"><span>Model</span>
-                <input name="model" [(ngModel)]="model" required maxlength="100" autocomplete="off" [placeholder]="providerInfo()?.defaultModel ?? ''">
+              <label class="field"
+                ><span>Model</span>
+                <input
+                  name="model"
+                  [(ngModel)]="model"
+                  required
+                  maxlength="100"
+                  autocomplete="off"
+                  [placeholder]="providerInfo()?.defaultModel ?? ''"
+                />
               </label>
             </div>
-            <label class="field"><span>Base URL</span>
-              <input name="baseUrl" type="url" [(ngModel)]="baseUrl" maxlength="500" autocomplete="off" [placeholder]="providerInfo()?.defaultBaseUrl ?? ''">
+            <label class="field"
+              ><span>Base URL</span>
+              <input
+                name="baseUrl"
+                type="url"
+                [(ngModel)]="baseUrl"
+                maxlength="500"
+                autocomplete="off"
+                [placeholder]="providerInfo()?.defaultBaseUrl ?? ''"
+              />
               <span class="field-hint">Leave blank for {{ providerInfo()?.defaultBaseUrl ?? 'the default' }}.</span>
             </label>
             <p class="key-status" [class.missing]="keyMissing()">
@@ -58,13 +85,15 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
                 No API key on the server. Set {{ apiKeyVariables[provider()] }} in the API's environment or .env, then restart it.
               }
             </p>
-            <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled"> Imports enabled</label>
+            <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> Imports enabled</label>
 
             @if (testResult(); as result) {
               <p [class]="result.ok ? 'test-ok' : 'form-error'" role="status">{{ result.ok ? '✓' : '✕' }} {{ result.message }}</p>
             }
             <div class="actions-row">
-              <button type="submit" class="btn btn-primary" [disabled]="saving() || !model.trim()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+              <button type="submit" class="btn btn-primary" [disabled]="saving() || !model.trim()">
+                {{ saving() ? 'Saving…' : 'Save' }}
+              </button>
               <button type="button" class="btn" [disabled]="testing() || !model.trim()" (click)="testConnection()">
                 {{ testing() ? 'Testing…' : 'Test connection' }}
               </button>
@@ -76,28 +105,50 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
           <fieldset class="theme-options">
             <legend class="sr-only">Light or dark</legend>
             @for (option of themeModes; track option.value) {
-              <label class="check"><input type="radio" name="theme" [value]="option.value" [checked]="themeService.mode() === option.value"
-                                          (change)="themeService.changeMode(option.value)"> {{ option.label }}</label>
+              <label class="check"
+                ><input
+                  type="radio"
+                  name="theme"
+                  [value]="option.value"
+                  [checked]="themeService.mode() === option.value"
+                  (change)="themeService.changeMode(option.value)"
+                />
+                {{ option.label }}</label
+              >
             }
           </fieldset>
           <fieldset class="palettes">
             <legend class="field-label">Theme</legend>
             @for (option of palettes; track option.value) {
               <label class="palette" [class.on]="themeService.palette() === option.value">
-                <input type="radio" name="palette" [value]="option.value" [checked]="themeService.palette() === option.value"
-                       (change)="themeService.changePalette(option.value)">
+                <input
+                  type="radio"
+                  name="palette"
+                  [value]="option.value"
+                  [checked]="themeService.palette() === option.value"
+                  (change)="themeService.changePalette(option.value)"
+                />
                 <span class="swatch" [attr.data-swatch]="option.value" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span><strong>{{ option.label }}</strong><small>{{ option.hint }}</small></span>
+                <span
+                  ><strong>{{ option.label }}</strong
+                  ><small>{{ option.hint }}</small></span
+                >
               </label>
             }
           </fieldset>
           <div class="field-row">
-            <label class="field"><span>Text size</span>
+            <label class="field"
+              ><span>Text size</span>
               <select (change)="themeService.changeTextSize($any($event.target).value)">
-                @for (size of ['normal', 'large', 'larger']; track size) { <option [value]="size" [selected]="themeService.textSize() === size">{{ size === 'normal' ? 'Normal' : size === 'large' ? 'Large' : 'Larger' }}</option> }
+                @for (size of ['normal', 'large', 'larger']; track size) {
+                  <option [value]="size" [selected]="themeService.textSize() === size">
+                    {{ size === 'normal' ? 'Normal' : size === 'large' ? 'Large' : 'Larger' }}
+                  </option>
+                }
               </select>
             </label>
-            <label class="field"><span>Reading width</span>
+            <label class="field"
+              ><span>Reading width</span>
               <select (change)="themeService.changeReadingWidth($any($event.target).value)">
                 <option value="normal" [selected]="themeService.readingWidth() === 'normal'">Comfortable</option>
                 <option value="wide" [selected]="themeService.readingWidth() === 'wide'">Wide</option>
@@ -109,19 +160,100 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
       </section>
     </app-shell>
   `,
-  styles: [`
-    .settings-card{max-width:640px;padding:18px}h2{margin:0 0 14px;font-size:1rem}
-    .key-status{margin:0 0 14px;font-size:.8rem;color:var(--positive-text)}.key-status.missing{color:var(--warning-text)}
-    .check{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:.84rem}
-    .test-ok{color:var(--positive-text);font-size:.82rem}.note{margin:0;font-size:.78rem}
-    .appearance{margin-top:18px}
-    .palettes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 12px;padding:0;border:0}
-    .palette{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;cursor:pointer}.palette.on{border-color:var(--primary)}
-    .palette small{display:block;color:var(--muted);font-size:.72rem}.palette strong{font-size:.85rem}
-    .swatch{display:flex;gap:3px;padding:6px;border-radius:6px;background:var(--bg);border:1px solid var(--border)}
-    .swatch i{width:10px;height:22px;border-radius:3px;background:var(--panel-raised)}.swatch i:nth-child(2){background:var(--primary)}.swatch i:nth-child(3){background:var(--accent)}
-.theme-options{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 10px;padding:0;border:0}
-  `],
+  styles: [
+    `
+      .settings-card {
+        max-width: 640px;
+        padding: 18px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+      }
+      .key-status {
+        margin: 0 0 14px;
+        font-size: 0.8rem;
+        color: var(--positive-text);
+      }
+      .key-status.missing {
+        color: var(--warning-text);
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        font-size: 0.84rem;
+      }
+      .test-ok {
+        color: var(--positive-text);
+        font-size: 0.82rem;
+      }
+      .note {
+        margin: 0;
+        font-size: 0.78rem;
+      }
+      .appearance {
+        margin-top: 18px;
+      }
+      .palettes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
+        margin: 0 0 12px;
+        padding: 0;
+        border: 0;
+      }
+      .palette {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .palette.on {
+        border-color: var(--primary);
+      }
+      .palette small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .palette strong {
+        font-size: 0.85rem;
+      }
+      .swatch {
+        display: flex;
+        gap: 3px;
+        padding: 6px;
+        border-radius: 6px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+      .swatch i {
+        width: 10px;
+        height: 22px;
+        border-radius: 3px;
+        background: var(--panel-raised);
+      }
+      .swatch i:nth-child(2) {
+        background: var(--primary);
+      }
+      .swatch i:nth-child(3) {
+        background: var(--accent);
+      }
+      .theme-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 20px;
+        margin: 0 0 10px;
+        padding: 0;
+        border: 0;
+      }
+    `,
+  ],
 })
 export class SettingsComponent {
   private readonly settingsService = inject(SettingsService);
@@ -213,7 +345,12 @@ export class SettingsComponent {
       },
       error: (error: unknown) => {
         this.testing.set(false);
-        this.testResult.set({ ok: false, message: apiErrorMessage(error, 'Could not test the connection.'), provider: this.provider(), model: this.model });
+        this.testResult.set({
+          ok: false,
+          message: apiErrorMessage(error, 'Could not test the connection.'),
+          provider: this.provider(),
+          model: this.model,
+        });
       },
     });
   }

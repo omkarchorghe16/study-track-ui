@@ -13,9 +13,11 @@ export class ExplanationsService {
 
   /** The saved explanation, or null when none is saved yet. Never calls the AI. */
   getExplanation(questionId: number): Observable<Explanation | null> {
-    return this.http.get<Explanation>(`/api/v1/items/${questionId}/explanation`).pipe(
-      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 404 ? of(null) : throwError(() => error))),
-    );
+    return this.http
+      .get<Explanation>(`/api/v1/items/${questionId}/explanation`)
+      .pipe(
+        catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 404 ? of(null) : throwError(() => error))),
+      );
   }
 
   /** The saved explanation or, only when none is saved, a new one written by the AI (up to a minute). */

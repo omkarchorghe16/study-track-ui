@@ -7,10 +7,12 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Draft catalog questions with AI, then read, correct and approve them. */
 @Component({
   selector: 'app-question-drafts',
+  imports: [ErrorBannerComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
   styleUrl: './question-drafts.component.scss',
@@ -37,17 +39,19 @@ export class QuestionDraftsComponent {
   protected readonly empty = computed(() => this.coverage().filter((each) => each.published + each.drafts === 0));
 
   constructor() {
-    inject(CatalogService).listCatalogVisibility().subscribe({
-      next: (tracks) => {
-        const topics = tracks.flatMap((track) => track.topics.map((topic) => ({ id: topic.id, name: `${track.name} › ${topic.name}` })));
-        this.topics.set(topics);
-        const first = topics.find((each) => each.name.endsWith('› Core Java')) ?? topics[0];
-        if (first) {
-          this.selectTopic(first.id);
-        }
-      },
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
-    });
+    inject(CatalogService)
+      .listCatalogVisibility()
+      .subscribe({
+        next: (tracks) => {
+          const topics = tracks.flatMap((track) => track.topics.map((topic) => ({ id: topic.id, name: `${track.name} › ${topic.name}` })));
+          this.topics.set(topics);
+          const first = topics.find((each) => each.name.endsWith('› Core Java')) ?? topics[0];
+          if (first) {
+            this.selectTopic(first.id);
+          }
+        },
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
+      });
   }
 
   protected selectTopic(topicId: number): void {
@@ -67,21 +71,23 @@ export class QuestionDraftsComponent {
     this.error.set(null);
     this.progress.set(`0 of ${targets.length}`);
     let done = 0;
-    from(targets).pipe(
-      concatMap((target) => this.draftsService.generateDrafts(target.catalogSubtopicId)),
-      tap(() => {
-        this.progress.set(`${++done} of ${targets.length}`);
-        this.refresh();
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      complete: () => this.progress.set(null),
-      error: (error: unknown) => {
-        this.progress.set(null);
-        this.error.set(apiErrorMessage(error, 'The AI could not write the questions.'));
-        this.refresh();
-      },
-    });
+    from(targets)
+      .pipe(
+        concatMap((target) => this.draftsService.generateDrafts(target.catalogSubtopicId)),
+        tap(() => {
+          this.progress.set(`${++done} of ${targets.length}`);
+          this.refresh();
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        complete: () => this.progress.set(null),
+        error: (error: unknown) => {
+          this.progress.set(null);
+          this.error.set(apiErrorMessage(error, 'The AI could not write the questions.'));
+          this.refresh();
+        },
+      });
   }
 
   protected approve(ids: number[]): void {

@@ -8,12 +8,22 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { TopicDialogComponent } from './topic-dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Topic cards with progress, create, edit and delete. */
 @Component({
   selector: 'app-topics',
   standalone: true,
-  imports: [ShellComponent, RouterLink, TopicDialogComponent, ConfirmDialogComponent, ProgressBarComponent],
+  imports: [
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    TopicDialogComponent,
+    ConfirmDialogComponent,
+    ProgressBarComponent,
+  ],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -29,16 +39,16 @@ import { TopicDialogComponent } from './topic-dialog.component';
         </header>
 
         @if (loadError()) {
-          <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadTopics()">Retry</button></p>
+          <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadTopics()" />
         }
         @if (loading()) {
           <p class="skeleton" role="status">Loading topics…</p>
         } @else if (!loadError() && topics().length === 0) {
-          <div class="card empty-state">
+          <app-empty-state>
             <p>No topics yet. Create one for each course or interview track you are preparing.</p>
             <a class="btn btn-primary" routerLink="/catalog">Pick from the catalog</a>
             <button type="button" class="btn" (click)="openCreate()">Create your own topic</button>
-          </div>
+          </app-empty-state>
         } @else {
           <ul class="topic-grid">
             @for (topic of activeTopics(); track topic.id) {
@@ -48,12 +58,25 @@ import { TopicDialogComponent } from './topic-dialog.component';
                   <span class="topic-name">{{ topic.name }}</span>
                 </a>
                 <p class="topic-description">{{ topic.description || '—' }}</p>
-                <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done</p>
+                <p class="topic-counts">
+                  {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done
+                </p>
                 <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
                 <div class="actions-row">
-                  <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.id]" [attr.aria-label]="'Open ' + topic.name">Open</a>
-                  <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">Edit</button>
-                  <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete ' + topic.name" (click)="askDelete(topic)">Delete</button>
+                  <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.id]" [attr.aria-label]="'Open ' + topic.name"
+                    >Open</a
+                  >
+                  <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-small btn-danger"
+                    [attr.aria-label]="'Delete ' + topic.name"
+                    (click)="askDelete(topic)"
+                  >
+                    Delete
+                  </button>
                 </div>
               </li>
             }
@@ -63,9 +86,13 @@ import { TopicDialogComponent } from './topic-dialog.component';
             <ul class="topic-grid archived">
               @for (topic of archivedTopics(); track topic.id) {
                 <li class="card topic-card">
-                  <a class="topic-link" [routerLink]="['/topics', topic.id]"><span class="topic-name">{{ topic.name }}</span></a>
+                  <a class="topic-link" [routerLink]="['/topics', topic.id]"
+                    ><span class="topic-name">{{ topic.name }}</span></a
+                  >
                   <div class="actions-row">
-                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">Edit</button>
+                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
+                      Edit
+                    </button>
                   </div>
                 </li>
               }
@@ -75,22 +102,82 @@ import { TopicDialogComponent } from './topic-dialog.component';
       </section>
 
       <app-topic-dialog [open]="dialogOpen()" [topic]="editing()" (saved)="onSaved()" (closed)="dialogOpen.set(false)"></app-topic-dialog>
-      <app-confirm-dialog [open]="!!deleting()" heading="Delete topic?" [busy]="deleteBusy()" [error]="deleteError()"
-                          [message]="'“' + (deleting()?.name ?? '') + '” and all its subtopics and items will be deleted. This cannot be undone.'"
-                          (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+      <app-confirm-dialog
+        [open]="!!deleting()"
+        heading="Delete topic?"
+        [busy]="deleteBusy()"
+        [error]="deleteError()"
+        [message]="'“' + (deleting()?.name ?? '') + '” and all its subtopics and items will be deleted. This cannot be undone.'"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleting.set(null)"
+      ></app-confirm-dialog>
     </app-shell>
   `,
-  styles: [`
-    .topic-grid{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-    .topic-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px;cursor:pointer}.topic-card:hover{border-color:var(--accent)}
-    /* The name link covers the card, so a click anywhere opens the topic; the buttons stay above it. */
-    .topic-link::after{content:'';position:absolute;inset:0;border-radius:inherit}
-    .topic-card .actions-row{position:relative;z-index:1}
-    .topic-link{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1rem}.topic-link:hover .topic-name{color:var(--accent)}
-    .topic-icon{font-size:1.4rem}.topic-description{margin:0;color:var(--muted);font-size:.82rem;flex:1}
-    .topic-counts{margin:0;color:var(--muted);font-size:.75rem}
-    .archived-heading{font-size:.9rem;color:var(--muted)}.archived .topic-card{opacity:.7}
-  `],
+  styles: [
+    `
+      .topic-grid {
+        list-style: none;
+        margin: 0 0 24px;
+        padding: 0;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+      .topic-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px;
+        cursor: pointer;
+      }
+      .topic-card:hover {
+        border-color: var(--accent);
+      }
+      /* The name link covers the card, so a click anywhere opens the topic; the buttons stay above it. */
+      .topic-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .topic-card .actions-row {
+        position: relative;
+        z-index: 1;
+      }
+      .topic-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .topic-link:hover .topic-name {
+        color: var(--accent);
+      }
+      .topic-icon {
+        font-size: 1.4rem;
+      }
+      .topic-description {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+        flex: 1;
+      }
+      .topic-counts {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .archived-heading {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .archived .topic-card {
+        opacity: 0.7;
+      }
+    `,
+  ],
 })
 export class TopicsComponent {
   private readonly topicsService = inject(TopicsService);

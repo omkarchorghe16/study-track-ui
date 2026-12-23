@@ -22,22 +22,44 @@ const MAX_TITLE_LENGTH = 300;
         <div class="actions-row end"><button type="button" class="btn btn-primary" (click)="closed.emit()">OK</button></div>
       } @else {
         <form (ngSubmit)="save(false)">
-          @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-          <label class="field"><span>Subtopic</span>
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
+          <label class="field"
+            ><span>Subtopic</span>
             <select name="subtopic" [(ngModel)]="subtopicId">
               @for (option of subtopicOptions(); track option.id) {
                 <option [ngValue]="option.id">{{ '  '.repeat(option.depth) + option.name }}</option>
               }
             </select>
           </label>
-          <label class="field"><span>Question</span>
-            <textarea name="question" [(ngModel)]="question" required rows="3" maxlength="5000" placeholder="What is the difference between ArrayList and LinkedList?"></textarea>
+          <label class="field"
+            ><span>Question</span>
+            <textarea
+              name="question"
+              [(ngModel)]="question"
+              required
+              rows="3"
+              maxlength="5000"
+              placeholder="What is the difference between ArrayList and LinkedList?"
+            ></textarea>
           </label>
-          <label class="field"><span>Answer (optional)</span>
-            <textarea name="answer" [(ngModel)]="answer" rows="6" maxlength="20000" placeholder="Leave a blank line between paragraphs."></textarea>
-            <span class="field-hint">Plain text. For formatting, code or images use the <a [routerLink]="['/items/new']" [queryParams]="{ subtopicId: subtopicId }">full editor</a>.</span>
+          <label class="field"
+            ><span>Answer (optional)</span>
+            <textarea
+              name="answer"
+              [(ngModel)]="answer"
+              rows="6"
+              maxlength="20000"
+              placeholder="Leave a blank line between paragraphs."
+            ></textarea>
+            <span class="field-hint"
+              >Plain text. For formatting, code or images use the
+              <a [routerLink]="['/items/new']" [queryParams]="{ subtopicId: subtopicId }">full editor</a>.</span
+            >
           </label>
-          <label class="field"><span>Difficulty</span>
+          <label class="field"
+            ><span>Difficulty</span>
             <select name="difficulty" [(ngModel)]="difficulty">
               @for (option of difficulties; track option.value) {
                 <option [ngValue]="option.value">{{ option.label }}</option>
@@ -53,7 +75,13 @@ const MAX_TITLE_LENGTH = 300;
       }
     </app-dialog>
   `,
-  styles: [`.end{justify-content:flex-end}`],
+  styles: [
+    `
+      .end {
+        justify-content: flex-end;
+      }
+    `,
+  ],
 })
 export class QuickQuestionDialogComponent {
   private readonly itemsService = inject(ItemsService);
@@ -100,30 +128,32 @@ export class QuickQuestionDialogComponent {
     const question = this.question.trim();
     this.saving.set(true);
     this.error.set(null);
-    this.itemsService.createItem({
-      subtopicId: this.subtopicId,
-      itemType: 'QUESTION',
-      title: question.replace(/\s+/g, ' ').slice(0, MAX_TITLE_LENGTH),
-      questionHtml: plainTextToHtml(question),
-      answerHtml: plainTextToHtml(this.answer),
-      notesHtml: null,
-      difficulty: this.difficulty,
-      tags: [],
-    }).subscribe({
-      next: (item) => {
-        this.saving.set(false);
-        this.saved.emit(item);
-        if (addAnother) {
-          this.question = '';
-          this.answer = '';
-        } else {
-          this.closed.emit();
-        }
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.error.set(apiErrorMessage(error, 'Could not save the question.'));
-      },
-    });
+    this.itemsService
+      .createItem({
+        subtopicId: this.subtopicId,
+        itemType: 'QUESTION',
+        title: question.replace(/\s+/g, ' ').slice(0, MAX_TITLE_LENGTH),
+        questionHtml: plainTextToHtml(question),
+        answerHtml: plainTextToHtml(this.answer),
+        notesHtml: null,
+        difficulty: this.difficulty,
+        tags: [],
+      })
+      .subscribe({
+        next: (item) => {
+          this.saving.set(false);
+          this.saved.emit(item);
+          if (addAnother) {
+            this.question = '';
+            this.answer = '';
+          } else {
+            this.closed.emit();
+          }
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.error.set(apiErrorMessage(error, 'Could not save the question.'));
+        },
+      });
   }
 }

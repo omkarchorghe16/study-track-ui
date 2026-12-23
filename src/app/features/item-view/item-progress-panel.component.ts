@@ -20,43 +20,113 @@ const CONFIDENCE_LEVELS = [1, 2, 3, 4, 5] as const;
       <h2 id="progress-heading" class="sr-only">Your progress</h2>
       <div class="group" role="group" aria-label="Status">
         @for (status of statuses; track status.value) {
-          <button type="button" class="btn btn-small" [class.active]="progress().status === status.value"
-                  [class]="'btn btn-small ' + status.value.toLowerCase()" [attr.aria-pressed]="progress().status === status.value"
-                  [disabled]="saving()" (click)="setStatus(status.value)">{{ status.label }}</button>
+          <button
+            type="button"
+            class="btn btn-small"
+            [class.active]="progress().status === status.value"
+            [class]="'btn btn-small ' + status.value.toLowerCase()"
+            [attr.aria-pressed]="progress().status === status.value"
+            [disabled]="saving()"
+            (click)="setStatus(status.value)"
+          >
+            {{ status.label }}
+          </button>
         }
       </div>
       <div class="group stars" role="group" aria-label="Confidence">
         <span class="label" aria-hidden="true">Confidence</span>
         @for (level of confidenceLevels; track level) {
-          <button type="button" class="icon-btn star" [class.on]="(progress().confidence ?? 0) >= level"
-                  [attr.aria-pressed]="progress().confidence === level" [attr.aria-label]="'Confidence ' + level + ' of 5'"
-                  [disabled]="saving()" (click)="setConfidence(level)">★</button>
+          <button
+            type="button"
+            class="icon-btn star"
+            [class.on]="(progress().confidence ?? 0) >= level"
+            [attr.aria-pressed]="progress().confidence === level"
+            [attr.aria-label]="'Confidence ' + level + ' of 5'"
+            [disabled]="saving()"
+            (click)="setConfidence(level)"
+          >
+            ★
+          </button>
         }
       </div>
-      <button type="button" class="btn btn-small bookmark" [class.on]="progress().bookmarked" [attr.aria-pressed]="progress().bookmarked"
-              [disabled]="saving()" (click)="save({ bookmarked: !progress().bookmarked })">
+      <button
+        type="button"
+        class="btn btn-small bookmark"
+        [class.on]="progress().bookmarked"
+        [attr.aria-pressed]="progress().bookmarked"
+        [disabled]="saving()"
+        (click)="save({ bookmarked: !progress().bookmarked })"
+      >
         {{ progress().bookmarked ? '★ Bookmarked' : '☆ Bookmark' }}
       </button>
       <p class="review-info text-muted">
         @if (progress().reviewCount) {
           Reviewed {{ progress().reviewCount }}× · next review {{ progress().nextReviewAt | date: 'mediumDate' }}
-        } @else { Not reviewed with flashcards yet }
+        } @else {
+          Not reviewed with flashcards yet
+        }
       </p>
-      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
     </section>
   `,
-  styles: [`
-    .progress-panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 16px;margin-bottom:14px}
-    .group{display:flex;align-items:center;gap:4px}
-    .btn.active.not_started{border-color:var(--muted);color:var(--text)}
-    .btn.active.learning{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,transparent);color:var(--info-text)}
-    .btn.active.done{border-color:var(--positive);background:#35be8426;color:var(--positive-text)}
-    .label{color:var(--muted);font-size:.74rem;margin-right:4px}
-    .star{font-size:1.05rem;color:var(--border-strong)}.star.on{color:var(--warning-text)}
-    .bookmark.on{border-color:#f5c84c88;color:var(--warning-text)}
-    .review-info{margin:0;font-size:.74rem;flex-basis:100%}
-    .form-error{flex-basis:100%;margin:0}
-  `],
+  styles: [
+    `
+      .progress-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        padding: 12px 16px;
+        margin-bottom: 14px;
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .btn.active.not_started {
+        border-color: var(--muted);
+        color: var(--text);
+      }
+      .btn.active.learning {
+        border-color: var(--primary);
+        background: color-mix(in srgb, var(--primary) 15%, transparent);
+        color: var(--info-text);
+      }
+      .btn.active.done {
+        border-color: var(--positive);
+        background: #35be8426;
+        color: var(--positive-text);
+      }
+      .label {
+        color: var(--muted);
+        font-size: 0.74rem;
+        margin-right: 4px;
+      }
+      .star {
+        font-size: 1.05rem;
+        color: var(--border-strong);
+      }
+      .star.on {
+        color: var(--warning-text);
+      }
+      .bookmark.on {
+        border-color: #f5c84c88;
+        color: var(--warning-text);
+      }
+      .review-info {
+        margin: 0;
+        font-size: 0.74rem;
+        flex-basis: 100%;
+      }
+      .form-error {
+        flex-basis: 100%;
+        margin: 0;
+      }
+    `,
+  ],
 })
 export class ItemProgressPanelComponent {
   private readonly progressService = inject(ProgressService);

@@ -22,7 +22,12 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
               <strong>{{ message.role === 'USER' ? 'You' : 'AI' }}</strong>
               <p>{{ message.content }}</p>
               @if (message.role === 'ASSISTANT' && itemId() !== undefined) {
-                <button type="button" class="btn btn-small btn-ghost" [disabled]="savedIds().has(message.id)" (click)="saveToNotes(message.id)">
+                <button
+                  type="button"
+                  class="btn btn-small btn-ghost"
+                  [disabled]="savedIds().has(message.id)"
+                  (click)="saveToNotes(message.id)"
+                >
                   {{ savedIds().has(message.id) ? '✓ Saved to notes' : 'Save to notes' }}
                 </button>
               }
@@ -30,28 +35,78 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
           }
         </ul>
       }
-      @if (sending()) { <p class="text-muted" role="status">The AI is writing…</p> }
-      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (sending()) {
+        <p class="text-muted" role="status">The AI is writing…</p>
+      }
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
       <div class="suggestions">
         @for (suggestion of suggestions; track suggestion) {
           <button type="button" class="btn btn-small" [disabled]="!canSend()" (click)="send(suggestion)">{{ suggestion }}</button>
         }
       </div>
       <form (submit)="$event.preventDefault(); send(draft())">
-        <label class="field"><span>Your question</span>
+        <label class="field"
+          ><span>Your question</span>
           <textarea rows="2" maxlength="2000" [value]="draft()" (input)="draft.set($any($event.target).value)"></textarea>
         </label>
         <button type="submit" class="btn btn-primary btn-small" [disabled]="!canSend() || !draft().trim()">Send</button>
-        @if (discussion(); as current) { <span class="text-muted note">{{ current.remainingToday }} messages left today</span> }
+        @if (discussion(); as current) {
+          <span class="text-muted note">{{ current.remainingToday }} messages left today</span>
+        }
       </form>
     </section>
   `,
-  styles: [`
-    .discussion{margin-top:16px;padding:18px}h3{margin:0;font-size:.95rem}.note{margin:4px 0;font-size:.74rem}
-    .messages{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}.messages li{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem}
-    .messages li.mine{margin-left:15%}.messages p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-    .suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}textarea{width:100%}form .btn{margin-right:10px}
-  `],
+  styles: [
+    `
+      .discussion {
+        margin-top: 16px;
+        padding: 18px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 0.95rem;
+      }
+      .note {
+        margin: 4px 0;
+        font-size: 0.74rem;
+      }
+      .messages {
+        list-style: none;
+        margin: 12px 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .messages li {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.85rem;
+      }
+      .messages li.mine {
+        margin-left: 15%;
+      }
+      .messages p {
+        margin: 4px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      textarea {
+        width: 100%;
+      }
+      form .btn {
+        margin-right: 10px;
+      }
+    `,
+  ],
 })
 export class DiscussionPanelComponent {
   private readonly discussionsService = inject(DiscussionsService);

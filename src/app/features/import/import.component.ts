@@ -5,8 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, forkJoin, of, switchMap, takeWhile, tap, timer } from 'rxjs';
 import {
-  IMPORT_EXTENSIONS, IMPORT_STATUS_LABELS, ImportCandidate, ImportJob, MAX_IMPORT_BYTES,
-  isCandidateOpen, isImportRunning,
+  IMPORT_EXTENSIONS,
+  IMPORT_STATUS_LABELS,
+  ImportCandidate,
+  ImportJob,
+  MAX_IMPORT_BYTES,
+  isCandidateOpen,
+  isImportRunning,
 } from '../../core/models/import.models';
 import { ITEM_TYPES, ItemStatus } from '../../core/models/item.models';
 import { Topic } from '../../core/models/topic.models';
@@ -20,6 +25,7 @@ import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const POLL_INTERVAL_MS = 2500;
 
@@ -31,7 +37,16 @@ const POLL_INTERVAL_MS = 2500;
 @Component({
   selector: 'app-import',
   standalone: true,
-  imports: [ShellComponent, RouterLink, FormsModule, DatePipe, DecimalPipe, ProgressBarComponent, RichContentComponent],
+  imports: [
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    FormsModule,
+    DatePipe,
+    DecimalPipe,
+    ProgressBarComponent,
+    RichContentComponent,
+  ],
   templateUrl: './import.component.html',
   styleUrl: './import.component.scss',
 })
@@ -80,18 +95,17 @@ export class ImportComponent {
     return status === 'READY_FOR_REVIEW' || status === 'COMPLETED';
   });
   protected readonly openCandidates = computed(() => this.candidates().filter((candidate) => isCandidateOpen(candidate.status)));
-  protected readonly completedCount = computed(() =>
-    this.candidates().filter((candidate) => candidate.questionStatus === 'DONE').length);
+  protected readonly completedCount = computed(() => this.candidates().filter((candidate) => candidate.questionStatus === 'DONE').length);
   protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
   protected readonly typedTopicName = computed(() => this.topicText().trim());
   /** The active topic whose name matches the field (ignoring case), or null when the name is new. */
   protected readonly matchedTopic = computed(() => {
     const name = this.typedTopicName().toLowerCase();
-    return name ? this.activeTopics().find((topic) => topic.name.trim().toLowerCase() === name) ?? null : null;
+    return name ? (this.activeTopics().find((topic) => topic.name.trim().toLowerCase() === name) ?? null) : null;
   });
   protected readonly topicName = computed(() => {
     const job = this.currentJob();
-    return job ? this.topics().find((topic) => topic.id === job.topicId)?.name ?? '—' : '—';
+    return job ? (this.topics().find((topic) => topic.id === job.topicId)?.name ?? '—') : '—';
   });
 
   private polling: Subscription | null = null;
@@ -135,19 +149,19 @@ export class ImportComponent {
     }
     this.starting.set(true);
     this.startError.set(null);
-    this.topicForImport(name).pipe(
-      switchMap((topic) => this.importsService.startImport(file, topic.id)),
-    ).subscribe({
-      next: (job) => {
-        this.starting.set(false);
-        this.selectedFile.set(null);
-        this.router.navigate(['/import'], { queryParams: { job: job.id } });
-      },
-      error: (error: unknown) => {
-        this.starting.set(false);
-        this.startError.set(apiErrorMessage(error, 'Could not start the import.'));
-      },
-    });
+    this.topicForImport(name)
+      .pipe(switchMap((topic) => this.importsService.startImport(file, topic.id)))
+      .subscribe({
+        next: (job) => {
+          this.starting.set(false);
+          this.selectedFile.set(null);
+          this.router.navigate(['/import'], { queryParams: { job: job.id } });
+        },
+        error: (error: unknown) => {
+          this.starting.set(false);
+          this.startError.set(apiErrorMessage(error, 'Could not start the import.'));
+        },
+      });
   }
 
   /** The matching topic, or a new topic with this name (kept in the list so a retry reuses it). */
@@ -209,7 +223,9 @@ export class ImportComponent {
     this.progressService.updateItemProgress(questionId, { status }).subscribe({
       next: (progress) => {
         this.savingCompletion.update((ids) => toggled(ids, candidate.id));
-        this.candidates.update((list) => list.map((each) => (each.id === candidate.id ? { ...each, questionStatus: progress.status } : each)));
+        this.candidates.update((list) =>
+          list.map((each) => (each.id === candidate.id ? { ...each, questionStatus: progress.status } : each)),
+        );
       },
       error: (error: unknown) => {
         this.savingCompletion.update((ids) => toggled(ids, candidate.id));
@@ -245,19 +261,21 @@ export class ImportComponent {
     this.jobError.set(null);
     this.candidates.set([]);
     this.expandedIds.set(new Set());
-    this.polling = timer(0, POLL_INTERVAL_MS).pipe(
-      switchMap(() => this.importsService.getImport(jobId)),
-      takeWhile((job) => isImportRunning(job.status), true),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (job) => {
-        this.currentJob.set(job);
-        if (!isImportRunning(job.status)) {
-          this.loadReview(job);
-        }
-      },
-      error: (error: unknown) => this.jobError.set(apiErrorMessage(error, 'Could not load the import.')),
-    });
+    this.polling = timer(0, POLL_INTERVAL_MS)
+      .pipe(
+        switchMap(() => this.importsService.getImport(jobId)),
+        takeWhile((job) => isImportRunning(job.status), true),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (job) => {
+          this.currentJob.set(job);
+          if (!isImportRunning(job.status)) {
+            this.loadReview(job);
+          }
+        },
+        error: (error: unknown) => this.jobError.set(apiErrorMessage(error, 'Could not load the import.')),
+      });
   }
 
   private closeJob(): void {
@@ -277,7 +295,10 @@ export class ImportComponent {
       return;
     }
     this.candidatesLoading.set(true);
-    forkJoin({ candidates: this.importsService.listCandidates(job.id), tree: this.subtopicsService.listSubtopicTree(job.topicId) }).subscribe({
+    forkJoin({
+      candidates: this.importsService.listCandidates(job.id),
+      tree: this.subtopicsService.listSubtopicTree(job.topicId),
+    }).subscribe({
       next: ({ candidates, tree }) => {
         this.candidatesLoading.set(false);
         this.candidates.set(candidates);
