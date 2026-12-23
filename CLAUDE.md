@@ -1,7 +1,8 @@
 # StudyTrack Angular app — guide for Claude Code
 
-`README.md` describes the screens, the setup and what is built so far. The build plan (phases, routes,
-API) is in `../study-track-api/docs/BUILD_PLAN.md`. Work one phase at a time.
+`README.md` holds the quick start and known gaps. Read `docs/INDEX.md` to find the one file that answers a
+question (`docs/code-map.md` maps screens and services to files). The build plan is in
+`../study-track-api/docs/BUILD_PLAN.md`. Work one phase at a time.
 
 ## Rules
 
@@ -32,13 +33,14 @@ Before any code change, use the `angular-coding-standards` skill
 npm start                                   # ng serve on 4201 with proxy.conf.json (/api -> 8083)
 npx ng build                                # production build; must have no errors or budget warnings
 npm run typecheck                           # tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
+bash scripts/check-docs.sh                  # docs match the code
 ```
 
 `npm test` does not work yet (no spec files).
 
 Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves the app, forwards `/api` to `API_UPSTREAM`),
 `compose.yaml` (UI only), `k8s/` and `scripts/deploy-local-k8s.sh`; the combined deploy script is in `study-track-api`
-(`scripts/deploy-local-stack.sh`). See the README.
+(`scripts/deploy-local-stack.sh`). See `docs/running-and-deploying.md`.
 
 ## Related repositories (siblings in ../)
 

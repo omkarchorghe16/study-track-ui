@@ -83,4 +83,5 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Documentation
 
-When behavior, routes, services or setup change, update `README.md`.
+`docs/INDEX.md` says which file to update. A new or moved route or service changes `docs/code-map.md` in the same
+commit; run `bash scripts/check-docs.sh`.

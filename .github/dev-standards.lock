@@ -1,11 +1,18 @@
 # Written by dev-standards/sync.sh. Do not edit; run sync.sh instead.
 source https://github.com/omkarchorghe16/dev-standards
-commit 82f1e5b
+commit 0f03cc5
 stacks common angular
 file .claude/skills/angular-coding-standards/SKILL.md
+file .github/instructions/angular-app-patterns.instructions.md
 file .github/instructions/angular-coding-standards.instructions.md
+file .github/instructions/angular-html-templates.instructions.md
+file .github/instructions/angular-styling-and-typography.instructions.md
 file .github/instructions/angular-ui-and-accessibility.instructions.md
 file .github/instructions/change-hygiene.instructions.md
+file .github/instructions/design-language.instructions.md
+file .github/instructions/documentation-layout.instructions.md
+file .github/instructions/observability.instructions.md
+file .github/instructions/quality-gates.instructions.md
 file .github/skills/angular-component/SKILL.md
 file .github/skills/angular-http-service/SKILL.md
 file .github/skills/angular-testing/SKILL.md

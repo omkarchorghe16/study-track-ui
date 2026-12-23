@@ -16,15 +16,15 @@ Read these before writing code:
 
 - `.github/copilot-instructions.md`: product context and repository overview.
 - Every `.github/instructions/*.instructions.md` file whose `applyTo` matches the files you will
-  change: at least `change-hygiene`, `angular-coding-standards`, `angular-ui-and-accessibility` and
-  `project`. `project.instructions.md` holds this app's backends, models and page rules, and wins
+  change: at least `change-hygiene`, `angular-coding-standards`, `angular-ui-and-accessibility`,
+  `angular-styling-and-typography`, `angular-html-templates`, `angular-app-patterns`, `design-language` and `project`. `project.instructions.md` holds this app's backends, models and page rules, and wins
   where it is more specific.
 
 Then read the task-specific workflow from `.github/skills/`:
 
 | Task | Skill |
 |---|---|
-| Page, component, template, route, view not refreshing | `angular-component` |
+| Page, component, template, route, view not refreshing, splitting a large component | `angular-component` |
 | Backend call, API model, proxy route | `angular-http-service` |
 | Tests and verification | `angular-testing` |
 
@@ -45,5 +45,6 @@ Open the closest existing component or service and match its style.
 - [ ] README and architecture docs updated for route, service or data-flow changes.
 - [ ] Every affected `.github/skills/*` file updated; project-specific checks in
       `project.instructions.md` done.
+- [ ] Metrics and dashboard panels added or updated (`observability.instructions.md`), or the reason none were needed stated.
 - [ ] Shared files (marked `Managed by dev-standards`) were not edited here; shared rule changes go
       to the `dev-standards` repository.

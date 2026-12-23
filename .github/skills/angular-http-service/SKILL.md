@@ -13,7 +13,7 @@ are listed in `.github/instructions/project.instructions.md`.
 
 ## Conventions
 
-- One service per backend resource in `core/services`, named after it:
+- One service per backend resource in its area folder `core/<area>/`, named after it:
   `watchlists.service.ts` / `WatchlistsService`. Provided in root.
 - Service methods are verb + noun and return typed observables: `getProfiles(symbols):
   Observable<FmpProfile[]>`, `createWatchlist(request)`, `deleteWatchlist(id)`.
@@ -42,3 +42,8 @@ are listed in `.github/instructions/project.instructions.md`.
 - Request and response types match the backend DTOs field for field.
 - Failures reach the user as a message.
 - No secrets, provider keys or hard-coded hosts in the frontend.
+
+## Observability
+
+Follow `observability.instructions.md`: decide how this would fail, and add or update the metric and dashboard panel that
+shows it, or state why none is needed.

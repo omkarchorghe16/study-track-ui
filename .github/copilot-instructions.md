@@ -21,6 +21,13 @@ For every code change, follow:
   - `.github/instructions/change-hygiene.instructions.md`
   - `.github/instructions/angular-coding-standards.instructions.md`
   - `.github/instructions/angular-ui-and-accessibility.instructions.md`
+  - `.github/instructions/angular-app-patterns.instructions.md`
+  - `.github/instructions/angular-html-templates.instructions.md`
+  - `.github/instructions/angular-styling-and-typography.instructions.md`
+  - `.github/instructions/design-language.instructions.md`
+  - `.github/instructions/documentation-layout.instructions.md`
+  - `.github/instructions/observability.instructions.md`
+  - `.github/instructions/quality-gates.instructions.md`
 
 Reusable workflows are in `.github/skills/*/SKILL.md` (components, HTTP services, testing). Use the
 relevant skill; the instruction files stay authoritative for rules that apply to every change.
