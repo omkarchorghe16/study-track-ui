@@ -16,14 +16,15 @@ test('the main navigation moves between pages', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the jump-to box opens a page from the keyboard', async ({ page }) => {
+test('the search box finds a subtopic from the keyboard', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashboard');
   await page.locator('body').press('ControlOrMeta+k');
-  await page.getByRole('combobox').fill('Settings');
+  await page.getByRole('combobox').fill('multi-threading');
+  await expect(page.getByRole('option', { name: /Multithreading/ })).toBeVisible();
   await page.getByRole('combobox').press('Enter');
-  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page).toHaveURL(/\/subtopics\/1\/study/);
   expect(errors).toEqual([]);
 });
 

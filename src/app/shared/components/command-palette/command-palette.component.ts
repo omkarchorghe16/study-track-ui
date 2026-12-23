@@ -1,11 +1,10 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { SearchResult } from '../../../core/models/search.models';
+import { Observable, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
+import { SearchResult, SubtopicMatch } from '../../../core/models/search.models';
 import { Topic } from '../../../core/models/topic.models';
 import { SearchService } from '../../../core/services/search.service';
-import { PALETTES, ThemeService } from '../../../core/services/theme.service';
 import { TopicsService } from '../../../core/services/topics.service';
 
 interface Command {
@@ -14,26 +13,28 @@ interface Command {
   run: () => void;
 }
 
-const PAGES = [
-  ['Dashboard', '/dashboard'],
-  ['Topics', '/topics'],
-  ['Catalog', '/catalog'],
-  ['Practice test', '/practice'],
-  ['Saved', '/saved'],
-  ['Notes', '/notes'],
-  ['Import', '/import'],
-  ['Search', '/search'],
-  ['Settings', '/settings'],
-] as const;
+interface Found {
+  /** What was typed when this was looked up; older answers are not shown. */
+  query: string;
+  subtopics: SubtopicMatch[];
+  questions: SearchResult[];
+}
 
-/** Ctrl or Cmd+K: jump to a page, a topic or a question, or change the theme. */
+const NOTHING: Found = { query: '', subtopics: [], questions: [] };
+
+/** For comparing names: "Multi-threading" and "multithreading" are the same. */
+function squash(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}+#]/gu, '');
+}
+
+/** Ctrl or Cmd+K: search the topics, subtopics and questions, and open one. */
 @Component({
   selector: 'app-command-palette',
   standalone: true,
   host: { '(document:keydown)': 'onShortcut($event)' },
   template: `
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- backdrop click; Escape closes it -->
-    <dialog #dialog class="app-dialog" aria-label="Jump to" (click)="$event.target === dialog && close()">
+    <dialog #dialog class="app-dialog" aria-label="Search" (click)="$event.target === dialog && close()">
       <input
         #box
         type="text"
@@ -41,9 +42,9 @@ const PAGES = [
         role="combobox"
         aria-expanded="true"
         aria-controls="commands"
-        aria-label="Search pages, topics and questions"
+        aria-label="Search topic or question"
         [attr.aria-activedescendant]="'command-' + active()"
-        placeholder="Jump to a page, topic or question…"
+        placeholder="Search topic or question…"
         autocomplete="off"
         [value]="query()"
         (input)="type(box.value)"
@@ -63,7 +64,7 @@ const PAGES = [
             <span>{{ command.label }}</span><small>{{ command.hint }}</small>
           </li>
         } @empty {
-          <li class="none">Nothing matches.</li>
+          <li class="none">{{ searching() ? 'Searching…' : 'Nothing matches.' }}</li>
         }
       </ul>
     </dialog>
@@ -117,35 +118,43 @@ export class CommandPaletteComponent {
   private readonly router = inject(Router);
   private readonly topicsService = inject(TopicsService);
   private readonly searchService = inject(SearchService);
-  private readonly themeService = inject(ThemeService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
   private readonly topics = signal<Topic[]>([]);
-  private readonly questions = signal<SearchResult[]>([]);
+  private readonly found = signal<Found>(NOTHING);
+
+  /** Still waiting for the subtopics and questions of what is typed now. */
+  protected readonly searching = computed(() => this.query().trim().length >= 2 && this.found().query !== this.query().trim());
 
   protected readonly commands = computed<Command[]>(() => {
-    const words = this.query().trim().toLowerCase();
+    const query = this.query().trim();
     const go = (path: unknown[], queryParams?: object) => () => void this.router.navigate(path, { queryParams });
-    const fixed: Command[] = [
-      ...PAGES.map(([label, path]) => ({ label, hint: 'Page', run: go([path]) })),
-      ...this.topics().map((topic) => ({ label: topic.name, hint: 'Topic', run: go(['/topics', topic.id]) })),
-      ...PALETTES.map((palette) => ({
-        label: `Theme: ${palette.label}`,
-        hint: 'Appearance',
-        run: () => this.themeService.changePalette(palette.value),
+    const words = query.split(/\s+/).map(squash).filter(Boolean);
+    const topics = this.topics()
+      .filter((topic) => words.every((word) => squash(topic.name).includes(word)))
+      .map((topic) => ({ label: topic.name, hint: 'Topic', run: go(['/topics', topic.id]) }));
+    const found = this.found();
+    if (query.length < 2 || found.query !== query) {
+      return topics;
+    }
+    return [
+      ...topics,
+      ...found.subtopics.map((match) => ({
+        label: match.path,
+        hint: `Subtopic · ${match.topicName}`,
+        // A subtopic without questions of its own is opened in its topic, where its parts are listed.
+        run: match.itemCount
+          ? go(['/subtopics', match.subtopicId, 'study'])
+          : go(['/topics', match.topicId], { subtopic: match.subtopicId }),
       })),
-    ].filter((command) => command.label.toLowerCase().includes(words));
-    const found =
-      words.length < 2
-        ? []
-        : this.questions().map((question) => ({
-            label: question.title,
-            hint: question.topicName,
-            run: go(['/subtopics', question.subtopicId, 'study'], { item: question.itemId }),
-          }));
-    return [...fixed, ...found];
+      ...found.questions.map((question) => ({
+        label: question.title,
+        hint: `Question · ${question.topicName}`,
+        run: go(['/subtopics', question.subtopicId, 'study'], { item: question.itemId }),
+      })),
+    ];
   });
 
   constructor() {
@@ -154,18 +163,32 @@ export class CommandPaletteComponent {
         map((query) => query.trim()),
         debounceTime(250),
         distinctUntilChanged(),
-        // A failed search only leaves the pages and topics to choose from.
-        switchMap((query) =>
-          query.length < 2
-            ? of([])
-            : this.searchService.searchItems(query, null, 0, 8).pipe(
-                map((page) => page.items),
-                catchError(() => of([])),
-              ),
-        ),
+        switchMap((query) => (query.length < 2 ? of(NOTHING) : this.lookUp(query))),
         takeUntilDestroyed(),
       )
-      .subscribe((items) => this.questions.set(items));
+      .subscribe((found) => this.found.set(found));
+  }
+
+  /** A failed call only leaves its part of the list empty. */
+  private lookUp(query: string): Observable<Found> {
+    const questions = (text: string) =>
+      this.searchService.searchItems(text, null, 0, 8).pipe(
+        map((page) => page.items),
+        catchError(() => of<SearchResult[]>([])),
+      );
+    // "multi-threading" is also tried as "multithreading".
+    const joined = query.replace(/(\p{L})-(?=\p{L})/gu, '$1');
+    return forkJoin({
+      subtopics: this.searchService.searchSubtopics(query).pipe(catchError(() => of<SubtopicMatch[]>([]))),
+      asTyped: questions(query),
+      joined: joined === query ? of<SearchResult[]>([]) : questions(joined),
+    }).pipe(
+      map(({ subtopics, asTyped, joined: more }) => ({
+        query,
+        subtopics,
+        questions: [...new Map([...asTyped, ...more].map((each) => [each.itemId, each])).values()],
+      })),
+    );
   }
 
   open(): void {

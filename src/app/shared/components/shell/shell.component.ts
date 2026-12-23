@@ -24,8 +24,8 @@ interface NavLink {
         <a class="brand" routerLink="/dashboard" aria-label="StudyTrack dashboard"
           ><span class="brand-mark" aria-hidden="true">✓</span><span class="name">Study<b>Track</b></span></a
         >
-        <button type="button" class="jump" aria-label="Jump to… ⌘K" (click)="palette.open()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Jump to…</span
+        <button type="button" class="jump" aria-label="Search… ⌘K" (click)="palette.open()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Search…</span
           ><kbd>⌘K</kbd>
         </button>
         <nav aria-label="Main navigation">

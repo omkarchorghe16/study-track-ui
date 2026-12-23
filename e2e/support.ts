@@ -60,6 +60,10 @@ const READS: [RegExp, unknown][] = [
   [/\/topics\/1\/items$/, page([summary])],
   [/\/subtopics\/1$/, { id: 1, topicId: 1, name: 'Sample subtopic', sortOrder: 0, createdAt: AT, updatedAt: AT }],
   [/\/subtopics\/1\/items$/, page([summary])],
+  [
+    /\/subtopics\/search$/,
+    [{ subtopicId: 1, name: 'Multithreading', path: 'Multithreading', topicId: 1, topicName: 'Sample topic', itemCount: 1 }],
+  ],
   [/\/items\/search$/, { query: 'sample', ...page([{ ...summary, ...where, itemId: 1, snippet: [{ text: 'sample', match: true }] }]) }],
   [/\/items\/(saved|notes)$/, page([{ ...question, ...where, bookmarked: true, notesHtml: '<p>A note.</p>' }])],
   [/\/items\/1$/, item],

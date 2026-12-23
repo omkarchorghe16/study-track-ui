@@ -20,6 +20,17 @@ export interface SearchResult {
 }
 
 /** Response of GET /api/v1/items/search; `page` starts at 0. */
+/** GET /api/v1/subtopics/search */
+export interface SubtopicMatch {
+  subtopicId: number;
+  name: string;
+  /** Parents and the subtopic itself. */
+  path: string;
+  topicId: number;
+  topicName: string;
+  itemCount: number;
+}
+
 export interface SearchPage {
   query: string;
   items: SearchResult[];

@@ -24,7 +24,8 @@ Unknown paths redirect to `/dashboard`. There is no login; the API acts as user 
 
 ## On every page
 
-- **Ctrl or ⌘ K** (or "Jump to…" in the sidebar): pages, topics, questions (`/api/v1/items/search`) and themes.
+- **Ctrl or ⌘ K** (or "Search…" in the sidebar): search your topics, subtopics (`/api/v1/subtopics/search`, spaces and
+  hyphens ignored) and questions (`/api/v1/items/search`), and open one. Themes are under Settings → Appearance.
 - **Study timer** in the sidebar on wide screens: 25 minutes of focus, then a 5 minute break.
 - **Install:** `public/manifest.webmanifest` lets the browser install StudyTrack as an app. It still needs the API; there is no offline mode.
 - Settings → Appearance also has text size and reading width. The subtopic study page has a focus mode (F); Practice shows a score trend; the dashboard shows 12 weeks of reviews (`/api/v1/stats/activity`).
