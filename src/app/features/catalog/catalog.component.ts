@@ -21,6 +21,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         <header class="page-header">
           <div>
             <h1>Catalog</h1>
+            <p><a class="btn btn-small" routerLink="/start">Set up for a role</a></p>
             <p>
               Pick a track, preview its topics and subtopics, and add the ones you want to study to your topics. Starter questions and
               answers come with them.

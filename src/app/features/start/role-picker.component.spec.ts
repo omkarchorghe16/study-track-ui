@@ -1,0 +1,50 @@
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { CatalogService } from '../../core/services/catalog.service';
+import { RolePickerComponent } from './role-picker.component';
+
+describe('RolePickerComponent', () => {
+  const topic = (id: number, name: string, copiedTopicId?: number) => ({
+    id,
+    trackId: 1,
+    name,
+    subtopicCount: 1,
+    questionCount: 3,
+    copiedTopicId,
+  });
+
+  function setUp(enroll: (id: number) => unknown) {
+    const catalog = {
+      listTracks: () => of([{ id: 1, name: 'Scrum Master', topicCount: 3 }]),
+      listTrackTopics: () => of([topic(1, 'Events'), topic(2, 'Coaching'), topic(3, 'Scaling', 9)]),
+      enrollInTopic: vi.fn(enroll),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: CatalogService, useValue: catalog }] });
+    const fixture = TestBed.createComponent(RolePickerComponent);
+    const done = vi.fn();
+    fixture.componentInstance.done.subscribe(done);
+    const page = fixture.nativeElement as HTMLElement;
+    const click = (text: string) => {
+      [...page.querySelectorAll('button')].find((button) => button.textContent!.includes(text))!.click();
+      fixture.detectChanges();
+    };
+    fixture.detectChanges();
+    click('Scrum Master');
+    return { catalog, done, page, click };
+  }
+
+  it('adds every topic not added yet', () => {
+    const { catalog, done, click } = setUp(() => of({}));
+    click('Add 2 topics');
+    expect(catalog.enrollInTopic.mock.calls).toEqual([[1], [2]]);
+    expect(done).toHaveBeenCalled();
+  });
+
+  it('keeps going when one topic fails, and says which', () => {
+    const { catalog, done, page, click } = setUp((id) => (id === 1 ? throwError(() => new Error('x')) : of({})));
+    click('Add 2 topics');
+    expect(catalog.enrollInTopic).toHaveBeenCalledTimes(2);
+    expect(page.textContent).toContain('Could not add Events.');
+    expect(done).not.toHaveBeenCalled();
+  });
+});

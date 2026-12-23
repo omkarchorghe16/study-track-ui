@@ -15,6 +15,8 @@ import { StudyPlanComponent } from './study-plan.component';
 import { ProgressRingComponent } from './progress-ring.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { RolePickerComponent } from '../start/role-picker.component';
+import { TodayListComponent } from './today-list.component';
 
 /**
  * Overall progress, "continue where you left off", flashcards due today with the streak, progress per
@@ -33,6 +35,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     ActivityChartComponent,
     StudyPlanComponent,
     ActivityCalendarComponent,
+    TodayListComponent,
+    RolePickerComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

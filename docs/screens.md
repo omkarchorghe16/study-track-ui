@@ -2,7 +2,8 @@
 
 | Route | Screen | State |
 |---|---|---|
-| `/dashboard` (also `/`) | Overall progress ring, "Continue where you left off", today's due and new cards with the streak, progress per topic, 30-day review chart, a study goal (target date and questions per day) and up to five weak subtopics to revise (`GET /api/v1/stats/overview`, `/stats/weak-areas`, `/study-goal`, `GET /api/v1/sessions/resume`) | live |
+| `/start` | "Who are you preparing to be?": pick a role, tick its topics, add them all. Shown on the dashboard while there are no topics, and linked from Catalog | live |
+| `/dashboard` (also `/`) | An ordered "Today" list (due cards, new questions, weakest subtopic), overall progress ring, "Continue where you left off", today's due and new cards with the streak, progress per topic, 30-day review chart, a study goal (target date and questions per day) and up to five weak subtopics to revise (`GET /api/v1/stats/overview`, `/stats/weak-areas`, `/study-goal`, `GET /api/v1/sessions/resume`) | live |
 | `/catalog` | Shared catalog: pick a track (Full-Stack Java, Python, Angular, React, …), see its topics with subtopic and question counts, preview the subtopic tree, and "Add to my topics" (copies the topic, all its subtopics and the starter questions with answers; shows "Added · Open" afterwards). (`GET /api/v1/catalog/*`, `POST /api/v1/catalog/topics/{id}/enroll`) | live |
 | `/admin` | Admins only, with a menu on the right: show or hide catalog tracks and topics; import catalog CSV (`track,topic,subtopic_path`, optionally `question,answer,difficulty`); pre-fill the catalog's AI explanations (`/api/v1/admin/catalog/*`, `GET /api/v1/users/me`). Question drafts: AI drafts per catalog subtopic (`/admin/catalog/subtopics/{id}/drafts`), edit, approve or delete | live |
 | `/topics` | Topic cards (icon, description, counts, progress bar, Open button) with create, edit, archive and delete; click anywhere on a card to open the topic | live |

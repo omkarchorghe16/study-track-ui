@@ -128,3 +128,8 @@ button.chip:disabled {
 .empty-actions {
   justify-content: center;
 }
+
+.inline-link {
+  color: var(--primary);
+  text-decoration: underline;
+}

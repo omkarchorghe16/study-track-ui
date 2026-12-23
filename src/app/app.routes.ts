@@ -6,6 +6,11 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
+    path: 'start',
+    loadComponent: () => import('./features/start/start.component').then((module) => module.StartComponent),
+    title: 'Set up for a role · StudyTrack',
+  },
+  {
     path: 'dashboard',
     loadComponent: () => import('./features/dashboard/dashboard.component').then((module) => module.DashboardComponent),
     title: 'Dashboard · StudyTrack',

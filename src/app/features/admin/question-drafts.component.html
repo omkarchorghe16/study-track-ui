@@ -43,7 +43,8 @@
 @for (draft of drafts(); track draft.id) {
   <article class="card draft">
     <p class="text-muted meta">
-      {{ draft.path }} · {{ typeLabels[draft.type] }} · {{ difficultyLabel(draft.difficulty) }} · {{ draft.aiModel }}
+      {{ draft.path }} · {{ typeLabels[draft.type] }} · {{ difficultyLabel(draft.difficulty)
+      }}{{ draft.aiModel ? ' · ' + draft.aiModel : '' }}
     </p>
     @if (editing() === draft.id) {
       <form #form (submit)="$event.preventDefault(); save(draft, form)">

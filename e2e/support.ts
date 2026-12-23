@@ -154,6 +154,7 @@ export function collectErrors(target: Page): string[] {
 
 export const SCREENS = [
   '/dashboard',
+  '/start',
   '/topics',
   '/topics/1',
   '/subtopics/1/study',

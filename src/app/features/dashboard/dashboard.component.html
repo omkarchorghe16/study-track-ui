@@ -18,7 +18,13 @@
     } @else if (loading() && !stats()) {
       <p class="skeleton" role="status">Loading your progress…</p>
     } @else if (stats(); as stats) {
-      @if (stats.totalItems === 0) {
+      @if (stats.topics.length === 0) {
+        <app-role-picker (done)="load()" />
+        <p class="text-muted">
+          Or <a class="inline-link" routerLink="/topics">create your own topic</a> or
+          <a class="inline-link" routerLink="/import">import notes</a>.
+        </p>
+      } @else if (stats.totalItems === 0) {
         <app-empty-state>
           <p>Nothing to track yet. Create a topic, add subtopics and questions, and your progress shows up here.</p>
           <div class="actions-row empty-actions">
@@ -27,6 +33,7 @@
           </div>
         </app-empty-state>
       } @else {
+        <app-today-list [topics]="activeTopics()" />
         <div class="top-grid">
           <article class="card overall" aria-labelledby="overall-heading">
             <h2 id="overall-heading" class="eyebrow">Overall progress</h2>
@@ -71,7 +78,7 @@
           </article>
 
           <article class="card today" aria-labelledby="today-heading">
-            <h2 id="today-heading" class="eyebrow">Today</h2>
+            <h2 id="today-heading" class="eyebrow">Flashcards</h2>
             <div class="today-numbers">
               <p>
                 <strong>{{ stats.dueToday }}</strong><span>due</span>
