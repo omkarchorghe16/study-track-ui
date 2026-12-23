@@ -57,6 +57,9 @@
                 {{ subtopic.completed ? '✓ Completed' : 'Mark subtopic complete' }}
               </button>
               <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ subtopicId: subtopic.id }">＋ New item</a>
+              @if (subtopic.totalItemCount) {
+                <a class="btn btn-primary btn-small" [routerLink]="['/subtopics', subtopic.id, 'study']">Study</a>
+              }
             </div>
           </div>
           @if (subtopic.totalItemCount) {

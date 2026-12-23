@@ -1,0 +1,9 @@
+.study { max-width: 860px; margin: 0 auto; }
+.counter { margin: 0 0 8px; font-size: .8rem; }
+.question { padding: 22px; }
+.question h2 { margin: 12px 0 16px; font-size: 1.15rem; }
+.meta { display: flex; align-items: center; justify-content: space-between; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.controls .btn:last-child { margin-left: auto; }
+.learning { border-color: var(--accent); color: var(--accent); }
+.keys { font-size: .74rem; }

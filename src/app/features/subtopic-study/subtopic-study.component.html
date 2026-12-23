@@ -1,0 +1,57 @@
+<app-shell>
+  <section class="page-shell study">
+    @if (subtopic(); as current) {
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a routerLink="/topics">Topics</a><span aria-hidden="true">›</span>
+        <a [routerLink]="['/topics', current.topicId]" [queryParams]="{ subtopic: current.id }">Back to the subtopic</a>
+      </nav>
+      <header class="page-header">
+        <h1>{{ current.name }}</h1>
+      </header>
+    }
+
+    @if (loadError()) {
+      <p class="load-error" role="alert">{{ loadError() }}</p>
+    } @else if (loading()) {
+      <p class="text-muted" role="status">Loading questions…</p>
+    } @else if (questions().length === 0) {
+      <div class="card empty-state"><p>No questions in this subtopic yet.</p></div>
+    } @else if (current(); as question) {
+      <p class="counter text-muted" role="status">Question {{ index() + 1 }} of {{ questions().length }} · {{ doneCount() }} done</p>
+      <article class="card question">
+        <div class="meta">
+          <span class="badge" [class]="question.difficulty.toLowerCase()">{{ difficultyLabel(question.difficulty) }}</span>
+          <button type="button" class="btn btn-small btn-ghost" [attr.aria-pressed]="question.bookmarked" [disabled]="saving()"
+                  (click)="toggleBookmark()">{{ question.bookmarked ? '★ Bookmarked' : '☆ Bookmark' }}</button>
+        </div>
+        <h2>{{ question.title }}</h2>
+        @if (detailError()) {
+          <p class="form-error" role="alert">{{ detailError() }}</p>
+          <button type="button" class="btn btn-small" (click)="retryDetail()">Try again</button>
+        } @else if (detail(); as item) {
+          @if (questionBody(); as body) { <app-rich-content [html]="body"></app-rich-content> }
+          @if (revealed()) {
+            @if (item.answerHtml) { <app-rich-content [html]="item.answerHtml"></app-rich-content> }
+            @else { <p class="text-muted">No answer yet.</p> }
+            <app-explanation-panel [itemId]="item.id"></app-explanation-panel>
+            @if (item.notesHtml) { <h3>Notes</h3><app-rich-content [html]="item.notesHtml"></app-rich-content> }
+          } @else {
+            <button type="button" class="btn btn-primary" (click)="revealed.set(true)">Show answer</button>
+          }
+        } @else {
+          <p class="text-muted" role="status">Loading the question…</p>
+        }
+      </article>
+
+      <div class="controls">
+        <button type="button" class="btn" [disabled]="index() === 0" (click)="goTo(index() - 1)">← Previous</button>
+        <button type="button" class="btn" [class.btn-success]="question.status === 'DONE'" [attr.aria-pressed]="question.status === 'DONE'"
+                [disabled]="saving()" (click)="mark('DONE')">✓ Done</button>
+        <button type="button" class="btn" [class.learning]="question.status === 'LEARNING'" [attr.aria-pressed]="question.status === 'LEARNING'"
+                [disabled]="saving()" (click)="mark('LEARNING')">Still learning</button>
+        <button type="button" class="btn btn-primary" [disabled]="index() + 1 >= questions().length" (click)="goTo(index() + 1)">Next →</button>
+      </div>
+      <p class="keys text-muted">Space: show answer · ← →: previous, next · D: done · L: learning · B: bookmark</p>
+    }
+  </section>
+</app-shell>
