@@ -21,9 +21,9 @@ spec:
             - name: http
               containerPort: 80
           env:
-            # The API's Service in this namespace (port 80); nginx forwards /api there.
+            # The API Service (port 80); nginx forwards /api there. The full name is needed: nginx resolves it without search domains.
             - name: API_UPSTREAM
-              value: http://study-track-api
+              value: http://study-track-api.dev.svc.cluster.local
           resources:
             requests:
               cpu: 20m

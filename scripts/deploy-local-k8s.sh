@@ -50,7 +50,7 @@ kubectl rollout restart --namespace dev deployment/study-track-ui
 kubectl rollout status --namespace dev deployment/study-track-ui
 
 port_forward_log="$(mktemp)"
-kubectl port-forward --address 127.0.0.1 --namespace dev service/study-track-ui 18080:80 >"$port_forward_log" 2>&1 &
+kubectl port-forward --address 127.0.0.1 --namespace dev service/study-track-ui 18080:8091 >"$port_forward_log" 2>&1 &
 port_forward_pid=$!
 
 for attempt in {1..30}; do

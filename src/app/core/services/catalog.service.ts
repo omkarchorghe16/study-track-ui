@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  CatalogImportResult, CatalogSubject, CatalogTopicNode, CatalogTrack,
+  AdminCatalogTrack, CatalogImportResult, CatalogSubject, CatalogTopicNode, CatalogTrack,
 } from '../models/catalog.models';
 import { Subject } from '../models/subject.models';
 
@@ -37,5 +37,18 @@ export class CatalogService {
     const body = new FormData();
     body.append('file', file, file.name);
     return this.http.post<CatalogImportResult>('/api/v1/admin/catalog/import', body);
+  }
+
+  /** Admin only: every track and subject, hidden ones included. */
+  listCatalogVisibility(): Observable<AdminCatalogTrack[]> {
+    return this.http.get<AdminCatalogTrack[]>('/api/v1/admin/catalog/visibility');
+  }
+
+  setTrackVisible(trackId: number, visible: boolean): Observable<void> {
+    return this.http.patch<void>(`/api/v1/admin/catalog/tracks/${trackId}`, { visible });
+  }
+
+  setSubjectVisible(catalogSubjectId: number, visible: boolean): Observable<void> {
+    return this.http.patch<void>(`/api/v1/admin/catalog/subjects/${catalogSubjectId}`, { visible });
   }
 }

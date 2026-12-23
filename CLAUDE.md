@@ -34,9 +34,10 @@ npm start                                   # ng serve on 4201 with proxy.conf.j
 npx ng build                                # production build; must have no errors or budget warnings
 npm run typecheck                           # tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 bash scripts/check-docs.sh                  # docs match the code
+npm test                                    # unit tests
 ```
 
-`npm test` does not work yet (no spec files).
+`npm test` runs the Vitest unit tests (`*.spec.ts`).
 
 Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves the app, forwards `/api` to `API_UPSTREAM`),
 `compose.yaml` (UI only), `k8s/` and `scripts/deploy-local-k8s.sh`; the combined deploy script is in `study-track-api`

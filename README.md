@@ -4,15 +4,31 @@ Angular 22 front end for **StudyTrack**, a study tracker: subjects, topics and Q
 completion, flashcards, a shared catalog, AI explanations and import of Word, PDF, Markdown, text and CSV notes.
 The back end is [`study-track-api`](https://github.com/omkarchorghe16/study-track-api) (port 8083).
 
-## Quick start
+## Run it
 
-| What | Command | URL |
-|---|---|---|
-| Develop (start the API first) | `npm install && npm start` | http://localhost:4201 |
-| Production build | `npx ng build` | |
-| Type check | `npm run typecheck` | |
-| Docs check | `bash scripts/check-docs.sh` | |
-| Start everything in one click | launchers in `study-track-api` (see [running and deploying](docs/running-and-deploying.md)) | |
+Start PostgreSQL first. From the `study-track-api` folder:
+
+| Where | Start | App | API docs | API health |
+|---|---|---|---|---|
+| On your Mac | `bash scripts/start-local.sh local` | http://localhost:4201 | http://localhost:8083/swagger-ui.html | http://localhost:8083/actuator/health |
+| Docker | `bash scripts/start-local.sh docker` | http://localhost:8088 | http://localhost:8088/swagger-ui.html | http://localhost:8093/actuator/health |
+| Kubernetes (`dev`) | `bash scripts/start-local.sh k8s` | http://localhost:8091 | http://localhost:8091/swagger-ui.html | `kubectl get pods -n dev` |
+
+Stop all three with `bash scripts/start-local.sh stop`; see what runs with `bash scripts/start-local.sh status`.
+
+**There is no login.** Open the app and start using it; you act as user 1, who is an admin.
+
+Pages (add to any app address): `/dashboard`, `/catalog`, `/subjects`, `/import`, `/search`, `/settings`, `/admin`.
+
+All three use the `study_track` database on your Mac. Add `--own-db` to `docker` or `k8s` for a separate, empty
+database inside Docker or the cluster (it gets the shared catalog, not your subjects).
+
+| Also (in this folder) | Command |
+|---|---|
+| Unit tests | `npm test` |
+| Production build | `npx ng build` |
+| Type check | `npm run typecheck` |
+| Docs check | `bash scripts/check-docs.sh` |
 
 ## Documentation
 
@@ -27,8 +43,8 @@ Start at [`docs/INDEX.md`](docs/INDEX.md).
 
 ## Status and known gaps
 
-Build plan phases 1 to 6 are done. Phase 7 (accounts and deployment) is not started, apart from Docker and local
+CI (`.github/workflows/ci.yml`) runs the docs check, build, type check and unit tests. Build plan phases 1 to 6 are done. Phase 7 (accounts and deployment) is not started, apart from Docker and local
 Kubernetes.
 
 - There is no login and the API acts as user 1, an admin. Do not expose the app publicly.
-- No tests (`npm test` does not work), no browser smoke test and no CI workflow.
+- Unit tests cover only a few helpers; there is no browser smoke test.

@@ -36,3 +36,17 @@ export interface CatalogImportResult {
   /** The first rejected rows as "Line n: reason". */
   rejectedRows: string[];
 }
+
+export interface AdminCatalogSubject {
+  id: number;
+  name: string;
+  visible: boolean;
+  questionCount: number;
+}
+
+export interface AdminCatalogTrack {
+  id: number;
+  name: string;
+  visible: boolean;
+  subjects: AdminCatalogSubject[];
+}

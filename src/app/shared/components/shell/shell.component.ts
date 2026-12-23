@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { UsersService } from '../../../core/services/users.service';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 
 interface NavLink {
@@ -19,7 +20,7 @@ interface NavLink {
       <header class="topbar">
         <a class="brand" routerLink="/dashboard"><span class="brand-mark" aria-hidden="true">✓</span><span>Study<b>Track</b></span></a>
         <nav class="primary-nav" aria-label="Main navigation">
-          @for (link of links; track link.path) {
+          @for (link of links(); track link.path) {
             <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
           }
         </nav>
@@ -27,7 +28,7 @@ interface NavLink {
       <div class="workspace">
         <main id="main-content" class="main-panel" tabindex="-1"><ng-content></ng-content></main>
         <nav class="tool-rail" aria-label="Quick links">
-          @for (link of links; track link.path) {
+          @for (link of links(); track link.path) {
             <a [routerLink]="link.path" routerLinkActive="active" [attr.aria-label]="link.label"><span aria-hidden="true">{{ link.icon }}</span><small aria-hidden="true">{{ link.label }}</small></a>
           }
         </nav>
@@ -50,7 +51,8 @@ interface NavLink {
   `],
 })
 export class ShellComponent {
-  protected readonly links: readonly NavLink[] = [
+  private readonly isAdmin = signal(false);
+  private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: '⌂' },
     { path: '/subjects', label: 'Subjects', icon: '☰' },
     { path: '/catalog', label: 'Catalog', icon: '▤' },
@@ -58,4 +60,11 @@ export class ShellComponent {
     { path: '/search', label: 'Search', icon: '⌕' },
     { path: '/settings', label: 'Settings', icon: '⚙' },
   ];
+  protected readonly links = computed(() => this.isAdmin()
+    ? [...this.allLinks, { path: '/admin', label: 'Admin', icon: '★' }]
+    : this.allLinks);
+
+  constructor() {
+    inject(UsersService).getCurrentUser().subscribe({ next: (user) => this.isAdmin.set(user.admin), error: () => this.isAdmin.set(false) });
+  }
 }

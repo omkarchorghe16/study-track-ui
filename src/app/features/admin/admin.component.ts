@@ -1,0 +1,65 @@
+import { Component, inject, signal } from '@angular/core';
+import { UsersService } from '../../core/services/users.service';
+import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { CatalogExplanationsComponent } from '../catalog/catalog-explanations.component';
+import { CatalogImportComponent } from '../catalog/catalog-import.component';
+import { CatalogVisibilityComponent } from './catalog-visibility.component';
+
+type AdminSection = 'visibility' | 'import' | 'explanations';
+
+/** Admin tools, chosen from a menu on the right. The API checks the admin right on every call. */
+@Component({
+  selector: 'app-admin',
+  standalone: true,
+  imports: [ShellComponent, CatalogVisibilityComponent, CatalogImportComponent, CatalogExplanationsComponent],
+  template: `
+    <app-shell>
+      <section class="page-shell">
+        <header class="page-header"><div><h1>Admin</h1><p>Manage the shared catalog.</p></div></header>
+        @if (isAdmin() === false) {
+          <div class="card empty-state"><p>Only an admin can use this page.</p></div>
+        } @else if (isAdmin()) {
+          <div class="admin-layout">
+            <div>
+              @switch (section()) {
+                @case ('visibility') { <app-catalog-visibility></app-catalog-visibility> }
+                @case ('import') { <app-catalog-import></app-catalog-import> }
+                @case ('explanations') { <app-catalog-explanations></app-catalog-explanations> }
+              }
+            </div>
+            <nav class="card admin-menu" aria-label="Admin menu">
+              @for (item of menu; track item.id) {
+                <button type="button" class="btn" [class.btn-primary]="section() === item.id"
+                        [attr.aria-current]="section() === item.id ? 'page' : null" (click)="section.set(item.id)">{{ item.label }}</button>
+              }
+            </nav>
+          </div>
+        } @else {
+          <p class="text-muted" role="status">Loading…</p>
+        }
+      </section>
+    </app-shell>
+  `,
+  styles: [`
+    .admin-layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+    .admin-menu{display:grid;gap:8px;padding:12px;position:sticky;top:70px}
+    @media(max-width:700px){.admin-layout{grid-template-columns:1fr}.admin-menu{position:static;order:-1}}
+  `],
+})
+export class AdminComponent {
+  protected readonly menu: readonly { id: AdminSection; label: string }[] = [
+    { id: 'visibility', label: 'Catalog visibility' },
+    { id: 'import', label: 'Import CSV' },
+    { id: 'explanations', label: 'AI explanations' },
+  ];
+  protected readonly section = signal<AdminSection>('visibility');
+  /** Null while the current user is being read. */
+  protected readonly isAdmin = signal<boolean | null>(null);
+
+  constructor() {
+    inject(UsersService).getCurrentUser().subscribe({
+      next: (user) => this.isAdmin.set(user.admin),
+      error: () => this.isAdmin.set(false),
+    });
+  }
+}

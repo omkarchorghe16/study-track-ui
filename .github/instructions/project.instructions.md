@@ -40,7 +40,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   uploaded through `MediaService` and referenced as `/api/v1/media/{id}`, never base64.
 - Rich text uses ngx-quill (`format="html"` with the editor's `valueGetter`, see `ItemEditorComponent`).
   Quill's theme CSS is a global style in `angular.json`; `quill-delta` is an allowed CommonJS dependency.
-- The catalog (`features/catalog`, `CatalogService`) is shared and read-only for users; only the panel shown when `UsersService.getCurrentUser()` says `admin` may upload a CSV. Never hide an admin-only action by UI alone: the API answers 403 and the message is shown.
+- The catalog (`features/catalog`, `CatalogService`) is shared and read-only for users; admin tools (visibility, CSV upload, explanations) live on `/admin` (`features/admin`), shown when `UsersService.getCurrentUser()` says `admin`. Never hide an admin-only action by UI alone: the API answers 403 and the message is shown.
 - Audio uses the browser's Web Speech API through `SpeechService` only (no external TTS service, no API key); stop it when the reading source goes away.
 - AI explanations come from the API as plain-text JSON (`ExplanationContent`), shared by all users and written by the AI only when none is saved. Look one up (`GET`) when a question is opened and call `POST` only when there is none; never call it for questions the user has not opened and never add a bulk run (the owner uses a free API key); the only exception is the admin's explicit "AI explanations for the catalog" button on the Catalog page. Draw them with `ExplanationViewComponent` only, never as HTML, and keep the code example going through `RichContentComponent` after escaping. Never call an AI provider or hold a key in the app; show the API's message on 409 and 424.
 - Popups on the subject page: add one question (`QuickQuestionDialogComponent`, plain text only) and import a CSV (`QuestionsCsvDialogComponent`, polls the import job like the import page and stops when it finishes or the dialog closes). Keep rich text, images and code in `ItemEditorComponent`.
@@ -76,8 +76,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Tests and verification
 
-- `npm test` does not work yet (no spec files). Verify with `npx ng build` (no errors or budget
-  warnings) and `npm run typecheck`.
+- Verify with `npx ng build` (no errors or budget warnings), `npm run typecheck` and `npm test`
+  (Vitest through `@angular/build:unit-test`; specs sit next to the code). CI runs the same.
 - For pages that call the API, load them with `study-track-api` running and once with it stopped,
   to check the error message.
 

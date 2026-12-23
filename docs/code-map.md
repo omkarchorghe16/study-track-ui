@@ -8,7 +8,8 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | Route | Files | Services |
 |---|---|---|
 | `/dashboard` (also `/`) | `features/dashboard/` | stats, progress |
-| `/catalog` | `features/catalog/` | catalog, explanations, users, toast |
+| `/catalog` | `features/catalog/` | catalog, users, toast |
+| `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, explanations, users, toast |
 | `/subjects` | `features/subjects/` | subjects, toast |
 | `/subjects/:id` | `features/subject-detail/` | subjects, topics, items, progress, imports, explanations, users, speech, toast |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, topics, media, toast |
@@ -22,7 +23,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Service | Calls |
 |---|---|
-| `catalog` | `/catalog/*`, `/admin/catalog/import` |
+| `catalog` | `/catalog/*`, `/admin/catalog/import`, `/visibility`, `/tracks/{id}`, `/subjects/{id}` |
 | `explanations` | `/items/{id}/explanation`, `/admin/catalog/explanations/prefill` and `/status` |
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/topics/{id}/items`, `/subjects/{id}/items` |

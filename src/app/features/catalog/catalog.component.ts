@@ -7,14 +7,12 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { CatalogExplanationsComponent } from './catalog-explanations.component';
-import { CatalogImportComponent } from './catalog-import.component';
 
 /** Browse the shared catalog (track, subject, topics) and add a subject, with its topics, to your own. */
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [ShellComponent, RouterLink, NgTemplateOutlet, CatalogImportComponent, CatalogExplanationsComponent],
+  imports: [ShellComponent, RouterLink, NgTemplateOutlet],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -31,7 +29,7 @@ import { CatalogImportComponent } from './catalog-import.component';
         @if (loadingTracks()) {
           <p class="text-muted" role="status">Loading the catalog…</p>
         } @else if (!loadError() && tracks().length === 0) {
-          <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Import a CSV below to add tracks, subjects and topics. }</p></div>
+          <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Use the Admin page to import tracks, subjects and topics. }</p></div>
         } @else if (tracks().length) {
           <label class="field track-field"><span>Track</span>
             <select [value]="selectedTrackId()" (change)="selectTrack($event)">
@@ -105,10 +103,6 @@ import { CatalogImportComponent } from './catalog-import.component';
           }
         }
 
-        @if (isAdmin()) {
-          <app-catalog-import (imported)="loadTracks()"></app-catalog-import>
-          <app-catalog-explanations></app-catalog-explanations>
-        }
       </section>
     </app-shell>
   `,

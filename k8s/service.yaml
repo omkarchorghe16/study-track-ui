@@ -1,3 +1,5 @@
+# Docker Desktop publishes LoadBalancer services on the Mac, so the app opens at http://localhost:8091 with no ingress
+# controller or port-forward. There is no login: other devices on your network may be able to reach this port.
 apiVersion: v1
 kind: Service
 metadata:
@@ -8,6 +10,6 @@ spec:
     app: study-track-ui
   ports:
     - name: http
-      port: 80
+      port: 8091
       targetPort: http
-  type: ClusterIP
+  type: LoadBalancer
