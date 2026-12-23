@@ -12,10 +12,10 @@ export class ImportsService {
   private readonly http = inject(HttpClient);
 
   /** Uploads the document as multipart `file`; the API answers 202 and processes it in the background. */
-  startImport(file: File, subjectId: number): Observable<ImportJob> {
+  startImport(file: File, topicId: number): Observable<ImportJob> {
     const body = new FormData();
     body.append('file', file, file.name);
-    body.append('subjectId', String(subjectId));
+    body.append('topicId', String(topicId));
     return this.http.post<ImportJob>(IMPORTS_URL, body);
   }
 

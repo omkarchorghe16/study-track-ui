@@ -4,7 +4,7 @@ export interface ExplanationStep {
   detail: string;
 }
 
-/** `code` is empty when the topic needs no example. */
+/** `code` is empty when the subtopic needs no example. */
 export interface CodeExample {
   title: string;
   language: string;

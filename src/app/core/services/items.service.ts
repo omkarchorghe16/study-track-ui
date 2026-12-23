@@ -9,15 +9,15 @@ const ITEMS_URL = '/api/v1/items';
 export class ItemsService {
   private readonly http = inject(HttpClient);
 
-  /** The topic's items; with `includeSubtopics` also those of all its subtopics, ordered by topic, then item. */
-  listTopicItems(topicId: number, filters: ItemFilters = {}, includeSubtopics = false): Observable<ItemPage> {
+  /** The subtopic's items; with `includeSubtopics` also those of all its subtopics, ordered by subtopic, then item. */
+  listSubtopicItems(subtopicId: number, filters: ItemFilters = {}, includeSubtopics = false): Observable<ItemPage> {
     const params = filterParams(filters).set('includeSubtopics', includeSubtopics);
-    return this.http.get<ItemPage>(`/api/v1/topics/${topicId}/items`, { params });
+    return this.http.get<ItemPage>(`/api/v1/subtopics/${subtopicId}/items`, { params });
   }
 
-  /** Items of every topic of the subject, ordered by topic, then item. */
-  listSubjectItems(subjectId: number, filters: ItemFilters = {}): Observable<ItemPage> {
-    return this.http.get<ItemPage>(`/api/v1/subjects/${subjectId}/items`, { params: filterParams(filters) });
+  /** Items of every subtopic of the topic, ordered by subtopic, then item. */
+  listTopicItems(topicId: number, filters: ItemFilters = {}): Observable<ItemPage> {
+    return this.http.get<ItemPage>(`/api/v1/topics/${topicId}/items`, { params: filterParams(filters) });
   }
 
   getItem(itemId: number): Observable<StudyItem> {
@@ -36,7 +36,7 @@ export class ItemsService {
     return this.http.delete<void>(`${ITEMS_URL}/${itemId}`);
   }
 
-  /** Items of the subject with the same question (or title, without a question). Nothing is saved. */
+  /** Items of the topic with the same question (or title, without a question). Nothing is saved. */
   findDuplicateItems(request: DuplicateCheckRequest): Observable<DuplicateItem[]> {
     return this.http.post<DuplicateItem[]>(`${ITEMS_URL}/duplicate-check`, request);
   }

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ItemProgress } from '../models/item.models';
 import {
-  DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, TopicCompletion,
+  DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, SubtopicCompletion,
 } from '../models/progress.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,28 +14,28 @@ export class ProgressService {
     return this.http.patch<ItemProgress>(`/api/v1/items/${itemId}/progress`, update);
   }
 
-  setTopicCompleted(topicId: number, completed: boolean): Observable<TopicCompletion> {
-    const url = `/api/v1/topics/${topicId}/complete`;
-    return completed ? this.http.post<TopicCompletion>(url, null) : this.http.delete<TopicCompletion>(url);
+  setSubtopicCompleted(subtopicId: number, completed: boolean): Observable<SubtopicCompletion> {
+    const url = `/api/v1/subtopics/${subtopicId}/complete`;
+    return completed ? this.http.post<SubtopicCompletion>(url, null) : this.http.delete<SubtopicCompletion>(url);
   }
 
   recordReview(itemId: number, result: ReviewResult): Observable<ReviewOutcome> {
     return this.http.post<ReviewOutcome>('/api/v1/reviews', { itemId, result });
   }
 
-  listDueItems(subjectId: number, limit = 100): Observable<DueItems> {
-    const params = new HttpParams().set('subjectId', subjectId).set('limit', limit);
+  listDueItems(topicId: number, limit = 100): Observable<DueItems> {
+    const params = new HttpParams().set('topicId', topicId).set('limit', limit);
     return this.http.get<DueItems>('/api/v1/reviews/due', { params });
   }
 
-  /** The subject's resume point, or the most recent subject's without one; null when nothing was opened. */
-  getResumePoint(subjectId?: number): Observable<ResumePoint | null> {
-    const params = subjectId === undefined ? undefined : new HttpParams().set('subjectId', subjectId);
+  /** The topic's resume point, or the most recent topic's without one; null when nothing was opened. */
+  getResumePoint(topicId?: number): Observable<ResumePoint | null> {
+    const params = topicId === undefined ? undefined : new HttpParams().set('topicId', topicId);
     return this.http.get<ResumePoint>('/api/v1/sessions/resume', { params, observe: 'response' })
       .pipe(map((response) => response.status === 204 ? null : response.body));
   }
 
-  saveResumePoint(subjectId: number, topicId: number | null, itemId: number | null): Observable<ResumePoint> {
-    return this.http.put<ResumePoint>('/api/v1/sessions', { subjectId, topicId, itemId });
+  saveResumePoint(topicId: number, subtopicId: number | null, itemId: number | null): Observable<ResumePoint> {
+    return this.http.put<ResumePoint>('/api/v1/sessions', { topicId, subtopicId, itemId });
   }
 }

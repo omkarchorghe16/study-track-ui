@@ -7,51 +7,51 @@ import {
 } from '../../core/models/item.models';
 import { ExplanationContent } from '../../core/models/explanation.models';
 import { ImportJob } from '../../core/models/import.models';
-import { Subject } from '../../core/models/subject.models';
-import { TopicNode, findTopicNode } from '../../core/models/topic.models';
+import { Topic } from '../../core/models/topic.models';
+import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { SpeechService } from '../../core/services/speech.service';
-import { SubjectsService } from '../../core/services/subjects.service';
 import { TopicsService } from '../../core/services/topics.service';
+import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ToastService } from '../../core/services/toast.service';
 import { explanationToSpeakableText, htmlToSpeakableText } from '../../shared/util/speech-text';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { TopicTreeComponent } from '../../shared/components/topic-tree/topic-tree.component';
+import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/subtopic-tree.component';
 import { ExplanationPanelComponent } from './explanation-panel.component';
 import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { QuickQuestionDialogComponent } from './quick-question-dialog.component';
-import { TopicDialogComponent } from './topic-dialog.component';
-import { TopicOverviewComponent } from './topic-overview.component';
+import { SubtopicDialogComponent } from './subtopic-dialog.component';
+import { SubtopicOverviewComponent } from './subtopic-overview.component';
 
 const PAGE_SIZE = 20;
 
 /**
- * Two-pane subject page: topic tree on the left, the selected topic's items on the right. With no topic
- * selected, the right pane lists every item of the subject. Clicking an item shows its question and answer
- * in place; items, topics and the subject itself can be deleted here.
+ * Two-pane topic page: subtopic tree on the left, the selected subtopic's items on the right. With no subtopic
+ * selected, the right pane lists every item of the topic. Clicking an item shows its question and answer
+ * in place; items, subtopics and the topic itself can be deleted here.
  *
- * The selected topic is kept in the URL (`?topic=`), so back navigation returns to it, and is saved as
- * the subject's resume point. Topics can be marked complete; items can be filtered by status.
+ * The selected subtopic is kept in the URL (`?subtopic=`), so back navigation returns to it, and is saved as
+ * the topic's resume point. Subtopics can be marked complete; items can be filtered by status.
  */
 @Component({
-  selector: 'app-subject-detail',
+  selector: 'app-topic-detail',
   standalone: true,
   imports: [
-    ShellComponent, RouterLink, FormsModule, TopicTreeComponent, TopicDialogComponent, ConfirmDialogComponent,
+    ShellComponent, RouterLink, FormsModule, SubtopicTreeComponent, SubtopicDialogComponent, ConfirmDialogComponent,
     ProgressBarComponent, RichContentComponent, QuickQuestionDialogComponent, QuestionsCsvDialogComponent, ExplanationPanelComponent,
-    TopicOverviewComponent,
+    SubtopicOverviewComponent,
   ],
-  templateUrl: './subject-detail.component.html',
-  styleUrl: './subject-detail.component.scss',
+  templateUrl: './topic-detail.component.html',
+  styleUrl: './topic-detail.component.scss',
 })
-export class SubjectDetailComponent {
-  private readonly subjectsService = inject(SubjectsService);
+export class TopicDetailComponent {
   private readonly topicsService = inject(TopicsService);
+  private readonly subtopicsService = inject(SubtopicsService);
   private readonly toastService = inject(ToastService);
   private readonly itemsService = inject(ItemsService);
   private readonly progressService = inject(ProgressService);
@@ -60,8 +60,8 @@ export class SubjectDetailComponent {
 
   /** Route parameter :id. */
   readonly id = input.required({ transform: numberAttribute });
-  /** Query parameter ?topic= (selected topic id). */
-  readonly topic = input<number | undefined, unknown>(undefined, {
+  /** Query parameter ?subtopic= (selected subtopic id). */
+  readonly subtopic = input<number | undefined, unknown>(undefined, {
     transform: (value: unknown) => (value === undefined || value === null || value === '' ? undefined : Number(value)),
   });
 
@@ -71,14 +71,14 @@ export class SubjectDetailComponent {
   protected readonly difficultyLabel = difficultyLabel;
   protected readonly itemTypeLabel = itemTypeLabel;
 
-  protected readonly subject = signal<Subject | null>(null);
-  protected readonly tree = signal<TopicNode[]>([]);
+  protected readonly topic = signal<Topic | null>(null);
+  protected readonly tree = signal<SubtopicNode[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly loadingTree = signal(true);
 
-  protected readonly selectedTopic = computed(() => {
-    const topicId = this.topic();
-    return topicId === undefined ? null : findTopicNode(this.tree(), topicId);
+  protected readonly selectedSubtopic = computed(() => {
+    const subtopicId = this.subtopic();
+    return subtopicId === undefined ? null : findSubtopicNode(this.tree(), subtopicId);
   });
 
   protected readonly items = signal<ItemPage | null>(null);
@@ -88,12 +88,12 @@ export class SubjectDetailComponent {
   protected difficultyFilter: Difficulty | null = null;
   protected tagFilter = '';
   protected readonly page = signal(0);
-  /** Ignores answers of item requests that a later request replaced (topic switched mid-load). */
+  /** Ignores answers of item requests that a later request replaced (subtopic switched mid-load). */
   private itemsRequestId = 0;
 
   protected readonly completionBusy = signal(false);
 
-  /** "Parent › Child" path of every topic, for the topic label in the all-items list. */
+  /** "Parent › Child" path of every subtopic, for the subtopic label in the all-items list. */
 
   protected readonly expandedItemId = signal<number | null>(null);
   protected readonly itemDetails = signal<ReadonlyMap<number, StudyItem>>(new Map());
@@ -102,16 +102,16 @@ export class SubjectDetailComponent {
   protected readonly deletingItem = signal<ItemSummary | null>(null);
   /** Items whose completed checkbox is being saved. */
   protected readonly savingCompletion = signal<ReadonlySet<number>>(new Set());
-  protected readonly confirmingSubjectDelete = signal(false);
+  protected readonly confirmingTopicDelete = signal(false);
 
   /** Explanations of the opened questions, so the listen button can read them after the answer. */
   private readonly explanationContents = new Map<number, ExplanationContent>();
   protected readonly quickQuestionOpen = signal(false);
   protected readonly csvDialogOpen = signal(false);
-  protected readonly topicDialogOpen = signal(false);
-  protected readonly editingTopic = signal<TopicNode | null>(null);
-  protected readonly newTopicParentId = signal<number | null>(null);
-  protected readonly deletingTopic = signal<TopicNode | null>(null);
+  protected readonly subtopicDialogOpen = signal(false);
+  protected readonly editingSubtopic = signal<SubtopicNode | null>(null);
+  protected readonly newSubtopicParentId = signal<number | null>(null);
+  protected readonly deletingSubtopic = signal<SubtopicNode | null>(null);
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
@@ -120,50 +120,50 @@ export class SubjectDetailComponent {
       this.speechService.stop();
     });
     effect(() => {
-      const subjectId = this.id();
-      untracked(() => this.loadSubject(subjectId));
+      const topicId = this.id();
+      untracked(() => this.loadTopic(topicId));
     });
     effect(() => {
-      const topic = this.selectedTopic();
+      const subtopic = this.selectedSubtopic();
       untracked(() => {
         this.page.set(0);
-        this.loadItems(topic);
+        this.loadItems(subtopic);
       });
     });
   }
 
-  protected selectTopic(topicId: number): void {
-    this.router.navigate([], { queryParams: { topic: topicId }, replaceUrl: true });
+  protected selectSubtopic(subtopicId: number): void {
+    this.router.navigate([], { queryParams: { subtopic: subtopicId }, replaceUrl: true });
     // Best effort: a failed save only means "Continue" points at the previous place.
-    this.progressService.saveResumePoint(this.id(), topicId, null).subscribe({ error: () => undefined });
+    this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
   }
 
-  /** Like selecting in the tree, but Back returns to the topic cards the user came from. */
-  protected openTopic(topicId: number): void {
-    this.router.navigate([], { queryParams: { topic: topicId } });
-    this.progressService.saveResumePoint(this.id(), topicId, null).subscribe({ error: () => undefined });
+  /** Like selecting in the tree, but Back returns to the subtopic cards the user came from. */
+  protected openSubtopic(subtopicId: number): void {
+    this.router.navigate([], { queryParams: { subtopic: subtopicId } });
+    this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
     window.scrollTo({ top: 0 });
   }
 
-  protected toggleTopicComplete(topic: TopicNode): void {
+  protected toggleSubtopicComplete(subtopic: SubtopicNode): void {
     this.completionBusy.set(true);
-    this.progressService.setTopicCompleted(topic.id, !topic.completed).subscribe({
+    this.progressService.setSubtopicCompleted(subtopic.id, !subtopic.completed).subscribe({
       next: () => {
         this.completionBusy.set(false);
-        this.toastService.showSuccess(topic.completed ? `“${topic.name}” is no longer marked complete.` : `“${topic.name}” marked complete.`);
+        this.toastService.showSuccess(subtopic.completed ? `“${subtopic.name}” is no longer marked complete.` : `“${subtopic.name}” marked complete.`);
         this.reloadTree();
-        this.loadSubject(this.id(), false);
+        this.loadTopic(this.id(), false);
       },
       error: (error: unknown) => {
         this.completionBusy.set(false);
-        this.toastService.showError(apiErrorMessage(error, 'Could not update the topic.'));
+        this.toastService.showError(apiErrorMessage(error, 'Could not update the subtopic.'));
       },
     });
   }
 
   protected applyFilters(): void {
     this.page.set(0);
-    this.loadItems(this.selectedTopic());
+    this.loadItems(this.selectedSubtopic());
   }
 
   protected clearFilters(): void {
@@ -175,11 +175,11 @@ export class SubjectDetailComponent {
 
   protected goToPage(page: number): void {
     this.page.set(page);
-    this.loadItems(this.selectedTopic());
+    this.loadItems(this.selectedSubtopic());
   }
 
   protected showAllItems(): void {
-    this.router.navigate([], { queryParams: { topic: null }, replaceUrl: true });
+    this.router.navigate([], { queryParams: { subtopic: null }, replaceUrl: true });
   }
 
   // ---- Question and answer in place ----
@@ -244,8 +244,8 @@ export class SubjectDetailComponent {
           ...page,
           items: page.items.map((each) => (each.id === item.id ? { ...each, status: progress.status } : each)),
         });
-        // Progress bars and "% done" of the subject and its topics follow the change.
-        this.loadSubject(this.id());
+        // Progress bars and "% done" of the topic and its subtopics follow the change.
+        this.loadTopic(this.id());
       },
       error: (error: unknown) => {
         finish();
@@ -254,7 +254,7 @@ export class SubjectDetailComponent {
     });
   }
 
-  // ---- Deleting items and the subject ----
+  // ---- Deleting items and the topic ----
 
   protected askDeleteItem(item: ItemSummary): void {
     this.deleteError.set(null);
@@ -275,8 +275,8 @@ export class SubjectDetailComponent {
           this.expandedItemId.set(null);
         }
         this.toastService.showSuccess(`“${item.title}” deleted.`);
-        this.loadSubject(this.id());
-        this.loadItems(this.selectedTopic());
+        this.loadTopic(this.id());
+        this.loadItems(this.selectedSubtopic());
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);
@@ -285,35 +285,35 @@ export class SubjectDetailComponent {
     });
   }
 
-  protected askDeleteSubject(): void {
+  protected askDeleteTopic(): void {
     this.deleteError.set(null);
-    this.confirmingSubjectDelete.set(true);
+    this.confirmingTopicDelete.set(true);
   }
 
-  protected confirmDeleteSubject(): void {
-    const subject = this.subject();
-    if (!subject) {
+  protected confirmDeleteTopic(): void {
+    const topic = this.topic();
+    if (!topic) {
       return;
     }
     this.deleteBusy.set(true);
-    this.subjectsService.deleteSubject(subject.id).subscribe({
+    this.topicsService.deleteTopic(topic.id).subscribe({
       next: () => {
         this.deleteBusy.set(false);
-        this.confirmingSubjectDelete.set(false);
-        this.toastService.showSuccess(`Subject “${subject.name}” deleted.`);
-        this.router.navigate(['/subjects']);
+        this.confirmingTopicDelete.set(false);
+        this.toastService.showSuccess(`Topic “${topic.name}” deleted.`);
+        this.router.navigate(['/topics']);
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);
-        this.deleteError.set(apiErrorMessage(error, 'Could not delete the subject.'));
+        this.deleteError.set(apiErrorMessage(error, 'Could not delete the topic.'));
       },
     });
   }
 
-  protected deleteSubjectMessage(): string {
-    const subject = this.subject();
-    return subject
-      ? `“${subject.name}”, its ${subject.topicCount} topics and ${subject.itemCount} items will be deleted. This cannot be undone.`
+  protected deleteTopicMessage(): string {
+    const topic = this.topic();
+    return topic
+      ? `“${topic.name}”, its ${topic.subtopicCount} subtopics and ${topic.itemCount} items will be deleted. This cannot be undone.`
       : '';
   }
 
@@ -340,73 +340,73 @@ export class SubjectDetailComponent {
 
   private refreshAfterNewQuestions(): void {
     this.reloadTree();
-    this.loadSubject(this.id(), false);
-    this.loadItems(this.selectedTopic());
+    this.loadTopic(this.id(), false);
+    this.loadItems(this.selectedSubtopic());
   }
 
-  // ---- Topic dialog ----
+  // ---- Subtopic dialog ----
 
-  protected openNewTopic(parentId: number | null): void {
-    this.editingTopic.set(null);
-    this.newTopicParentId.set(parentId);
-    this.topicDialogOpen.set(true);
+  protected openNewSubtopic(parentId: number | null): void {
+    this.editingSubtopic.set(null);
+    this.newSubtopicParentId.set(parentId);
+    this.subtopicDialogOpen.set(true);
   }
 
-  protected openEditTopic(topic: TopicNode): void {
-    this.editingTopic.set(topic);
-    this.topicDialogOpen.set(true);
+  protected openEditSubtopic(subtopic: SubtopicNode): void {
+    this.editingSubtopic.set(subtopic);
+    this.subtopicDialogOpen.set(true);
   }
 
-  protected onTopicSaved(topicId: number): void {
-    this.toastService.showSuccess(this.editingTopic() ? 'Topic saved.' : 'Topic created.');
-    this.topicDialogOpen.set(false);
-    this.reloadTree(() => this.selectTopic(topicId));
+  protected onSubtopicSaved(subtopicId: number): void {
+    this.toastService.showSuccess(this.editingSubtopic() ? 'Subtopic saved.' : 'Subtopic created.');
+    this.subtopicDialogOpen.set(false);
+    this.reloadTree(() => this.selectSubtopic(subtopicId));
   }
 
-  protected askDeleteTopic(topic: TopicNode): void {
+  protected askDeleteSubtopic(subtopic: SubtopicNode): void {
     this.deleteError.set(null);
-    this.deletingTopic.set(topic);
+    this.deletingSubtopic.set(subtopic);
   }
 
-  protected confirmDeleteTopic(): void {
-    const topic = this.deletingTopic();
-    if (!topic) {
+  protected confirmDeleteSubtopic(): void {
+    const subtopic = this.deletingSubtopic();
+    if (!subtopic) {
       return;
     }
     this.deleteBusy.set(true);
-    this.topicsService.deleteTopic(topic.id).subscribe({
+    this.subtopicsService.deleteSubtopic(subtopic.id).subscribe({
       next: () => {
         this.deleteBusy.set(false);
-        this.deletingTopic.set(null);
-        this.toastService.showSuccess(`Topic “${topic.name}” deleted.`);
+        this.deletingSubtopic.set(null);
+        this.toastService.showSuccess(`Subtopic “${subtopic.name}” deleted.`);
         this.reloadTree(() => {
-          if (!this.selectedTopic()) {
-            this.router.navigate([], { queryParams: { topic: null }, replaceUrl: true });
+          if (!this.selectedSubtopic()) {
+            this.router.navigate([], { queryParams: { subtopic: null }, replaceUrl: true });
           }
         });
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);
-        this.deleteError.set(apiErrorMessage(error, 'Could not delete the topic.'));
+        this.deleteError.set(apiErrorMessage(error, 'Could not delete the subtopic.'));
       },
     });
   }
 
-  protected deleteTopicMessage(): string {
-    const topic = this.deletingTopic();
-    if (!topic) {
+  protected deleteSubtopicMessage(): string {
+    const subtopic = this.deletingSubtopic();
+    if (!subtopic) {
       return '';
     }
-    return `“${topic.name}”, its subtopics and their ${topic.totalItemCount} items will be deleted. This cannot be undone.`;
+    return `“${subtopic.name}”, its subtopics and their ${subtopic.totalItemCount} items will be deleted. This cannot be undone.`;
   }
 
   // ---- Loading ----
 
-  private loadSubject(subjectId: number, withTree = true): void {
+  private loadTopic(topicId: number, withTree = true): void {
     this.loadError.set(null);
-    this.subjectsService.getSubject(subjectId).subscribe({
-      next: (subject) => this.subject.set(subject),
-      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load this subject.')),
+    this.topicsService.getTopic(topicId).subscribe({
+      next: (topic) => this.topic.set(topic),
+      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load this topic.')),
     });
     if (withTree) {
       this.reloadTree();
@@ -415,7 +415,7 @@ export class SubjectDetailComponent {
 
   private reloadTree(afterLoad?: () => void): void {
     this.loadingTree.set(true);
-    this.topicsService.listTopicTree(this.id()).subscribe({
+    this.subtopicsService.listSubtopicTree(this.id()).subscribe({
       next: (tree) => {
         this.tree.set(tree);
         this.loadingTree.set(false);
@@ -423,13 +423,13 @@ export class SubjectDetailComponent {
       },
       error: (error: unknown) => {
         this.loadingTree.set(false);
-        this.loadError.set(apiErrorMessage(error, 'Could not load the topics.'));
+        this.loadError.set(apiErrorMessage(error, 'Could not load the subtopics.'));
       },
     });
   }
 
-  /** The selected topic's items, or every item of the subject when no topic is selected. */
-  private loadItems(topic: TopicNode | null): void {
+  /** The selected subtopic's items, or every item of the topic when no subtopic is selected. */
+  private loadItems(subtopic: SubtopicNode | null): void {
     this.itemsError.set(null);
     this.itemsLoading.set(true);
     const filters = {
@@ -439,7 +439,7 @@ export class SubjectDetailComponent {
       page: this.page(),
       size: PAGE_SIZE,
     };
-    const request = topic ? this.itemsService.listTopicItems(topic.id, filters, true) : this.itemsService.listSubjectItems(this.id(), filters);
+    const request = subtopic ? this.itemsService.listSubtopicItems(subtopic.id, filters, true) : this.itemsService.listTopicItems(this.id(), filters);
     const requestId = ++this.itemsRequestId;
     request.subscribe({
       next: (page) => {

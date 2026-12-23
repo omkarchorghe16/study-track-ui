@@ -11,14 +11,14 @@ export const routes: Routes = [
     title: 'Dashboard · StudyTrack',
   },
   {
-    path: 'subjects',
-    loadComponent: () => import('./features/subjects/subjects.component').then((module) => module.SubjectsComponent),
-    title: 'Subjects · StudyTrack',
+    path: 'topics',
+    loadComponent: () => import('./features/topics/topics.component').then((module) => module.TopicsComponent),
+    title: 'Topics · StudyTrack',
   },
   {
-    path: 'subjects/:id',
-    loadComponent: () => import('./features/subject-detail/subject-detail.component').then((module) => module.SubjectDetailComponent),
-    title: 'Subject · StudyTrack',
+    path: 'topics/:id',
+    loadComponent: () => import('./features/topic-detail/topic-detail.component').then((module) => module.TopicDetailComponent),
+    title: 'Topic · StudyTrack',
   },
   {
     path: 'catalog',
@@ -46,7 +46,7 @@ export const routes: Routes = [
     title: 'Item · StudyTrack',
   },
   {
-    path: 'study/:subjectId',
+    path: 'study/:topicId',
     loadComponent: () => import('./features/study/study.component').then((module) => module.StudyComponent),
     title: 'Study · StudyTrack',
   },

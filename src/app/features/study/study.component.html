@@ -1,8 +1,8 @@
 <app-shell>
   <section class="page-shell study-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a routerLink="/subjects">Subjects</a><span aria-hidden="true">›</span>
-      <a [routerLink]="['/subjects', subjectId()]">{{ subjectName() ?? 'Subject' }}</a><span aria-hidden="true">›</span><span>Flashcards</span>
+      <a routerLink="/topics">Topics</a><span aria-hidden="true">›</span>
+      <a [routerLink]="['/topics', topicId()]">{{ topicName() ?? 'Topic' }}</a><span aria-hidden="true">›</span><span>Flashcards</span>
     </nav>
     <header class="page-header">
       <div>
@@ -17,8 +17,8 @@
       <p class="text-muted" role="status">Loading flashcards…</p>
     } @else if (cards().length === 0) {
       <div class="card empty-state">
-        <p>Nothing due today in this subject. Come back tomorrow, or add new items.</p>
-        <a class="btn" [routerLink]="['/subjects', subjectId()]">Back to the subject</a>
+        <p>Nothing due today in this topic. Come back tomorrow, or add new items.</p>
+        <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
       </div>
     } @else if (finished()) {
       <div class="card summary" role="status">
@@ -31,7 +31,7 @@
         </ul>
         <div class="actions-row">
           @if (hasMore()) { <button type="button" class="btn btn-primary" (click)="load()">Study more</button> }
-          <a class="btn" [routerLink]="['/subjects', subjectId()]">Back to the subject</a>
+          <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
           <a class="btn btn-ghost" routerLink="/dashboard">Dashboard</a>
         </div>
       </div>
@@ -43,7 +43,7 @@
 
       <article class="card flashcard" aria-labelledby="card-title" aria-live="polite">
         <p class="card-meta">
-          <span>{{ card.topicName }}</span>
+          <span>{{ card.subtopicName }}</span>
           <span class="badge" [class]="card.difficulty.toLowerCase()">{{ difficultyLabel(card.difficulty) }}</span>
           @if (card.status === 'NOT_STARTED' && !card.reviewCount) { <span class="status-pill">New</span> }
         </p>

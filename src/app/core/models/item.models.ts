@@ -37,8 +37,8 @@ export const DIFFICULTIES: readonly { value: Difficulty; label: string }[] = [
 /** Response of GET/POST/PUT /api/v1/items. */
 export interface StudyItem {
   id: number;
+  subtopicId: number;
   topicId: number;
-  subjectId: number;
   itemType: ItemType;
   title: string;
   questionHtml?: string;
@@ -57,7 +57,7 @@ export interface StudyItem {
 
 export interface ItemSummary {
   id: number;
-  topicId: number;
+  subtopicId: number;
   itemType: ItemType;
   title: string;
   difficulty: Difficulty;
@@ -88,7 +88,7 @@ export interface ItemFilters {
 
 /** Body of POST /items and PUT /items/{id}. */
 export interface ItemRequest {
-  topicId: number;
+  subtopicId: number;
   itemType: ItemType;
   title: string;
   questionHtml: string | null;
@@ -100,18 +100,18 @@ export interface ItemRequest {
 
 /** Body of POST /items/duplicate-check; `itemId` is the item being edited, never reported. */
 export interface DuplicateCheckRequest {
-  topicId: number;
+  subtopicId: number;
   title: string;
   questionHtml: string | null;
   itemId: number | null;
 }
 
-/** An item of the same subject with the same question text. */
+/** An item of the same topic with the same question text. */
 export interface DuplicateItem {
   id: number;
   title: string;
-  topicId: number;
-  topicName: string;
+  subtopicId: number;
+  subtopicName: string;
 }
 
 export function itemTypeLabel(type: ItemType): string {

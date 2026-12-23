@@ -8,10 +8,10 @@ export class SearchService {
   private readonly http = inject(HttpClient);
 
   /** Items matching every word of `query` (as word prefixes), best match first. */
-  searchItems(query: string, subjectId: number | null, page = 0, size = 20): Observable<SearchPage> {
+  searchItems(query: string, topicId: number | null, page = 0, size = 20): Observable<SearchPage> {
     let params = new HttpParams().set('q', query).set('page', page).set('size', size);
-    if (subjectId !== null) {
-      params = params.set('subjectId', subjectId);
+    if (topicId !== null) {
+      params = params.set('topicId', topicId);
     }
     return this.http.get<SearchPage>('/api/v1/items/search', { params });
   }

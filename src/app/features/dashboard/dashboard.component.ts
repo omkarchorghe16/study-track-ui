@@ -14,7 +14,7 @@ import { ProgressRingComponent } from './progress-ring.component';
 
 /**
  * Overall progress, "continue where you left off", flashcards due today with the streak, progress per
- * subject and reviews over the last 30 days. Numbers come from GET /stats/overview.
+ * topic and reviews over the last 30 days. Numbers come from GET /stats/overview.
  */
 @Component({
   selector: 'app-dashboard',
@@ -33,9 +33,9 @@ export class DashboardComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly swaggerUrl = `${environment.apiDocsBaseUrl}/swagger-ui.html`;
 
-  protected readonly activeSubjects = computed(() => (this.stats()?.subjects ?? []).filter((subject) => !subject.archived));
-  protected readonly subjectsToStudy = computed(() =>
-    this.activeSubjects().filter((subject) => subject.dueCount + subject.newCount > 0));
+  protected readonly activeTopics = computed(() => (this.stats()?.topics ?? []).filter((topic) => !topic.archived));
+  protected readonly topicsToStudy = computed(() =>
+    this.activeTopics().filter((topic) => topic.dueCount + topic.newCount > 0));
 
   constructor() {
     this.load();
@@ -57,12 +57,12 @@ export class DashboardComponent {
     });
   }
 
-  /** The item if one was opened, else the topic, else the subject. */
+  /** The item if one was opened, else the subtopic, else the topic. */
   protected continueLink(resume: ResumePoint): (string | number)[] {
-    return resume.itemId ? ['/items', resume.itemId] : ['/subjects', resume.subjectId];
+    return resume.itemId ? ['/items', resume.itemId] : ['/topics', resume.topicId];
   }
 
   protected continueQuery(resume: ResumePoint): Record<string, number> | null {
-    return !resume.itemId && resume.topicId ? { topic: resume.topicId } : null;
+    return !resume.itemId && resume.subtopicId ? { subtopic: resume.subtopicId } : null;
   }
 }

@@ -6,7 +6,7 @@ import { ToastService } from '../../core/services/toast.service';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-/** Admin-only panel: upload a catalog CSV (track, subject, topic_path) and see what was added. */
+/** Admin-only panel: upload a catalog CSV (track, topic, subtopic_path) and see what was added. */
 @Component({
   selector: 'app-catalog-import',
   standalone: true,
@@ -14,7 +14,7 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
     <section class="card import-panel" aria-labelledby="catalog-import-heading">
       <h2 id="catalog-import-heading">Import catalog from CSV</h2>
       <p class="text-muted">
-        Columns: <code>track</code>, <code>subject</code>, <code>topic_path</code> (levels separated by <code>&gt;</code>,
+        Columns: <code>track</code>, <code>topic</code>, <code>subtopic_path</code> (levels separated by <code>&gt;</code>,
         for example <code>Collections &gt; HashMap</code>) and optionally <code>question</code>, <code>answer</code>, <code>difficulty</code>.
         Adds what is missing; nothing is changed or deleted.
         <a [href]="templateUrl" download="catalog-template.csv">Download a sample CSV</a>
@@ -28,8 +28,8 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
       <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="upload()">{{ busy() ? 'Importing…' : 'Import' }}</button>
       @if (result(); as summary) {
         <div class="result" role="status">
-          <p><b>{{ summary.rowsRead }}</b> rows read: <b>{{ summary.tracksAdded }}</b> tracks, <b>{{ summary.subjectsAdded }}</b> subjects,
-            <b>{{ summary.topicsAdded }}</b> topics and <b>{{ summary.questionsAdded }}</b> questions added.</p>
+          <p><b>{{ summary.rowsRead }}</b> rows read: <b>{{ summary.tracksAdded }}</b> tracks, <b>{{ summary.topicsAdded }}</b> topics,
+            <b>{{ summary.subtopicsAdded }}</b> subtopics and <b>{{ summary.questionsAdded }}</b> questions added.</p>
           @if (summary.rejectedRowCount) {
             <p>{{ summary.rejectedRowCount }} rows were skipped{{ summary.rejectedRows.length < summary.rejectedRowCount ? ' (first ' + summary.rejectedRows.length + ' shown)' : '' }}:</p>
             <ul>@for (row of summary.rejectedRows; track row) { <li>{{ row }}</li> }</ul>

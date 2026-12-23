@@ -7,8 +7,8 @@ export interface ItemProgressUpdate {
   bookmarked?: boolean;
 }
 
-export interface TopicCompletion {
-  topicId: number;
+export interface SubtopicCompletion {
+  subtopicId: number;
   completed: boolean;
   completedAt?: string;
 }
@@ -44,8 +44,8 @@ export interface ReviewOutcome {
 /** One flashcard of GET /api/v1/reviews/due. */
 export interface DueItem {
   id: number;
-  topicId: number;
-  topicName: string;
+  subtopicId: number;
+  subtopicName: string;
   itemType: ItemType;
   title: string;
   questionHtml?: string;
@@ -58,7 +58,7 @@ export interface DueItem {
 }
 
 export interface DueItems {
-  subjectId: number;
+  topicId: number;
   /** Scheduled reviews due today or earlier. */
   dueCount: number;
   /** Items never reviewed (not DONE). */
@@ -68,11 +68,11 @@ export interface DueItems {
 
 /** Response of GET /api/v1/sessions/resume and PUT /api/v1/sessions. */
 export interface ResumePoint {
-  subjectId: number;
-  subjectName: string;
-  subjectIcon?: string;
-  topicId?: number;
-  topicName?: string;
+  topicId: number;
+  topicName: string;
+  topicIcon?: string;
+  subtopicId?: number;
+  subtopicName?: string;
   itemId?: number;
   itemTitle?: string;
   updatedAt: string;

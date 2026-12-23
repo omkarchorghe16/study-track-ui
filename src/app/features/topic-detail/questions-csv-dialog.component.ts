@@ -7,14 +7,14 @@ import { ImportsService } from '../../core/services/imports.service';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 import { downloadTextFile } from '../../shared/util/download-text-file';
 
-const TEMPLATE = `question,answer,topic
+const TEMPLATE = `question,answer,subtopic
 What is a HashMap?,A hash table that maps keys to values.,Collections > HashMap
 "What is the difference between ""==""
 and equals()?","== compares references, equals() compares content.",Core basics
 `;
 const POLL_INTERVAL_MS = 1000;
 
-/** Adds many questions at once from a CSV (question, answer, optional topic path) to the subject. No AI is used. */
+/** Adds many questions at once from a CSV (question, answer, optional subtopic path) to the topic. No AI is used. */
 @Component({
   selector: 'app-questions-csv-dialog',
   standalone: true,
@@ -22,8 +22,8 @@ const POLL_INTERVAL_MS = 1000;
   template: `
     <app-dialog [open]="open()" heading="Import questions from CSV" (closed)="close()">
       <p class="text-muted hint">
-        Columns: <code>question</code>, <code>answer</code> and optionally <code>topic</code> (levels separated by <code>&gt;</code>, for example
-        <code>Collections &gt; HashMap</code>; missing topics are created). Rows whose question is already in this subject are skipped.
+        Columns: <code>question</code>, <code>answer</code> and optionally <code>subtopic</code> (levels separated by <code>&gt;</code>, for example
+        <code>Collections &gt; HashMap</code>; missing subtopics are created). Rows whose question is already in this topic are skipped.
       </p>
       <p><button type="button" class="btn btn-small" (click)="downloadTemplate()">Download a sample CSV</button></p>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
@@ -55,8 +55,8 @@ export class QuestionsCsvDialogComponent {
   private polling: Subscription | null = null;
 
   readonly open = input(false);
-  readonly subjectId = input.required<number>();
-  /** Emitted when an import finished, so the page reloads its topics and questions. */
+  readonly topicId = input.required<number>();
+  /** Emitted when an import finished, so the page reloads its subtopics and questions. */
   readonly imported = output<ImportJob>();
   readonly closed = output<void>();
 
@@ -102,7 +102,7 @@ export class QuestionsCsvDialogComponent {
     }
     this.busy.set(true);
     this.error.set(null);
-    this.importsService.startImport(file, this.subjectId()).subscribe({
+    this.importsService.startImport(file, this.topicId()).subscribe({
       next: (started) => this.followJob(started),
       error: (error: unknown) => {
         this.busy.set(false);

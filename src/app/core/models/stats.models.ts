@@ -1,11 +1,11 @@
-/** One subject in GET /api/v1/stats/overview. */
-export interface SubjectProgress {
+/** One topic in GET /api/v1/stats/overview. */
+export interface TopicProgress {
   id: number;
   name: string;
   icon?: string;
   archived: boolean;
-  topicCount: number;
-  completedTopicCount: number;
+  subtopicCount: number;
+  completedSubtopicCount: number;
   itemCount: number;
   doneItemCount: number;
   learningItemCount: number;
@@ -29,14 +29,14 @@ export interface StatsOverview {
   learningItems: number;
   notStartedItems: number;
   percentDone: number;
-  totalTopics: number;
-  completedTopics: number;
+  totalSubtopics: number;
+  completedSubtopics: number;
   dueToday: number;
   newItems: number;
   reviewsToday: number;
   currentStreakDays: number;
   longestStreakDays: number;
-  subjects: SubjectProgress[];
+  topics: TopicProgress[];
   /** The last 30 days, oldest first. */
   reviewsPerDay: DailyReviewCount[];
 }

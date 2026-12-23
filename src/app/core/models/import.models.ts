@@ -7,7 +7,7 @@ export type ImportFileType = 'DOCX' | 'PDF' | 'MD' | 'TXT' | 'CSV';
  * it. READY_FOR_REVIEW only when some questions could not be saved (older imports).
  */
 export type ImportJobStatus = 'UPLOADED' | 'PARSING' | 'EXTRACTING' | 'READY_FOR_REVIEW' | 'COMPLETED' | 'FAILED';
-/** APPROVED: saved as a question. DUPLICATE: the subject already had it. PENDING/EDITED: not saved yet (older imports). */
+/** APPROVED: saved as a question. DUPLICATE: the topic already had it. PENDING/EDITED: not saved yet (older imports). */
 export type CandidateStatus = 'PENDING' | 'EDITED' | 'APPROVED' | 'REJECTED' | 'DUPLICATE';
 
 /** File extensions and size the API accepts for imports. */
@@ -31,7 +31,7 @@ export function isCandidateOpen(status: CandidateStatus): boolean {
   return status === 'PENDING' || status === 'EDITED';
 }
 
-/** `approved`: saved as questions; `duplicates`: already in the subject; `open`: not saved yet. */
+/** `approved`: saved as questions; `duplicates`: already in the topic; `open`: not saved yet. */
 export interface CandidateCounts {
   total: number;
   open: number;
@@ -43,7 +43,7 @@ export interface CandidateCounts {
 /** Response of the /api/v1/imports endpoints. */
 export interface ImportJob {
   id: number;
-  subjectId: number;
+  topicId: number;
   fileName: string;
   fileType: ImportFileType;
   status: ImportJobStatus;
@@ -79,11 +79,11 @@ export interface ImportCandidate {
   imageIds: number[];
   /** The LLM's own 0-1 estimate. */
   confidence?: number;
-  /** "Spring Boot > Security"; topics that do not exist are created on approval. */
-  suggestedTopicPath?: string;
-  targetTopicId?: number;
+  /** "Spring Boot > Security"; subtopics that do not exist are created on approval. */
+  suggestedSubtopicPath?: string;
+  targetSubtopicId?: number;
   createdItemId?: number;
-  /** An existing item of the subject with the same question. */
+  /** An existing item of the topic with the same question. */
   duplicateItemId?: number;
   /** An earlier candidate of this import with the same question. */
   duplicateOfCandidateId?: number;
@@ -99,7 +99,7 @@ export interface CandidateSelectionRequest {
 
 export interface ApproveResponse {
   approvedCount: number;
-  createdTopicCount: number;
+  createdSubtopicCount: number;
   createdItemIds: number[];
   job: ImportJob;
 }

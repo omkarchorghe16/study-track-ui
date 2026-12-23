@@ -1,0 +1,170 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Topic } from '../../core/models/topic.models';
+import { apiErrorMessage } from '../../core/services/api-error';
+import { TopicsService } from '../../core/services/topics.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
+import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { TopicDialogComponent } from './topic-dialog.component';
+
+/** Topic cards with progress, create, edit and delete. */
+@Component({
+  selector: 'app-topics',
+  standalone: true,
+  imports: [ShellComponent, RouterLink, TopicDialogComponent, ConfirmDialogComponent, ProgressBarComponent],
+  template: `
+    <app-shell>
+      <section class="page-shell">
+        <header class="page-header">
+          <div>
+            <h1>Topics</h1>
+            <p>Courses and prep tracks. Open a topic to see its subtopics and track your progress.</p>
+          </div>
+          <div class="actions-row">
+            <a class="btn" routerLink="/catalog">Browse catalog</a>
+            <button type="button" class="btn btn-primary" (click)="openCreate()">＋ New topic</button>
+          </div>
+        </header>
+
+        @if (loadError()) {
+          <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="loadTopics()">Retry</button></p>
+        }
+        @if (loading()) {
+          <p class="text-muted" role="status">Loading topics…</p>
+        } @else if (!loadError() && topics().length === 0) {
+          <div class="card empty-state">
+            <p>No topics yet. Create one for each course or interview track you are preparing.</p>
+            <a class="btn btn-primary" routerLink="/catalog">Pick from the catalog</a>
+            <button type="button" class="btn" (click)="openCreate()">Create your own topic</button>
+          </div>
+        } @else {
+          <ul class="topic-grid">
+            @for (topic of activeTopics(); track topic.id) {
+              <li class="card topic-card">
+                <a class="topic-link" [routerLink]="['/topics', topic.id]">
+                  <span class="topic-icon" aria-hidden="true">{{ topic.icon || '📘' }}</span>
+                  <span class="topic-name">{{ topic.name }}</span>
+                </a>
+                <p class="topic-description">{{ topic.description || '—' }}</p>
+                <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done</p>
+                <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
+                <div class="actions-row">
+                  <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.id]" [attr.aria-label]="'Open ' + topic.name">Open</a>
+                  <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">Edit</button>
+                  <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete ' + topic.name" (click)="askDelete(topic)">Delete</button>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (archivedTopics().length) {
+            <h2 class="archived-heading">Archived</h2>
+            <ul class="topic-grid archived">
+              @for (topic of archivedTopics(); track topic.id) {
+                <li class="card topic-card">
+                  <a class="topic-link" [routerLink]="['/topics', topic.id]"><span class="topic-name">{{ topic.name }}</span></a>
+                  <div class="actions-row">
+                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">Edit</button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+
+      <app-topic-dialog [open]="dialogOpen()" [topic]="editing()" (saved)="onSaved()" (closed)="dialogOpen.set(false)"></app-topic-dialog>
+      <app-confirm-dialog [open]="!!deleting()" heading="Delete topic?" [busy]="deleteBusy()" [error]="deleteError()"
+                          [message]="'“' + (deleting()?.name ?? '') + '” and all its subtopics and items will be deleted. This cannot be undone.'"
+                          (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)"></app-confirm-dialog>
+    </app-shell>
+  `,
+  styles: [`
+    .topic-grid{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+    .topic-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px;cursor:pointer}.topic-card:hover{border-color:var(--accent)}
+    /* The name link covers the card, so a click anywhere opens the topic; the buttons stay above it. */
+    .topic-link::after{content:'';position:absolute;inset:0;border-radius:inherit}
+    .topic-card .actions-row{position:relative;z-index:1}
+    .topic-link{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1rem}.topic-link:hover .topic-name{color:var(--accent)}
+    .topic-icon{font-size:1.4rem}.topic-description{margin:0;color:var(--muted);font-size:.82rem;flex:1}
+    .topic-counts{margin:0;color:var(--muted);font-size:.75rem}
+    .archived-heading{font-size:.9rem;color:var(--muted)}.archived .topic-card{opacity:.7}
+  `],
+})
+export class TopicsComponent {
+  private readonly topicsService = inject(TopicsService);
+  private readonly toastService = inject(ToastService);
+
+  protected readonly topics = signal<Topic[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
+  protected readonly archivedTopics = computed(() => this.topics().filter((topic) => topic.archived));
+
+  protected readonly dialogOpen = signal(false);
+  protected readonly editing = signal<Topic | null>(null);
+  protected readonly deleting = signal<Topic | null>(null);
+  protected readonly deleteBusy = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
+
+  constructor() {
+    this.loadTopics();
+  }
+
+  protected loadTopics(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.topicsService.listTopics().subscribe({
+      next: (topics) => {
+        this.topics.set(topics);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(apiErrorMessage(error, 'Could not load your topics.'));
+      },
+    });
+  }
+
+  protected openCreate(): void {
+    this.editing.set(null);
+    this.dialogOpen.set(true);
+  }
+
+  protected openEdit(topic: Topic): void {
+    this.editing.set(topic);
+    this.dialogOpen.set(true);
+  }
+
+  protected onSaved(): void {
+    this.toastService.showSuccess(this.editing() ? 'Topic saved.' : 'Topic created.');
+    this.dialogOpen.set(false);
+    this.loadTopics();
+  }
+
+  protected askDelete(topic: Topic): void {
+    this.deleteError.set(null);
+    this.deleting.set(topic);
+  }
+
+  protected confirmDelete(): void {
+    const topic = this.deleting();
+    if (!topic) {
+      return;
+    }
+    this.deleteBusy.set(true);
+    this.topicsService.deleteTopic(topic.id).subscribe({
+      next: () => {
+        this.deleteBusy.set(false);
+        this.deleting.set(null);
+        this.topics.update((topics) => topics.filter((each) => each.id !== topic.id));
+        this.toastService.showSuccess(`Topic “${topic.name}” deleted.`);
+      },
+      error: (error: unknown) => {
+        this.deleteBusy.set(false);
+        this.deleteError.set(apiErrorMessage(error, 'Could not delete the topic.'));
+      },
+    });
+  }
+}

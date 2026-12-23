@@ -9,7 +9,7 @@
 
     @if (loadError()) {
       <p class="load-error" role="alert">{{ loadError() }}</p>
-      <a class="btn" routerLink="/subjects">Go to subjects</a>
+      <a class="btn" routerLink="/topics">Go to topics</a>
     } @else if (loading()) {
       <p class="text-muted" role="status">Loading…</p>
     } @else {
@@ -33,9 +33,9 @@
               @for (option of difficulties; track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }
             </select>
           </label>
-          <label class="field"><span>Topic</span>
-            <select name="topic" [(ngModel)]="selectedTopicId" required>
-              @for (option of topicOptions(); track option.id) {
+          <label class="field"><span>Subtopic</span>
+            <select name="subtopic" [(ngModel)]="selectedSubtopicId" required>
+              @for (option of subtopicOptions(); track option.id) {
                 <option [ngValue]="option.id">{{ '  '.repeat(option.depth) + option.name }}</option>
               }
             </select>
@@ -65,10 +65,10 @@
 
         @if (duplicates().length) {
           <div class="duplicate-warning" role="alert">
-            <p><strong>This question is already in the subject.</strong> Open the existing item (new tab) or save this one anyway.</p>
+            <p><strong>This question is already in the topic.</strong> Open the existing item (new tab) or save this one anyway.</p>
             <ul>
               @for (duplicate of duplicates(); track duplicate.id) {
-                <li><a [routerLink]="['/items', duplicate.id]" target="_blank" rel="noopener">{{ duplicate.title }}</a><span class="text-muted">{{ ' in ' + duplicate.topicName }}</span></li>
+                <li><a [routerLink]="['/items', duplicate.id]" target="_blank" rel="noopener">{{ duplicate.title }}</a><span class="text-muted">{{ ' in ' + duplicate.subtopicName }}</span></li>
               }
             </ul>
             <div class="actions-row">
@@ -79,7 +79,7 @@
         }
         <div class="actions-row end">
           <a class="btn btn-ghost" [routerLink]="cancelLink()">Cancel</a>
-          <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadsInProgress() > 0 || !title.trim() || selectedTopicId === null">
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadsInProgress() > 0 || !title.trim() || selectedSubtopicId === null">
             {{ saving() ? 'Saving…' : 'Save item' }}
           </button>
         </div>

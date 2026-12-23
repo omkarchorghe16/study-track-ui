@@ -5,13 +5,13 @@ import { QuillEditorComponent } from 'ngx-quill';
 import type Quill from 'quill';
 import { Observable, concatMap, finalize, from, map, switchMap } from 'rxjs';
 import { DIFFICULTIES, Difficulty, DuplicateItem, ITEM_TYPES, ItemRequest, ItemType, StudyItem } from '../../core/models/item.models';
-import { TopicOption, flattenTopics } from '../../core/models/topic.models';
+import { SubtopicOption, flattenSubtopics } from '../../core/models/subtopic.models';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '../../core/models/media.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
 import { MediaService } from '../../core/services/media.service';
 import { ToastService } from '../../core/services/toast.service';
-import { TopicsService } from '../../core/services/topics.service';
+import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { altTextFor, labelEditor, parseTags, readEditorHtml, toStoredHtml } from '../../shared/editor/editor-html';
 import { mediaEditorModules } from '../../shared/editor/quill-media';
@@ -24,7 +24,7 @@ const TOOLBAR = [
   ['clean'],
 ];
 
-/** Creates an item (`/items/new?topicId=`) or edits one (`/items/:id/edit`) with Quill rich text editors. */
+/** Creates an item (`/items/new?subtopicId=`) or edits one (`/items/:id/edit`) with Quill rich text editors. */
 @Component({
   selector: 'app-item-editor',
   standalone: true,
@@ -34,15 +34,15 @@ const TOOLBAR = [
 })
 export class ItemEditorComponent {
   private readonly itemsService = inject(ItemsService);
-  private readonly topicsService = inject(TopicsService);
+  private readonly subtopicsService = inject(SubtopicsService);
   private readonly mediaService = inject(MediaService);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 
   /** Route parameter :id when editing. */
   readonly id = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
-  /** Query parameter ?topicId= when creating. */
-  readonly topicId = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
+  /** Query parameter ?subtopicId= when creating. */
+  readonly subtopicId = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
 
   protected readonly itemTypes = ITEM_TYPES;
   protected readonly difficulties = DIFFICULTIES;
@@ -56,7 +56,7 @@ export class ItemEditorComponent {
   protected readonly saving = signal(false);
   /** Items with the same question, shown before saving; empty when there are none. */
   protected readonly duplicates = signal<DuplicateItem[]>([]);
-  /** topicId|title|question of the item as loaded (edits that keep it skip the duplicate check). */
+  /** subtopicId|title|question of the item as loaded (edits that keep it skip the duplicate check). */
   private loadedQuestionKey: string | null = null;
   private pendingQuestionKey: string | null = null;
   private confirmedQuestionKey: string | null = null;
@@ -66,10 +66,10 @@ export class ItemEditorComponent {
     const count = this.uploadsInProgress();
     return count === 0 ? '' : `Uploading ${count} image${count === 1 ? '' : 's'}…`;
   });
-  protected readonly subjectId = signal<number | null>(null);
-  protected readonly topicOptions = signal<TopicOption[]>([]);
+  protected readonly topicId = signal<number | null>(null);
+  protected readonly subtopicOptions = signal<SubtopicOption[]>([]);
 
-  protected selectedTopicId: number | null = null;
+  protected selectedSubtopicId: number | null = null;
   protected itemType: ItemType = 'QUESTION';
   protected difficulty: Difficulty = 'MEDIUM';
   protected title = '';
@@ -81,8 +81,8 @@ export class ItemEditorComponent {
   constructor() {
     effect(() => {
       const itemId = this.id();
-      const topicId = this.topicId();
-      untracked(() => this.load(itemId, topicId));
+      const subtopicId = this.subtopicId();
+      untracked(() => this.load(itemId, subtopicId));
     });
   }
 
@@ -93,17 +93,17 @@ export class ItemEditorComponent {
 
   /**
    * Saves the item. A new item, or an edit that changes the title or question, is first checked for
-   * items with the same question in the subject; if there are any, the user sees them and can save
+   * items with the same question in the topic; if there are any, the user sees them and can save
    * anyway. A failed check does not block saving.
    */
   protected save(): void {
     const title = this.title.trim();
-    if (!title || this.selectedTopicId === null || this.saving() || this.uploadsInProgress() > 0) {
+    if (!title || this.selectedSubtopicId === null || this.saving() || this.uploadsInProgress() > 0) {
       this.saveError.set(!title ? 'Enter a title.' : this.saveError());
       return;
     }
     const request: ItemRequest = {
-      topicId: this.selectedTopicId,
+      subtopicId: this.selectedSubtopicId,
       itemType: this.itemType,
       title,
       questionHtml: toStoredHtml(this.questionHtml),
@@ -112,7 +112,7 @@ export class ItemEditorComponent {
       difficulty: this.difficulty,
       tags: parseTags(this.tagsText),
     };
-    const questionKey = `${request.topicId}|${title}|${request.questionHtml ?? ''}`;
+    const questionKey = `${request.subtopicId}|${title}|${request.questionHtml ?? ''}`;
     this.saving.set(true);
     this.saveError.set(null);
     if (questionKey === this.loadedQuestionKey || questionKey === this.confirmedQuestionKey) {
@@ -120,7 +120,7 @@ export class ItemEditorComponent {
       return;
     }
     const itemId = this.id() ?? null;
-    this.itemsService.findDuplicateItems({ topicId: request.topicId, title, questionHtml: request.questionHtml, itemId })
+    this.itemsService.findDuplicateItems({ subtopicId: request.subtopicId, title, questionHtml: request.questionHtml, itemId })
       .subscribe({
         next: (duplicates) => {
           if (duplicates.length === 0) {
@@ -192,32 +192,32 @@ export class ItemEditorComponent {
     if (itemId !== undefined) {
       return ['/items', itemId];
     }
-    const subjectId = this.subjectId();
-    return subjectId === null ? ['/subjects'] : ['/subjects', subjectId];
+    const topicId = this.topicId();
+    return topicId === null ? ['/topics'] : ['/topics', topicId];
   }
 
-  private load(itemId: number | undefined, topicId: number | undefined): void {
+  private load(itemId: number | undefined, subtopicId: number | undefined): void {
     this.loading.set(true);
     this.loadError.set(null);
-    let source$: Observable<{ subjectId: number; topicId: number; item: StudyItem | null }>;
+    let source$: Observable<{ topicId: number; subtopicId: number; item: StudyItem | null }>;
     if (itemId !== undefined) {
       source$ = this.itemsService.getItem(itemId).pipe(
-        map((item) => ({ subjectId: item.subjectId, topicId: item.topicId, item })));
-    } else if (topicId !== undefined) {
-      source$ = this.topicsService.getTopic(topicId).pipe(
-        map((topic) => ({ subjectId: topic.subjectId, topicId: topic.id, item: null })));
+        map((item) => ({ topicId: item.topicId, subtopicId: item.subtopicId, item })));
+    } else if (subtopicId !== undefined) {
+      source$ = this.subtopicsService.getSubtopic(subtopicId).pipe(
+        map((subtopic) => ({ topicId: subtopic.topicId, subtopicId: subtopic.id, item: null })));
     } else {
       this.loading.set(false);
-      this.loadError.set('Open the editor from a topic: choose a subject, pick a topic, then "New item".');
+      this.loadError.set('Open the editor from a subtopic: choose a topic, pick a subtopic, then "New item".');
       return;
     }
     source$.pipe(
-      switchMap((context) => this.topicsService.listTopicTree(context.subjectId).pipe(map((tree) => ({ ...context, tree })))),
+      switchMap((context) => this.subtopicsService.listSubtopicTree(context.topicId).pipe(map((tree) => ({ ...context, tree })))),
     ).subscribe({
-      next: ({ subjectId, topicId: resolvedTopicId, item, tree }) => {
-        this.subjectId.set(subjectId);
-        this.topicOptions.set(flattenTopics(tree));
-        this.selectedTopicId = resolvedTopicId;
+      next: ({ topicId, subtopicId: resolvedSubtopicId, item, tree }) => {
+        this.topicId.set(topicId);
+        this.subtopicOptions.set(flattenSubtopics(tree));
+        this.selectedSubtopicId = resolvedSubtopicId;
         if (item) {
           this.fillFrom(item);
         }
@@ -238,7 +238,7 @@ export class ItemEditorComponent {
     this.answerHtml = item.answerHtml ?? null;
     this.notesHtml = item.notesHtml ?? null;
     this.tagsText = item.tags.join(', ');
-    this.loadedQuestionKey = `${item.topicId}|${item.title}|${item.questionHtml ?? ''}`;
+    this.loadedQuestionKey = `${item.subtopicId}|${item.title}|${item.questionHtml ?? ''}`;
   }
 }
 

@@ -1,27 +1,27 @@
 <app-shell>
   <section class="page-shell">
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><a routerLink="/subjects">Subjects</a><span aria-hidden="true">›</span><span>{{ subject()?.name ?? '…' }}</span></nav>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a routerLink="/topics">Topics</a><span aria-hidden="true">›</span><span>{{ topic()?.name ?? '…' }}</span></nav>
     <header class="page-header">
       <div>
-        <h1>{{ subject()?.icon }} {{ subject()?.name ?? 'Subject' }}</h1>
-        <p>{{ subject()?.description || 'Open a topic to study it.' }}</p>
+        <h1>{{ topic()?.icon }} {{ topic()?.name ?? 'Topic' }}</h1>
+        <p>{{ topic()?.description || 'Open a subtopic to study it.' }}</p>
       </div>
-      @if (subject(); as current) {
+      @if (topic(); as current) {
         <div class="actions-row header-actions">
           <button type="button" class="btn btn-primary" (click)="openQuickQuestion()">＋ Add question</button>
           <button type="button" class="btn" (click)="csvDialogOpen.set(true)">Import CSV</button>
           @if (current.itemCount) {
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
           }
-          <button type="button" class="btn btn-danger" (click)="askDeleteSubject()">Delete subject</button>
+          <button type="button" class="btn btn-danger" (click)="askDeleteTopic()">Delete topic</button>
         </div>
       }
     </header>
-    @if (subject(); as current) {
-      <div class="subject-progress">
+    @if (topic(); as current) {
+      <div class="topic-progress">
         <app-progress-bar [value]="current.percentDone" [label]="current.name + ' progress'"></app-progress-bar>
         <p class="text-muted">{{ current.doneItemCount }} of {{ current.itemCount }} items done ({{ current.percentDone }}%) ·
-          {{ current.learningItemCount }} learning · {{ current.completedTopicCount }} of {{ current.topicCount }} topics complete</p>
+          {{ current.learningItemCount }} learning · {{ current.completedSubtopicCount }} of {{ current.subtopicCount }} subtopics complete</p>
       </div>
     }
 
@@ -30,49 +30,49 @@
     }
 
     <div class="two-pane">
-      <aside class="card tree-pane" aria-labelledby="topics-heading">
+      <aside class="card tree-pane" aria-labelledby="subtopics-heading">
         <div class="pane-header">
-          <h2 id="topics-heading">Topics</h2>
-          <button type="button" class="btn btn-small" (click)="openNewTopic(null)">＋ Topic</button>
+          <h2 id="subtopics-heading">Subtopics</h2>
+          <button type="button" class="btn btn-small" (click)="openNewSubtopic(null)">＋ Subtopic</button>
         </div>
-        <button type="button" class="all-items" [class.selected]="!selectedTopic()" [attr.aria-current]="!selectedTopic() ? 'true' : null"
-                (click)="showAllItems()">All questions · {{ subject()?.itemCount ?? 0 }}</button>
+        <button type="button" class="all-items" [class.selected]="!selectedSubtopic()" [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
+                (click)="showAllItems()">All questions · {{ topic()?.itemCount ?? 0 }}</button>
         @if (loadingTree() && tree().length === 0) {
-          <p class="text-muted" role="status">Loading topics…</p>
+          <p class="text-muted" role="status">Loading subtopics…</p>
         } @else if (tree().length === 0) {
-          <div class="empty-state"><p>No topics yet.</p><button type="button" class="btn btn-primary btn-small" (click)="openNewTopic(null)">Add the first topic</button></div>
+          <div class="empty-state"><p>No subtopics yet.</p><button type="button" class="btn btn-primary btn-small" (click)="openNewSubtopic(null)">Add the first subtopic</button></div>
         } @else {
-          <app-topic-tree [nodes]="tree()" [selectedId]="selectedTopic()?.id ?? null" (selected)="selectTopic($event)"
-                          (addChild)="openNewTopic($event.id)" (edit)="openEditTopic($event)" (remove)="askDeleteTopic($event)"></app-topic-tree>
+          <app-subtopic-tree [nodes]="tree()" [selectedId]="selectedSubtopic()?.id ?? null" (selected)="selectSubtopic($event)"
+                          (addChild)="openNewSubtopic($event.id)" (edit)="openEditSubtopic($event)" (remove)="askDeleteSubtopic($event)"></app-subtopic-tree>
         }
       </aside>
 
       <section class="card items-pane" aria-labelledby="items-heading">
-        @if (selectedTopic(); as topic) {
+        @if (selectedSubtopic(); as subtopic) {
           <div class="pane-header">
-            <h2 id="items-heading">{{ topic.name }}@if (topic.children.length) { <span class="with-sub">· with subtopics</span> }</h2>
+            <h2 id="items-heading">{{ subtopic.name }}@if (subtopic.children.length) { <span class="with-sub">· with subtopics</span> }</h2>
             <div class="actions-row">
-              <button type="button" class="btn btn-small" [class.btn-success]="topic.completed" [attr.aria-pressed]="topic.completed"
-                      [disabled]="completionBusy()" (click)="toggleTopicComplete(topic)">
-                {{ topic.completed ? '✓ Completed' : 'Mark topic complete' }}
+              <button type="button" class="btn btn-small" [class.btn-success]="subtopic.completed" [attr.aria-pressed]="subtopic.completed"
+                      [disabled]="completionBusy()" (click)="toggleSubtopicComplete(subtopic)">
+                {{ subtopic.completed ? '✓ Completed' : 'Mark subtopic complete' }}
               </button>
-              <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ topicId: topic.id }">＋ New item</a>
+              <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ subtopicId: subtopic.id }">＋ New item</a>
             </div>
           </div>
-          @if (topic.totalItemCount) {
-            <div class="topic-progress">
-              <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-              <span class="text-muted">{{ topic.totalDoneCount }} of {{ topic.totalItemCount }} done{{ topic.children.length ? ' (with subtopics)' : '' }}
-                @if (topic.allItemsDone && !topic.completed) { · every item is done, you can mark the topic complete }</span>
+          @if (subtopic.totalItemCount) {
+            <div class="subtopic-progress">
+              <app-progress-bar [value]="subtopic.percentDone" [label]="subtopic.name + ' progress'"></app-progress-bar>
+              <span class="text-muted">{{ subtopic.totalDoneCount }} of {{ subtopic.totalItemCount }} done{{ subtopic.children.length ? ' (with subtopics)' : '' }}
+                @if (subtopic.allItemsDone && !subtopic.completed) { · every item is done, you can mark the subtopic complete }</span>
             </div>
           }
-          @if (topic.children.length) {
-            <app-topic-overview [topics]="topic.children" (opened)="openTopic($event)"></app-topic-overview>
+          @if (subtopic.children.length) {
+            <app-subtopic-overview [subtopics]="subtopic.children" (opened)="openSubtopic($event)"></app-subtopic-overview>
           }
         } @else {
           @if (tree().length) {
-            <div class="pane-header"><h2>Topics</h2></div>
-            <app-topic-overview [topics]="tree()" (opened)="openTopic($event)"></app-topic-overview>
+            <div class="pane-header"><h2>Subtopics</h2></div>
+            <app-subtopic-overview [subtopics]="tree()" (opened)="openSubtopic($event)"></app-subtopic-overview>
           }
           <div class="pane-header">
             <h2 id="items-heading">All questions</h2>
@@ -115,11 +115,11 @@
         } @else if (items(); as page) {
           @if (page.items.length === 0) {
             <div class="empty-state">
-              <p>{{ statusFilter || difficultyFilter || tagFilter ? 'No items match these filters.' : selectedTopic() ? 'No questions in this topic or its subtopics yet.' : 'No questions in this subject yet.' }}</p>
+              <p>{{ statusFilter || difficultyFilter || tagFilter ? 'No items match these filters.' : selectedSubtopic() ? 'No questions in this subtopic or its subtopics yet.' : 'No questions in this topic yet.' }}</p>
               @if (!statusFilter && !difficultyFilter && !tagFilter) {
                 <div class="actions-row empty-actions">
-                  @if (selectedTopic(); as topic) {
-                    <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ topicId: topic.id }">＋ New item</a>
+                  @if (selectedSubtopic(); as subtopic) {
+                    <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ subtopicId: subtopic.id }">＋ New item</a>
                   }
                   <a class="btn btn-small" routerLink="/import">Import notes</a>
                 </div>
@@ -194,17 +194,17 @@
     </div>
   </section>
 
-  <app-quick-question-dialog [open]="quickQuestionOpen()" [tree]="tree()" [initialTopicId]="selectedTopic()?.id ?? null"
+  <app-quick-question-dialog [open]="quickQuestionOpen()" [tree]="tree()" [initialSubtopicId]="selectedSubtopic()?.id ?? null"
                              (saved)="onQuestionSaved()" (closed)="quickQuestionOpen.set(false)"></app-quick-question-dialog>
-  <app-questions-csv-dialog [open]="csvDialogOpen()" [subjectId]="id()" (imported)="onQuestionsImported($event)"
+  <app-questions-csv-dialog [open]="csvDialogOpen()" [topicId]="id()" (imported)="onQuestionsImported($event)"
                             (closed)="csvDialogOpen.set(false)"></app-questions-csv-dialog>
-  <app-topic-dialog [open]="topicDialogOpen()" [subjectId]="id()" [tree]="tree()" [topic]="editingTopic()"
-                    [initialParentId]="newTopicParentId()" (saved)="onTopicSaved($event.id)" (closed)="topicDialogOpen.set(false)"></app-topic-dialog>
-  <app-confirm-dialog [open]="!!deletingTopic()" heading="Delete topic?" [message]="deleteTopicMessage()" [busy]="deleteBusy()"
-                      [error]="deleteError()" (confirmed)="confirmDeleteTopic()" (cancelled)="deletingTopic.set(null)"></app-confirm-dialog>
+  <app-subtopic-dialog [open]="subtopicDialogOpen()" [topicId]="id()" [tree]="tree()" [subtopic]="editingSubtopic()"
+                    [initialParentId]="newSubtopicParentId()" (saved)="onSubtopicSaved($event.id)" (closed)="subtopicDialogOpen.set(false)"></app-subtopic-dialog>
+  <app-confirm-dialog [open]="!!deletingSubtopic()" heading="Delete subtopic?" [message]="deleteSubtopicMessage()" [busy]="deleteBusy()"
+                      [error]="deleteError()" (confirmed)="confirmDeleteSubtopic()" (cancelled)="deletingSubtopic.set(null)"></app-confirm-dialog>
   <app-confirm-dialog [open]="!!deletingItem()" heading="Delete question?" [busy]="deleteBusy()" [error]="deleteError()"
                       [message]="'“' + (deletingItem()?.title ?? '') + '” will be deleted. This cannot be undone.'"
                       (confirmed)="confirmDeleteItem()" (cancelled)="deletingItem.set(null)"></app-confirm-dialog>
-  <app-confirm-dialog [open]="confirmingSubjectDelete()" heading="Delete subject?" [message]="deleteSubjectMessage()" [busy]="deleteBusy()"
-                      [error]="deleteError()" (confirmed)="confirmDeleteSubject()" (cancelled)="confirmingSubjectDelete.set(false)"></app-confirm-dialog>
+  <app-confirm-dialog [open]="confirmingTopicDelete()" heading="Delete topic?" [message]="deleteTopicMessage()" [busy]="deleteBusy()"
+                      [error]="deleteError()" (confirmed)="confirmDeleteTopic()" (cancelled)="confirmingTopicDelete.set(false)"></app-confirm-dialog>
 </app-shell>

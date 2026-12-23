@@ -1,17 +1,17 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subject, SubjectRequest } from '../../core/models/subject.models';
+import { Topic, TopicRequest } from '../../core/models/topic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
-import { SubjectsService } from '../../core/services/subjects.service';
+import { TopicsService } from '../../core/services/topics.service';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 
-/** Creates a subject, or edits `subject` when one is given. Emits the saved subject. */
+/** Creates a topic, or edits `topic` when one is given. Emits the saved topic. */
 @Component({
-  selector: 'app-subject-dialog',
+  selector: 'app-topic-dialog',
   standalone: true,
   imports: [DialogComponent, FormsModule],
   template: `
-    <app-dialog [open]="open()" [heading]="subject() ? 'Edit subject' : 'New subject'" (closed)="closed.emit()">
+    <app-dialog [open]="open()" [heading]="topic() ? 'Edit topic' : 'New topic'" (closed)="closed.emit()">
       <form (ngSubmit)="save()">
         @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
         <div class="field-row">
@@ -25,7 +25,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
         <label class="field"><span>Description</span>
           <textarea name="description" [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
         </label>
-        @if (subject()) {
+        @if (topic()) {
           <label class="check"><input type="checkbox" name="archived" [(ngModel)]="archived"> Archived (hidden from the main list)</label>
         }
         <div class="actions-row end">
@@ -37,12 +37,12 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
   `,
   styles: [`.end{justify-content:flex-end;margin-top:6px}.field-row{grid-template-columns:1fr 90px}.check{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:.84rem}`],
 })
-export class SubjectDialogComponent {
-  private readonly subjectsService = inject(SubjectsService);
+export class TopicDialogComponent {
+  private readonly topicsService = inject(TopicsService);
 
   readonly open = input(false);
-  readonly subject = input<Subject | null>(null);
-  readonly saved = output<Subject>();
+  readonly topic = input<Topic | null>(null);
+  readonly saved = output<Topic>();
   readonly closed = output<void>();
 
   protected name = '';
@@ -55,11 +55,11 @@ export class SubjectDialogComponent {
   constructor() {
     effect(() => {
       if (this.open()) {
-        const subject = this.subject();
-        this.name = subject?.name ?? '';
-        this.icon = subject?.icon ?? '';
-        this.description = subject?.description ?? '';
-        this.archived = subject?.archived ?? false;
+        const topic = this.topic();
+        this.name = topic?.name ?? '';
+        this.icon = topic?.icon ?? '';
+        this.description = topic?.description ?? '';
+        this.archived = topic?.archived ?? false;
         this.error.set(null);
       }
     });
@@ -69,17 +69,17 @@ export class SubjectDialogComponent {
     if (!this.name.trim() || this.saving()) {
       return;
     }
-    const subject = this.subject();
-    const request: SubjectRequest = {
+    const topic = this.topic();
+    const request: TopicRequest = {
       name: this.name.trim(),
       icon: this.icon.trim() || null,
       description: this.description.trim() || null,
       archived: this.archived,
     };
     this.saving.set(true);
-    const call = subject
-      ? this.subjectsService.replaceSubject(subject.id, request)
-      : this.subjectsService.createSubject(request);
+    const call = topic
+      ? this.topicsService.replaceTopic(topic.id, request)
+      : this.topicsService.createTopic(request);
     call.subscribe({
       next: (saved) => {
         this.saving.set(false);
@@ -87,7 +87,7 @@ export class SubjectDialogComponent {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.error.set(apiErrorMessage(error, 'Could not save the subject.'));
+        this.error.set(apiErrorMessage(error, 'Could not save the topic.'));
       },
     });
   }

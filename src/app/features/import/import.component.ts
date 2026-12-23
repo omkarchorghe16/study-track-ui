@@ -9,14 +9,14 @@ import {
   isCandidateOpen, isImportRunning,
 } from '../../core/models/import.models';
 import { ITEM_TYPES, ItemStatus } from '../../core/models/item.models';
-import { Subject } from '../../core/models/subject.models';
-import { TopicOption, flattenTopics } from '../../core/models/topic.models';
+import { Topic } from '../../core/models/topic.models';
+import { SubtopicOption, flattenSubtopics } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ImportsService } from '../../core/services/imports.service';
 import { ProgressService } from '../../core/services/progress.service';
-import { SubjectsService } from '../../core/services/subjects.service';
-import { ToastService } from '../../core/services/toast.service';
 import { TopicsService } from '../../core/services/topics.service';
+import { ToastService } from '../../core/services/toast.service';
+import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -24,8 +24,8 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 const POLL_INTERVAL_MS = 2500;
 
 /**
- * Import page (`/import`, `/import?job=`): upload a document or CSV for a subject and follow its progress. The API
- * saves every question it finds straight away (questions the subject already has are skipped as duplicates); the
+ * Import page (`/import`, `/import?job=`): upload a document or CSV for a topic and follow its progress. The API
+ * saves every question it finds straight away (questions the topic already has are skipped as duplicates); the
  * page then lists them, each with an unticked "completed" checkbox stored as the question's DONE status.
  */
 @Component({
@@ -38,8 +38,8 @@ const POLL_INTERVAL_MS = 2500;
 export class ImportComponent {
   private readonly importsService = inject(ImportsService);
   private readonly progressService = inject(ProgressService);
-  private readonly subjectsService = inject(SubjectsService);
   private readonly topicsService = inject(TopicsService);
+  private readonly subtopicsService = inject(SubtopicsService);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -51,11 +51,11 @@ export class ImportComponent {
   protected readonly statusLabels = IMPORT_STATUS_LABELS;
   protected readonly isCandidateOpen = isCandidateOpen;
 
-  protected readonly subjects = signal<Subject[]>([]);
+  protected readonly topics = signal<Topic[]>([]);
   protected readonly recentImports = signal<ImportJob[]>([]);
   protected readonly loadError = signal<string | null>(null);
-  /** Subject field text: an existing subject's name, or a new name that is created when the import starts. */
-  protected readonly subjectText = signal('');
+  /** Topic field text: an existing topic's name, or a new name that is created when the import starts. */
+  protected readonly topicText = signal('');
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly fileError = signal<string | null>(null);
   protected readonly starting = signal(false);
@@ -65,7 +65,7 @@ export class ImportComponent {
   protected readonly jobError = signal<string | null>(null);
   protected readonly candidates = signal<ImportCandidate[]>([]);
   protected readonly candidatesLoading = signal(false);
-  protected readonly topicOptions = signal<TopicOption[]>([]);
+  protected readonly subtopicOptions = signal<SubtopicOption[]>([]);
   protected readonly expandedIds = signal<ReadonlySet<number>>(new Set());
   protected readonly actionBusy = signal(false);
   /** Saved questions whose completed checkbox is being stored. */
@@ -82,16 +82,16 @@ export class ImportComponent {
   protected readonly openCandidates = computed(() => this.candidates().filter((candidate) => isCandidateOpen(candidate.status)));
   protected readonly completedCount = computed(() =>
     this.candidates().filter((candidate) => candidate.questionStatus === 'DONE').length);
-  protected readonly activeSubjects = computed(() => this.subjects().filter((subject) => !subject.archived));
-  protected readonly typedSubjectName = computed(() => this.subjectText().trim());
-  /** The active subject whose name matches the field (ignoring case), or null when the name is new. */
-  protected readonly matchedSubject = computed(() => {
-    const name = this.typedSubjectName().toLowerCase();
-    return name ? this.activeSubjects().find((subject) => subject.name.trim().toLowerCase() === name) ?? null : null;
+  protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
+  protected readonly typedTopicName = computed(() => this.topicText().trim());
+  /** The active topic whose name matches the field (ignoring case), or null when the name is new. */
+  protected readonly matchedTopic = computed(() => {
+    const name = this.typedTopicName().toLowerCase();
+    return name ? this.activeTopics().find((topic) => topic.name.trim().toLowerCase() === name) ?? null : null;
   });
-  protected readonly subjectName = computed(() => {
+  protected readonly topicName = computed(() => {
     const job = this.currentJob();
-    return job ? this.subjects().find((subject) => subject.id === job.subjectId)?.name ?? '—' : '—';
+    return job ? this.topics().find((topic) => topic.id === job.topicId)?.name ?? '—' : '—';
   });
 
   private polling: Subscription | null = null;
@@ -128,15 +128,15 @@ export class ImportComponent {
 
   protected startImport(): void {
     const file = this.selectedFile();
-    const name = this.typedSubjectName();
+    const name = this.typedTopicName();
     if (!file || !name || this.starting()) {
-      this.startError.set(!name ? 'Choose or type a subject.' : 'Choose a file.');
+      this.startError.set(!name ? 'Choose or type a topic.' : 'Choose a file.');
       return;
     }
     this.starting.set(true);
     this.startError.set(null);
-    this.subjectForImport(name).pipe(
-      switchMap((subject) => this.importsService.startImport(file, subject.id)),
+    this.topicForImport(name).pipe(
+      switchMap((topic) => this.importsService.startImport(file, topic.id)),
     ).subscribe({
       next: (job) => {
         this.starting.set(false);
@@ -150,48 +150,48 @@ export class ImportComponent {
     });
   }
 
-  /** The matching subject, or a new subject with this name (kept in the list so a retry reuses it). */
-  private subjectForImport(name: string): Observable<Subject> {
-    const existing = this.matchedSubject();
+  /** The matching topic, or a new topic with this name (kept in the list so a retry reuses it). */
+  private topicForImport(name: string): Observable<Topic> {
+    const existing = this.matchedTopic();
     if (existing) {
       return of(existing);
     }
-    return this.subjectsService.createSubject({ name }).pipe(
+    return this.topicsService.createTopic({ name }).pipe(
       tap((created) => {
-        this.subjects.update((list) => [...list, created]);
-        this.toastService.showSuccess(`Created subject “${created.name}”.`);
+        this.topics.update((list) => [...list, created]);
+        this.toastService.showSuccess(`Created topic “${created.name}”.`);
       }),
     );
   }
 
   protected loadStartData(): void {
     this.loadError.set(null);
-    forkJoin({ subjects: this.subjectsService.listSubjects(), imports: this.importsService.listImports(10) }).subscribe({
-      next: ({ subjects, imports }) => {
-        this.subjects.set(subjects);
+    forkJoin({ topics: this.topicsService.listTopics(), imports: this.importsService.listImports(10) }).subscribe({
+      next: ({ topics, imports }) => {
+        this.topics.set(topics);
         this.recentImports.set(imports);
-        const active = this.activeSubjects();
-        if (!this.subjectText() && active.length === 1) {
-          this.subjectText.set(active[0].name);
+        const active = this.activeTopics();
+        if (!this.topicText() && active.length === 1) {
+          this.topicText.set(active[0].name);
         }
       },
-      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your subjects and imports.')),
+      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your topics and imports.')),
     });
   }
 
-  protected subjectNameFor(subjectId: number): string {
-    return this.subjects().find((subject) => subject.id === subjectId)?.name ?? '—';
+  protected topicNameFor(topicId: number): string {
+    return this.topics().find((topic) => topic.id === topicId)?.name ?? '—';
   }
 
   protected typeLabel(candidate: ImportCandidate): string {
     return ITEM_TYPES.find((type) => type.value === candidate.itemType)?.label ?? candidate.itemType;
   }
 
-  protected topicLabel(candidate: ImportCandidate): string {
-    if (candidate.targetTopicId !== undefined) {
-      return this.topicOptions().find((option) => option.id === candidate.targetTopicId)?.path ?? '—';
+  protected subtopicLabel(candidate: ImportCandidate): string {
+    if (candidate.targetSubtopicId !== undefined) {
+      return this.subtopicOptions().find((option) => option.id === candidate.targetSubtopicId)?.path ?? '—';
     }
-    return candidate.suggestedTopicPath?.replace(/\s*>\s*/g, ' › ') || 'Imported';
+    return candidate.suggestedSubtopicPath?.replace(/\s*>\s*/g, ' › ') || 'Imported';
   }
 
   protected toggleExpanded(candidateId: number): void {
@@ -277,11 +277,11 @@ export class ImportComponent {
       return;
     }
     this.candidatesLoading.set(true);
-    forkJoin({ candidates: this.importsService.listCandidates(job.id), tree: this.topicsService.listTopicTree(job.subjectId) }).subscribe({
+    forkJoin({ candidates: this.importsService.listCandidates(job.id), tree: this.subtopicsService.listSubtopicTree(job.topicId) }).subscribe({
       next: ({ candidates, tree }) => {
         this.candidatesLoading.set(false);
         this.candidates.set(candidates);
-        this.topicOptions.set(flattenTopics(tree));
+        this.subtopicOptions.set(flattenSubtopics(tree));
       },
       error: (error: unknown) => {
         this.candidatesLoading.set(false);

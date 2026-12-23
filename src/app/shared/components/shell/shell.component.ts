@@ -54,7 +54,7 @@ export class ShellComponent {
   private readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: '⌂' },
-    { path: '/subjects', label: 'Subjects', icon: '☰' },
+    { path: '/topics', label: 'Topics', icon: '☰' },
     { path: '/catalog', label: 'Catalog', icon: '▤' },
     { path: '/import', label: 'Import', icon: '⇪' },
     { path: '/search', label: 'Search', icon: '⌕' },

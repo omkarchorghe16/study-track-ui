@@ -5,7 +5,7 @@ import { difficultyLabel } from '../../core/models/item.models';
 import { DueItem, REVIEW_RESULTS, ReviewResult, reviewIntervalDays } from '../../core/models/progress.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ProgressService } from '../../core/services/progress.service';
-import { SubjectsService } from '../../core/services/subjects.service';
+import { TopicsService } from '../../core/services/topics.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -13,7 +13,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 const CARDS_PER_SESSION = 100;
 
 /**
- * Flashcards for one subject: cards due today first, then new ones. Show the question, reveal the
+ * Flashcards for one topic: cards due today first, then new ones. Show the question, reveal the
  * answer, rate Again/Hard/Good/Easy; the API schedules the next review.
  */
 @Component({
@@ -26,15 +26,15 @@ const CARDS_PER_SESSION = 100;
 })
 export class StudyComponent {
   private readonly progressService = inject(ProgressService);
-  private readonly subjectsService = inject(SubjectsService);
+  private readonly topicsService = inject(TopicsService);
 
-  /** Route parameter :subjectId. */
-  readonly subjectId = input.required({ transform: numberAttribute });
+  /** Route parameter :topicId. */
+  readonly topicId = input.required({ transform: numberAttribute });
 
   protected readonly results = REVIEW_RESULTS;
   protected readonly difficultyLabel = difficultyLabel;
 
-  protected readonly subjectName = signal<string | null>(null);
+  protected readonly topicName = signal<string | null>(null);
   protected readonly cards = signal<DueItem[]>([]);
   protected readonly position = signal(0);
   protected readonly revealed = signal(false);
@@ -54,20 +54,20 @@ export class StudyComponent {
 
   constructor() {
     effect(() => {
-      const subjectId = this.subjectId();
-      untracked(() => this.load(subjectId));
+      const topicId = this.topicId();
+      untracked(() => this.load(topicId));
     });
   }
 
-  protected load(subjectId = this.subjectId()): void {
+  protected load(topicId = this.topicId()): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.position.set(0);
     this.revealed.set(false);
-    forkJoin([this.subjectsService.getSubject(subjectId), this.progressService.listDueItems(subjectId, CARDS_PER_SESSION)])
+    forkJoin([this.topicsService.getTopic(topicId), this.progressService.listDueItems(topicId, CARDS_PER_SESSION)])
       .subscribe({
-        next: ([subject, due]) => {
-          this.subjectName.set(subject.name);
+        next: ([topic, due]) => {
+          this.topicName.set(topic.name);
           this.cards.set(due.items);
           this.hasMore.set(due.dueCount + due.newCount > due.items.length);
           this.loading.set(false);

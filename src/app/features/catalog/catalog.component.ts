@@ -1,14 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CatalogSubject, CatalogTopicNode, CatalogTrack } from '../../core/models/catalog.models';
+import { CatalogTopic, CatalogSubtopicNode, CatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 
-/** Browse the shared catalog (track, subject, topics) and add a subject, with its topics, to your own. */
+/** Browse the shared catalog (track, topic, subtopics) and add a topic, with its subtopics, to your own. */
 @Component({
   selector: 'app-catalog',
   standalone: true,
@@ -19,7 +19,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         <header class="page-header">
           <div>
             <h1>Catalog</h1>
-            <p>Pick a track, preview its subjects and topics, and add the ones you want to study to your subjects. Starter questions and answers come with them.</p>
+            <p>Pick a track, preview its topics and subtopics, and add the ones you want to study to your topics. Starter questions and answers come with them.</p>
           </div>
         </header>
 
@@ -29,58 +29,58 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         @if (loadingTracks()) {
           <p class="text-muted" role="status">Loading the catalog…</p>
         } @else if (!loadError() && tracks().length === 0) {
-          <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Use the Admin page to import tracks, subjects and topics. }</p></div>
+          <div class="card empty-state"><p>The catalog is empty.@if (isAdmin()) { Use the Admin page to import tracks, topics and subtopics. }</p></div>
         } @else if (tracks().length) {
           <label class="field track-field"><span>Track</span>
             <select [value]="selectedTrackId()" (change)="selectTrack($event)">
               @for (track of tracks(); track track.id) {
-                <option [value]="track.id" [selected]="track.id === selectedTrackId()">{{ track.name }} ({{ track.subjectCount }} subjects)</option>
+                <option [value]="track.id" [selected]="track.id === selectedTrackId()">{{ track.name }} ({{ track.topicCount }} topics)</option>
               }
             </select>
           </label>
 
-          @if (subjectsError()) {
-            <p class="load-error" role="alert">{{ subjectsError() }}</p>
+          @if (topicsError()) {
+            <p class="load-error" role="alert">{{ topicsError() }}</p>
           }
-          @if (loadingSubjects()) {
-            <p class="text-muted" role="status">Loading subjects…</p>
+          @if (loadingTopics()) {
+            <p class="text-muted" role="status">Loading topics…</p>
           } @else {
-            <ul class="subject-grid">
-              @for (subject of subjects(); track subject.id) {
-                <li class="card subject-card" [class.previewing]="subject.id === previewId()">
-                  <span class="subject-name"><span aria-hidden="true">{{ subject.icon || '📘' }}</span> {{ subject.name }}</span>
-                  <p class="subject-counts">{{ subject.topicCount }} topics · {{ subject.questionCount }} questions</p>
+            <ul class="topic-grid">
+              @for (topic of topics(); track topic.id) {
+                <li class="card topic-card" [class.previewing]="topic.id === previewId()">
+                  <span class="topic-name"><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</span>
+                  <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.questionCount }} questions</p>
                   <div class="actions-row">
-                    <button type="button" class="btn btn-small" [attr.aria-expanded]="subject.id === previewId()"
-                            [attr.aria-label]="(subject.id === previewId() ? 'Hide topics of ' : 'Preview topics of ') + subject.name"
-                            (click)="togglePreview(subject)">{{ subject.id === previewId() ? 'Hide topics' : 'Preview topics' }}</button>
-                    @if (subject.copiedSubjectId) {
-                      <a class="btn btn-small btn-primary" [routerLink]="['/subjects', subject.copiedSubjectId]" [attr.aria-label]="'Open your ' + subject.name">Open</a>
+                    <button type="button" class="btn btn-small" [attr.aria-expanded]="topic.id === previewId()"
+                            [attr.aria-label]="(topic.id === previewId() ? 'Hide subtopics of ' : 'Preview subtopics of ') + topic.name"
+                            (click)="togglePreview(topic)">{{ topic.id === previewId() ? 'Hide subtopics' : 'Preview subtopics' }}</button>
+                    @if (topic.copiedTopicId) {
+                      <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.copiedTopicId]" [attr.aria-label]="'Open your ' + topic.name">Open</a>
                       <span class="added">✓ Added</span>
                     } @else {
-                      <button type="button" class="btn btn-small btn-primary" [disabled]="enrollingId() === subject.id"
-                              [attr.aria-label]="'Add ' + subject.name + ' to my subjects'" (click)="enroll(subject)">
-                        {{ enrollingId() === subject.id ? 'Adding…' : 'Add to my subjects' }}
+                      <button type="button" class="btn btn-small btn-primary" [disabled]="enrollingId() === topic.id"
+                              [attr.aria-label]="'Add ' + topic.name + ' to my topics'" (click)="enroll(topic)">
+                        {{ enrollingId() === topic.id ? 'Adding…' : 'Add to my topics' }}
                       </button>
                     }
                   </div>
                 </li>
               } @empty {
-                <li class="text-muted">This track has no subjects yet.</li>
+                <li class="text-muted">This track has no topics yet.</li>
               }
             </ul>
           }
 
-          @if (previewSubject(); as subject) {
+          @if (previewTopic(); as topic) {
             <section class="card preview" aria-labelledby="preview-heading">
-              <h2 id="preview-heading">{{ subject.name }}: topics</h2>
-              @if (loadingTopics()) {
-                <p class="text-muted" role="status">Loading topics…</p>
-              } @else if (topicsError()) {
-                <p class="load-error" role="alert">{{ topicsError() }}</p>
+              <h2 id="preview-heading">{{ topic.name }}: subtopics</h2>
+              @if (loadingSubtopics()) {
+                <p class="text-muted" role="status">Loading subtopics…</p>
+              } @else if (subtopicsError()) {
+                <p class="load-error" role="alert">{{ subtopicsError() }}</p>
               } @else {
                 <ng-template #branch let-nodes>
-                  <ul class="topic-list">
+                  <ul class="subtopic-list">
                     @for (node of nodes; track node.id) {
                       <li>
                         @if (node.children.length) {
@@ -94,8 +94,8 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
                     }
                   </ul>
                 </ng-template>
-                @if (topics().length) {
-                  <ng-container *ngTemplateOutlet="branch; context: { $implicit: topics() }"></ng-container>
+                @if (subtopics().length) {
+                  <ng-container *ngTemplateOutlet="branch; context: { $implicit: subtopics() }"></ng-container>
                 } @else {
                   <p class="text-muted">—</p>
                 }
@@ -109,12 +109,12 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
   `,
   styles: [`
     .track-field{max-width:420px}
-    .subject-grid{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-    .subject-card{display:flex;flex-direction:column;gap:8px;padding:18px}.subject-card.previewing{border-color:var(--accent)}
-    .subject-name{font-weight:700}.added{align-self:center;color:var(--muted);font-size:.75rem}.subject-counts{margin:0;color:var(--muted);font-size:.75rem}
+    .topic-grid{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+    .topic-card{display:flex;flex-direction:column;gap:8px;padding:18px}.topic-card.previewing{border-color:var(--accent)}
+    .topic-name{font-weight:700}.added{align-self:center;color:var(--muted);font-size:.75rem}.topic-counts{margin:0;color:var(--muted);font-size:.75rem}
     .preview{padding:18px}.preview h2{margin:0 0 10px;font-size:1rem}
-    .topic-list{list-style:none;margin:0;padding-left:18px;font-size:.84rem}.topic-list li{margin:4px 0}
-    .preview>.topic-list{padding-left:0}.topic-list summary{cursor:pointer}.leaf::before{content:'• ';color:var(--muted)}
+    .subtopic-list{list-style:none;margin:0;padding-left:18px;font-size:.84rem}.subtopic-list li{margin:4px 0}
+    .preview>.subtopic-list{padding-left:0}.subtopic-list summary{cursor:pointer}.leaf::before{content:'• ';color:var(--muted)}
   `],
 })
 export class CatalogComponent {
@@ -124,19 +124,19 @@ export class CatalogComponent {
 
   protected readonly tracks = signal<CatalogTrack[]>([]);
   protected readonly selectedTrackId = signal<number | null>(null);
-  protected readonly subjects = signal<CatalogSubject[]>([]);
+  protected readonly topics = signal<CatalogTopic[]>([]);
   protected readonly previewId = signal<number | null>(null);
-  protected readonly topics = signal<CatalogTopicNode[]>([]);
+  protected readonly subtopics = signal<CatalogSubtopicNode[]>([]);
   protected readonly isAdmin = signal(false);
   protected readonly enrollingId = signal<number | null>(null);
 
   protected readonly loadingTracks = signal(true);
-  protected readonly loadingSubjects = signal(false);
   protected readonly loadingTopics = signal(false);
+  protected readonly loadingSubtopics = signal(false);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly subjectsError = signal<string | null>(null);
   protected readonly topicsError = signal<string | null>(null);
-  protected readonly previewSubject = computed(() => this.subjects().find((subject) => subject.id === this.previewId()) ?? null);
+  protected readonly subtopicsError = signal<string | null>(null);
+  protected readonly previewTopic = computed(() => this.topics().find((topic) => topic.id === this.previewId()) ?? null);
 
   constructor() {
     this.loadTracks();
@@ -155,10 +155,10 @@ export class CatalogComponent {
         const keep = tracks.find((track) => track.id === current) ?? tracks[0];
         if (keep) {
           this.selectedTrackId.set(keep.id);
-          this.loadSubjects(keep.id);
+          this.loadTopics(keep.id);
         } else {
           this.selectedTrackId.set(null);
-          this.subjects.set([]);
+          this.topics.set([]);
         }
       },
       error: (error: unknown) => {
@@ -172,60 +172,60 @@ export class CatalogComponent {
     const trackId = Number((event.target as HTMLSelectElement).value);
     this.selectedTrackId.set(trackId);
     this.previewId.set(null);
-    this.loadSubjects(trackId);
+    this.loadTopics(trackId);
   }
 
-  protected togglePreview(subject: CatalogSubject): void {
-    if (this.previewId() === subject.id) {
+  protected togglePreview(topic: CatalogTopic): void {
+    if (this.previewId() === topic.id) {
       this.previewId.set(null);
       return;
     }
-    this.previewId.set(subject.id);
-    this.topics.set([]);
-    this.topicsError.set(null);
+    this.previewId.set(topic.id);
+    this.subtopics.set([]);
+    this.subtopicsError.set(null);
+    this.loadingSubtopics.set(true);
+    this.catalogService.listTopicSubtopics(topic.id).subscribe({
+      next: (subtopics) => {
+        if (this.previewId() === topic.id) {
+          this.subtopics.set(subtopics);
+          this.loadingSubtopics.set(false);
+        }
+      },
+      error: (error: unknown) => {
+        this.loadingSubtopics.set(false);
+        this.subtopicsError.set(apiErrorMessage(error, 'Could not load the subtopics.'));
+      },
+    });
+  }
+
+  protected enroll(topic: CatalogTopic): void {
+    this.enrollingId.set(topic.id);
+    this.catalogService.enrollInTopic(topic.id).subscribe({
+      next: (added) => {
+        this.enrollingId.set(null);
+        this.toastService.showSuccess(`“${added.name}” added with ${added.subtopicCount} subtopics and ${added.itemCount} questions.`);
+        this.topics.update((topics) => topics.map((each) => (each.id === topic.id ? { ...each, copiedTopicId: added.id } : each)));
+      },
+      error: (error: unknown) => {
+        this.enrollingId.set(null);
+        this.toastService.showError(apiErrorMessage(error, `Could not add “${topic.name}”.`));
+      },
+    });
+  }
+
+  private loadTopics(trackId: number): void {
     this.loadingTopics.set(true);
-    this.catalogService.listSubjectTopics(subject.id).subscribe({
+    this.topicsError.set(null);
+    this.catalogService.listTrackTopics(trackId).subscribe({
       next: (topics) => {
-        if (this.previewId() === subject.id) {
+        if (this.selectedTrackId() === trackId) {
           this.topics.set(topics);
           this.loadingTopics.set(false);
         }
       },
       error: (error: unknown) => {
         this.loadingTopics.set(false);
-        this.topicsError.set(apiErrorMessage(error, 'Could not load the topics.'));
-      },
-    });
-  }
-
-  protected enroll(subject: CatalogSubject): void {
-    this.enrollingId.set(subject.id);
-    this.catalogService.enrollInSubject(subject.id).subscribe({
-      next: (added) => {
-        this.enrollingId.set(null);
-        this.toastService.showSuccess(`“${added.name}” added with ${added.topicCount} topics and ${added.itemCount} questions.`);
-        this.subjects.update((subjects) => subjects.map((each) => (each.id === subject.id ? { ...each, copiedSubjectId: added.id } : each)));
-      },
-      error: (error: unknown) => {
-        this.enrollingId.set(null);
-        this.toastService.showError(apiErrorMessage(error, `Could not add “${subject.name}”.`));
-      },
-    });
-  }
-
-  private loadSubjects(trackId: number): void {
-    this.loadingSubjects.set(true);
-    this.subjectsError.set(null);
-    this.catalogService.listTrackSubjects(trackId).subscribe({
-      next: (subjects) => {
-        if (this.selectedTrackId() === trackId) {
-          this.subjects.set(subjects);
-          this.loadingSubjects.set(false);
-        }
-      },
-      error: (error: unknown) => {
-        this.loadingSubjects.set(false);
-        this.subjectsError.set(apiErrorMessage(error, 'Could not load the subjects of this track.'));
+        this.topicsError.set(apiErrorMessage(error, 'Could not load the topics of this track.'));
       },
     });
   }

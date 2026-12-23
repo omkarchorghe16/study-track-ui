@@ -43,13 +43,13 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - The catalog (`features/catalog`, `CatalogService`) is shared and read-only for users; admin tools (visibility, CSV upload, explanations) live on `/admin` (`features/admin`), shown when `UsersService.getCurrentUser()` says `admin`. Never hide an admin-only action by UI alone: the API answers 403 and the message is shown.
 - Audio uses the browser's Web Speech API through `SpeechService` only (no external TTS service, no API key); stop it when the reading source goes away.
 - AI explanations come from the API as plain-text JSON (`ExplanationContent`), shared by all users and written by the AI only when none is saved. Look one up (`GET`) when a question is opened and call `POST` only when there is none; never call it for questions the user has not opened and never add a bulk run (the owner uses a free API key); the only exception is the admin's explicit "AI explanations for the catalog" button on the Catalog page. Draw them with `ExplanationViewComponent` only, never as HTML, and keep the code example going through `RichContentComponent` after escaping. Never call an AI provider or hold a key in the app; show the API's message on 409 and 424.
-- Popups on the subject page: add one question (`QuickQuestionDialogComponent`, plain text only) and import a CSV (`QuestionsCsvDialogComponent`, polls the import job like the import page and stops when it finishes or the dialog closes). Keep rich text, images and code in `ItemEditorComponent`.
-- Reference pages: `SubjectsComponent` (list + dialog), `SubjectDetailComponent` (two panes, selection
+- Popups on the topic page: add one question (`QuickQuestionDialogComponent`, plain text only) and import a CSV (`QuestionsCsvDialogComponent`, polls the import job like the import page and stops when it finishes or the dialog closes). Keep rich text, images and code in `ItemEditorComponent`.
+- Reference pages: `TopicsComponent` (list + dialog), `TopicDetailComponent` (two panes, selection
   in the query string), `ItemEditorComponent` (form with editors).
 - Show progress with `ProgressBarComponent` (role `progressbar`, labelled). Item status uses the global
   `.status-pill` classes. Charts follow the dataviz rules: one hue for one series, no legend for a single
   series, a tooltip on hover and keyboard focus, and a table view.
-- The resume point is saved (best effort, errors ignored) when an item opens and when a topic is
+- The resume point is saved (best effort, errors ignored) when an item opens and when a subtopic is
   selected. Rating-interval hints use `reviewIntervalDays`, which must match the API's `ReviewScheduler`.
 - Colours: use the CSS variables from `styles.scss`, never hex colours, so both themes work (semi-transparent
   tints such as `#4b8cff1c` are fine). Add a new variable to both the `:root` and the

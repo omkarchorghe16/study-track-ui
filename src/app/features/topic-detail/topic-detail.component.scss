@@ -22,8 +22,8 @@
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;font-size:.8rem;color:var(--muted)}
 @media(min-width:821px){.tree-pane{position:sticky;top:66px;max-height:calc(100vh - 84px);overflow:auto}}
 @media(max-width:820px){.two-pane{grid-template-columns:1fr}}
-.subject-progress{margin:-6px 0 18px}.subject-progress p{margin:6px 0 0;font-size:.78rem}
-.topic-progress{display:grid;gap:6px;margin:-4px 0 12px;font-size:.74rem}
+.topic-progress{margin:-6px 0 18px}.topic-progress p{margin:6px 0 0;font-size:.78rem}
+.subtopic-progress{display:grid;gap:6px;margin:-4px 0 12px;font-size:.74rem}
 .pane-header .actions-row{margin:0}
 .bookmark{color:var(--warning-text);margin-right:2px}
 .empty-actions{justify-content:center}

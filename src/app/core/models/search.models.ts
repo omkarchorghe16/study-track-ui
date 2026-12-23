@@ -12,10 +12,10 @@ export interface SearchResult {
   itemType: ItemType;
   difficulty: Difficulty;
   status: ItemStatus;
-  subjectId: number;
-  subjectName: string;
   topicId: number;
   topicName: string;
+  subtopicId: number;
+  subtopicName: string;
   snippet: SnippetPart[];
 }
 

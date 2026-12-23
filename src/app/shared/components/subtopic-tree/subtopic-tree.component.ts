@@ -1,13 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output, signal } from '@angular/core';
-import { TopicNode } from '../../../core/models/topic.models';
+import { SubtopicNode } from '../../../core/models/subtopic.models';
 
 /**
- * A subject's topic tree as nested lists. Selecting a topic, and the add/edit/delete actions on each
+ * A topic's subtopic tree as nested lists. Selecting a subtopic, and the add/edit/delete actions on each
  * row, are reported to the parent page, which owns the data.
  */
 @Component({
-  selector: 'app-topic-tree',
+  selector: 'app-subtopic-tree',
   standalone: true,
   imports: [NgTemplateOutlet],
   template: `
@@ -23,7 +23,7 @@ import { TopicNode } from '../../../core/models/topic.models';
               } @else {
                 <span class="toggle-spacer" aria-hidden="true"></span>
               }
-              <button type="button" class="topic-name" [attr.title]="node.name" [attr.aria-current]="node.id === selectedId() ? 'true' : null"
+              <button type="button" class="subtopic-name" [attr.title]="node.name" [attr.aria-current]="node.id === selectedId() ? 'true' : null"
                       (click)="selected.emit(node.id)">
                 <span class="name-text">
                   @if (node.completed) {
@@ -55,9 +55,9 @@ import { TopicNode } from '../../../core/models/topic.models';
   styles: [`
     .tree-list{list-style:none;margin:0;padding:0}.tree-list .tree-list{padding-left:16px}
     .tree-row{display:flex;align-items:center;gap:2px;border-radius:7px}.tree-row:hover,.tree-row.selected{background:var(--overlay-1)}
-    .tree-row.selected .topic-name{color:var(--accent)}
+    .tree-row.selected .subtopic-name{color:var(--accent)}
     .toggle-spacer{width:28px;flex:none}.toggle{flex:none}
-    .topic-name{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;padding:7px 6px;border:0;background:none;color:var(--text);font-size:.84rem;text-align:left}
+    .subtopic-name{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;padding:7px 6px;border:0;background:none;color:var(--text);font-size:.84rem;text-align:left}
     .name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .check{color:var(--positive);font-weight:700;margin-right:2px}.check.hint{opacity:.55}
     .count{flex:none;color:var(--muted);font-size:.72rem}
@@ -65,25 +65,25 @@ import { TopicNode } from '../../../core/models/topic.models';
     .row-actions .icon-btn{width:24px;height:24px;font-size:.78rem}
   `],
 })
-export class TopicTreeComponent {
-  readonly nodes = input.required<TopicNode[]>();
+export class SubtopicTreeComponent {
+  readonly nodes = input.required<SubtopicNode[]>();
   readonly selectedId = input<number | null>(null);
   readonly selected = output<number>();
-  readonly addChild = output<TopicNode>();
-  readonly edit = output<TopicNode>();
-  readonly remove = output<TopicNode>();
+  readonly addChild = output<SubtopicNode>();
+  readonly edit = output<SubtopicNode>();
+  readonly remove = output<SubtopicNode>();
 
   private readonly collapsedIds = signal<ReadonlySet<number>>(new Set());
 
-  protected isCollapsed(topicId: number): boolean {
-    return this.collapsedIds().has(topicId);
+  protected isCollapsed(subtopicId: number): boolean {
+    return this.collapsedIds().has(subtopicId);
   }
 
-  protected toggle(topicId: number): void {
+  protected toggle(subtopicId: number): void {
     this.collapsedIds.update((ids) => {
       const next = new Set(ids);
-      if (!next.delete(topicId)) {
-        next.add(topicId);
+      if (!next.delete(subtopicId)) {
+        next.add(subtopicId);
       }
       return next;
     });

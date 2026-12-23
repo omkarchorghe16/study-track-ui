@@ -2,21 +2,21 @@ import { Component, computed, effect, inject, input, numberAttribute, signal, un
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ItemProgress, StudyItem, difficultyLabel, itemTypeLabel } from '../../core/models/item.models';
-import { flattenTopics } from '../../core/models/topic.models';
+import { flattenSubtopics } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProgressService } from '../../core/services/progress.service';
-import { SubjectsService } from '../../core/services/subjects.service';
 import { TopicsService } from '../../core/services/topics.service';
+import { SubtopicsService } from '../../core/services/subtopics.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ItemProgressPanelComponent } from './item-progress-panel.component';
 
 /**
- * Reading view of one item: progress controls, question, answer and notes, previous/next in its topic.
- * Opening an item saves it as the subject's resume point.
+ * Reading view of one item: progress controls, question, answer and notes, previous/next in its subtopic.
+ * Opening an item saves it as the topic's resume point.
  */
 @Component({
   selector: 'app-item-view',
@@ -27,12 +27,12 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
       <article class="page-shell item-page">
         @if (loadError()) {
           <p class="load-error" role="alert">{{ loadError() }}</p>
-          <a class="btn" routerLink="/subjects">Back to subjects</a>
+          <a class="btn" routerLink="/topics">Back to topics</a>
         } @else if (item(); as item) {
           <nav class="breadcrumbs" aria-label="Breadcrumb">
-            <a routerLink="/subjects">Subjects</a><span aria-hidden="true">›</span>
-            <a [routerLink]="['/subjects', item.subjectId]">{{ subjectName() ?? 'Subject' }}</a><span aria-hidden="true">›</span>
-            <a [routerLink]="['/subjects', item.subjectId]" [queryParams]="{ topic: item.topicId }">{{ topicPath() ?? 'Topic' }}</a>
+            <a routerLink="/topics">Topics</a><span aria-hidden="true">›</span>
+            <a [routerLink]="['/topics', item.topicId]">{{ topicName() ?? 'Topic' }}</a><span aria-hidden="true">›</span>
+            <a [routerLink]="['/topics', item.topicId]" [queryParams]="{ subtopic: item.subtopicId }">{{ subtopicPath() ?? 'Subtopic' }}</a>
           </nav>
           <header class="page-header">
             <div>
@@ -70,7 +70,7 @@ import { ItemProgressPanelComponent } from './item-progress-panel.component';
             </section>
           }
 
-          <nav class="prev-next" aria-label="Items in this topic">
+          <nav class="prev-next" aria-label="Items in this subtopic">
             @if (item.previousItemId) {
               <a class="btn" [routerLink]="['/items', item.previousItemId]">← Previous</a>
             } @else { <span></span> }
@@ -97,8 +97,8 @@ export class ItemViewComponent {
   private readonly itemsService = inject(ItemsService);
   private readonly toastService = inject(ToastService);
   private readonly progressService = inject(ProgressService);
-  private readonly subjectsService = inject(SubjectsService);
   private readonly topicsService = inject(TopicsService);
+  private readonly subtopicsService = inject(SubtopicsService);
   private readonly router = inject(Router);
 
   /** Route parameter :id. */
@@ -109,18 +109,18 @@ export class ItemViewComponent {
 
   protected readonly item = signal<StudyItem | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly subjectName = signal<string | null>(null);
-  private readonly topicPaths = signal<ReadonlyMap<number, string>>(new Map());
-  protected readonly topicPath = computed(() => {
+  protected readonly topicName = signal<string | null>(null);
+  private readonly subtopicPaths = signal<ReadonlyMap<number, string>>(new Map());
+  protected readonly subtopicPath = computed(() => {
     const item = this.item();
-    return item ? this.topicPaths().get(item.topicId) ?? null : null;
+    return item ? this.subtopicPaths().get(item.subtopicId) ?? null : null;
   });
 
   protected readonly confirmingDelete = signal(false);
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
-  private loadedSubjectId: number | null = null;
+  private loadedTopicId: number | null = null;
 
   constructor() {
     effect(() => {
@@ -144,7 +144,7 @@ export class ItemViewComponent {
         this.deleteBusy.set(false);
         this.confirmingDelete.set(false);
         this.toastService.showSuccess(`Item “${item.title}” deleted.`);
-        this.router.navigate(['/subjects', item.subjectId], { queryParams: { topic: item.topicId } });
+        this.router.navigate(['/topics', item.topicId], { queryParams: { subtopic: item.subtopicId } });
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);
@@ -158,27 +158,27 @@ export class ItemViewComponent {
     this.itemsService.getItem(itemId).subscribe({
       next: (item) => {
         this.item.set(item);
-        this.loadNames(item.subjectId);
+        this.loadNames(item.topicId);
         // Best effort: a failed save only means "Continue" points at the previous place.
-        this.progressService.saveResumePoint(item.subjectId, item.topicId, item.id).subscribe({ error: () => undefined });
+        this.progressService.saveResumePoint(item.topicId, item.subtopicId, item.id).subscribe({ error: () => undefined });
       },
       error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load this item.')),
     });
   }
 
-  /** Subject name and topic paths for the breadcrumb; loaded once per subject. */
-  private loadNames(subjectId: number): void {
-    if (this.loadedSubjectId === subjectId) {
+  /** Topic name and subtopic paths for the breadcrumb; loaded once per topic. */
+  private loadNames(topicId: number): void {
+    if (this.loadedTopicId === topicId) {
       return;
     }
-    this.loadedSubjectId = subjectId;
-    forkJoin([this.subjectsService.getSubject(subjectId), this.topicsService.listTopicTree(subjectId)]).subscribe({
-      next: ([subject, tree]) => {
-        this.subjectName.set(subject.name);
-        this.topicPaths.set(new Map(flattenTopics(tree).map((option) => [option.id, option.path])));
+    this.loadedTopicId = topicId;
+    forkJoin([this.topicsService.getTopic(topicId), this.subtopicsService.listSubtopicTree(topicId)]).subscribe({
+      next: ([topic, tree]) => {
+        this.topicName.set(topic.name);
+        this.subtopicPaths.set(new Map(flattenSubtopics(tree).map((option) => [option.id, option.path])));
       },
       // The breadcrumb falls back to generic labels; the item itself is already shown.
-      error: () => (this.loadedSubjectId = null),
+      error: () => (this.loadedTopicId = null),
     });
   }
 }

@@ -2,13 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminCatalogTrack, CatalogImportResult, CatalogSubject, CatalogTopicNode, CatalogTrack,
+  AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogSubtopicNode, CatalogTrack,
 } from '../models/catalog.models';
-import { Subject } from '../models/subject.models';
+import { Topic } from '../models/topic.models';
 
 const CATALOG_URL = '/api/v1/catalog';
 
-/** Sample catalog CSV (track, subject, topic_path); used as a download link. */
+/** Sample catalog CSV (track, topic, subtopic_path); used as a download link. */
 export const CATALOG_TEMPLATE_URL = `${CATALOG_URL}/template.csv`;
 
 @Injectable({ providedIn: 'root' })
@@ -19,17 +19,17 @@ export class CatalogService {
     return this.http.get<CatalogTrack[]>(`${CATALOG_URL}/tracks`);
   }
 
-  listTrackSubjects(trackId: number): Observable<CatalogSubject[]> {
-    return this.http.get<CatalogSubject[]>(`${CATALOG_URL}/tracks/${trackId}/subjects`);
+  listTrackTopics(trackId: number): Observable<CatalogTopic[]> {
+    return this.http.get<CatalogTopic[]>(`${CATALOG_URL}/tracks/${trackId}/topics`);
   }
 
-  listSubjectTopics(catalogSubjectId: number): Observable<CatalogTopicNode[]> {
-    return this.http.get<CatalogTopicNode[]>(`${CATALOG_URL}/subjects/${catalogSubjectId}/topics`);
+  listTopicSubtopics(catalogTopicId: number): Observable<CatalogSubtopicNode[]> {
+    return this.http.get<CatalogSubtopicNode[]>(`${CATALOG_URL}/topics/${catalogTopicId}/subtopics`);
   }
 
-  /** Copies the catalog subject and its whole topic tree into the user's subjects. */
-  enrollInSubject(catalogSubjectId: number): Observable<Subject> {
-    return this.http.post<Subject>(`${CATALOG_URL}/subjects/${catalogSubjectId}/enroll`, null);
+  /** Copies the catalog topic and its whole subtopic tree into the user's topics. */
+  enrollInTopic(catalogTopicId: number): Observable<Topic> {
+    return this.http.post<Topic>(`${CATALOG_URL}/topics/${catalogTopicId}/enroll`, null);
   }
 
   /** Admin only: uploads a catalog CSV as multipart `file`; the API adds what is missing. */
@@ -39,7 +39,7 @@ export class CatalogService {
     return this.http.post<CatalogImportResult>('/api/v1/admin/catalog/import', body);
   }
 
-  /** Admin only: every track and subject, hidden ones included. */
+  /** Admin only: every track and topic, hidden ones included. */
   listCatalogVisibility(): Observable<AdminCatalogTrack[]> {
     return this.http.get<AdminCatalogTrack[]>('/api/v1/admin/catalog/visibility');
   }
@@ -48,7 +48,7 @@ export class CatalogService {
     return this.http.patch<void>(`/api/v1/admin/catalog/tracks/${trackId}`, { visible });
   }
 
-  setSubjectVisible(catalogSubjectId: number, visible: boolean): Observable<void> {
-    return this.http.patch<void>(`/api/v1/admin/catalog/subjects/${catalogSubjectId}`, { visible });
+  setTopicVisible(catalogTopicId: number, visible: boolean): Observable<void> {
+    return this.http.patch<void>(`/api/v1/admin/catalog/topics/${catalogTopicId}`, { visible });
   }
 }

@@ -1,43 +1,43 @@
-/** Response of the /api/v1/catalog endpoints: shared tracks, subjects and topics users can copy. */
+/** Response of the /api/v1/catalog endpoints: shared tracks, topics and subtopics users can copy. */
 export interface CatalogTrack {
   id: number;
   name: string;
   description?: string;
-  subjectCount: number;
+  topicCount: number;
 }
 
-export interface CatalogSubject {
+export interface CatalogTopic {
   id: number;
   trackId: number;
   name: string;
   description?: string;
   icon?: string;
-  topicCount: number;
-  /** Starter questions with answers that are copied together with the topics. */
+  subtopicCount: number;
+  /** Starter questions with answers that are copied together with the subtopics. */
   questionCount: number;
-  /** Id of the user's own subject when it was already added, else missing. */
-  copiedSubjectId?: number;
+  /** Id of the user's own topic when it was already added, else missing. */
+  copiedTopicId?: number;
 }
 
-export interface CatalogTopicNode {
+export interface CatalogSubtopicNode {
   id: number;
   name: string;
-  children: CatalogTopicNode[];
+  children: CatalogSubtopicNode[];
 }
 
 /** Response of POST /api/v1/admin/catalog/import. */
 export interface CatalogImportResult {
   rowsRead: number;
   tracksAdded: number;
-  subjectsAdded: number;
   topicsAdded: number;
+  subtopicsAdded: number;
   questionsAdded: number;
   rejectedRowCount: number;
   /** The first rejected rows as "Line n: reason". */
   rejectedRows: string[];
 }
 
-export interface AdminCatalogSubject {
+export interface AdminCatalogTopic {
   id: number;
   name: string;
   visible: boolean;
@@ -48,5 +48,5 @@ export interface AdminCatalogTrack {
   id: number;
   name: string;
   visible: boolean;
-  subjects: AdminCatalogSubject[];
+  topics: AdminCatalogTopic[];
 }
