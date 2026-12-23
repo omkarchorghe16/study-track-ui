@@ -56,12 +56,13 @@ export class ShellComponent {
     { path: '/dashboard', label: 'Dashboard', icon: '⌂' },
     { path: '/topics', label: 'Topics', icon: '☰' },
     { path: '/catalog', label: 'Catalog', icon: '▤' },
+    { path: '/saved', label: 'Saved', icon: '★' },
     { path: '/import', label: 'Import', icon: '⇪' },
     { path: '/search', label: 'Search', icon: '⌕' },
     { path: '/settings', label: 'Settings', icon: '⚙' },
   ];
   protected readonly links = computed(() => this.isAdmin()
-    ? [...this.allLinks, { path: '/admin', label: 'Admin', icon: '★' }]
+    ? [...this.allLinks, { path: '/admin', label: 'Admin', icon: '⚑' }]
     : this.allLinks);
 
   constructor() {

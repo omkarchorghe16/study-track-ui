@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DuplicateCheckRequest, DuplicateItem, ItemFilters, ItemPage, ItemRequest, StudyItem } from '../models/item.models';
+import { DuplicateCheckRequest, DuplicateItem, ItemFilters, ItemPage, ItemRequest, SavedPage, StudyItem } from '../models/item.models';
 
 const ITEMS_URL = '/api/v1/items';
 
@@ -18,6 +18,11 @@ export class ItemsService {
   /** Items of every subtopic of the topic, ordered by subtopic, then item. */
   listTopicItems(topicId: number, filters: ItemFilters = {}): Observable<ItemPage> {
     return this.http.get<ItemPage>(`/api/v1/topics/${topicId}/items`, { params: filterParams(filters) });
+  }
+
+  /** Bookmarked questions and those with notes. */
+  listSavedItems(page = 0): Observable<SavedPage> {
+    return this.http.get<SavedPage>(`${ITEMS_URL}/saved`, { params: new HttpParams().set('page', page) });
   }
 
   getItem(itemId: number): Observable<StudyItem> {

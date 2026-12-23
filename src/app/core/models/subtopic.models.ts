@@ -19,6 +19,8 @@ export interface SubtopicNode {
   completed: boolean;
   /** Hint: the subtopic has items and all of them (subtopics included) are DONE. */
   allItemsDone: boolean;
+  /** Questions of each difficulty and how many are done, subtopics included. */
+  difficultyCounts: DifficultyCounts;
   children: SubtopicNode[];
 }
 
@@ -85,4 +87,13 @@ export function findSubtopicNode(nodes: readonly SubtopicNode[], subtopicId: num
     }
   }
   return null;
+}
+
+export interface DifficultyCounts {
+  easy: number;
+  easyDone: number;
+  medium: number;
+  mediumDone: number;
+  hard: number;
+  hardDone: number;
 }

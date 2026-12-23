@@ -125,3 +125,25 @@ export function difficultyLabel(difficulty: Difficulty): string {
 export function itemStatusLabel(status: ItemStatus): string {
   return ITEM_STATUSES.find((entry) => entry.value === status)?.label ?? status;
 }
+
+/** One row of GET /api/v1/items/saved. */
+export interface SavedItem {
+  id: number;
+  title: string;
+  difficulty: Difficulty;
+  bookmarked: boolean;
+  notesHtml?: string;
+  topicId: number;
+  topicName: string;
+  subtopicId: number;
+  subtopicName: string;
+}
+
+export interface SavedPage {
+  items: SavedItem[];
+  /** Starts at 0. */
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}

@@ -26,6 +26,11 @@ export const routes: Routes = [
     title: 'Study subtopic · StudyTrack',
   },
   {
+    path: 'saved',
+    loadComponent: () => import('./features/saved/saved.component').then((module) => module.SavedComponent),
+    title: 'Saved · StudyTrack',
+  },
+  {
     path: 'catalog',
     loadComponent: () => import('./features/catalog/catalog.component').then((module) => module.CatalogComponent),
     title: 'Catalog · StudyTrack',

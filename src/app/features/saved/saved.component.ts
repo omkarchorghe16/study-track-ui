@@ -1,0 +1,81 @@
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { SavedPage, difficultyLabel } from '../../core/models/item.models';
+import { apiErrorMessage } from '../../core/services/api-error';
+import { ItemsService } from '../../core/services/items.service';
+import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
+import { ShellComponent } from '../../shared/components/shell/shell.component';
+
+/** Bookmarked questions and questions with notes, from every topic. */
+@Component({
+  selector: 'app-saved',
+  standalone: true,
+  imports: [ShellComponent, RouterLink, RichContentComponent],
+  template: `
+    <app-shell>
+      <section class="page-shell">
+        <header class="page-header">
+          <div>
+            <h1>Saved</h1>
+            <p>Questions you bookmarked or wrote notes on.</p>
+          </div>
+        </header>
+
+        @if (loadError()) {
+          <p class="load-error" role="alert">{{ loadError() }} <button type="button" class="btn btn-small" (click)="load(0)">Retry</button></p>
+        }
+        @if (saved(); as page) {
+          @if (page.items.length === 0) {
+            <div class="card empty-state"><p>Nothing saved yet. Press Bookmark on a question, or add notes to it.</p><a class="btn btn-primary" routerLink="/topics">Go to topics</a></div>
+          } @else {
+            <ul class="saved-list">
+              @for (item of page.items; track item.id) {
+                <li class="card saved">
+                  <p class="where">{{ item.topicName }} › {{ item.subtopicName }}
+                    <span class="badge" [class]="item.difficulty.toLowerCase()">{{ difficultyLabel(item.difficulty) }}</span>
+                    @if (item.bookmarked) { <span>★ Bookmarked</span> }
+                  </p>
+                  <h2><a [routerLink]="['/subtopics', item.subtopicId, 'study']" [queryParams]="{ item: item.id }">{{ item.title }}</a></h2>
+                  @if (item.notesHtml) { <app-rich-content [html]="item.notesHtml"></app-rich-content> }
+                </li>
+              }
+            </ul>
+            @if (page.totalPages > 1) {
+              <nav class="actions-row" aria-label="Saved pages">
+                <button type="button" class="btn btn-small" [disabled]="page.page === 0" (click)="load(page.page - 1)">Previous</button>
+                <span>Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+                <button type="button" class="btn btn-small" [disabled]="page.page + 1 >= page.totalPages" (click)="load(page.page + 1)">Next</button>
+              </nav>
+            }
+          }
+        } @else if (!loadError()) {
+          <p class="text-muted" role="status">Loading saved questions…</p>
+        }
+      </section>
+    </app-shell>
+  `,
+  styles: [`
+    .saved-list{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}.saved{padding:16px}
+    .where{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px;color:var(--muted);font-size:.75rem}
+    h2{margin:0;font-size:.95rem}h2 a:hover{color:var(--accent)}
+  `],
+})
+export class SavedComponent {
+  private readonly itemsService = inject(ItemsService);
+
+  protected readonly difficultyLabel = difficultyLabel;
+  protected readonly saved = signal<SavedPage | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+
+  constructor() {
+    this.load(0);
+  }
+
+  protected load(page: number): void {
+    this.loadError.set(null);
+    this.itemsService.listSavedItems(page).subscribe({
+      next: (result) => this.saved.set(result),
+      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your saved questions.')),
+    });
+  }
+}

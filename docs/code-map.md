@@ -13,6 +13,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/topics` | `features/topics/` | topics, toast |
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, toast |
+| `/saved` | `features/saved/` | items |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
 | `/items/:id` | `features/item-view/` | items, topics, subtopics, progress, toast |
 | `/study/:topicId` | `features/study/` | progress, topics |
