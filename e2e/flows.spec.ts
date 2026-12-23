@@ -48,10 +48,10 @@ test('a pasted AI answer is imported from the admin page', async ({ page }) => {
     route.fulfill({ json: { received: 1, added: 1, duplicates: 0, rejected: [] } }),
   );
   await page.goto('/admin');
-  await page.getByRole('button', { name: 'Question drafts' }).click();
+  await page.getByRole('button', { name: 'Add questions' }).click();
   await page.getByLabel('Answer (JSON)').fill('[{"question":"x"}]');
-  await page.getByRole('button', { name: 'Import as drafts' }).click();
-  await expect(page.getByText('Added 1 of 1 as drafts')).toBeVisible();
+  await page.getByRole('button', { name: 'Import questions' }).click();
+  await expect(page.getByText('Added 1 of 1')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

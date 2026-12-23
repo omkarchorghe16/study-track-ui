@@ -5,7 +5,7 @@ import { CatalogDraftsService } from '../../core/services/catalog-drafts.service
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-/** Copy a prompt into an AI chat, paste its JSON answer back, and get drafts to approve. */
+/** Copy a prompt into an AI chat, paste its JSON answer back, and publish the questions. */
 @Component({
   selector: 'app-question-import',
   imports: [ErrorBannerComponent],
@@ -13,7 +13,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     <section class="card import" aria-labelledby="import-heading">
       <h2 id="import-heading">Import from an AI chat</h2>
       <p class="text-muted">
-        Copy the prompt for the topic chosen above, paste it into Claude, then paste the answer here. Everything arrives as a draft.
+        Copy the prompt for the topic chosen above, paste it into Claude, then paste the answer here. They are published at once.
       </p>
       <button type="button" class="btn" [disabled]="busy()" (click)="copyPrompt()">Copy prompt</button>
       @if (prompt()) {
@@ -24,13 +24,13 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       </label>
       <label class="field"><span>Or choose a .json file</span><input type="file" accept=".json,.txt" (change)="readFile($event)" /></label>
       <button type="button" class="btn btn-primary" [disabled]="busy() || !text().trim()" (click)="send()">
-        {{ busy() ? 'Working…' : 'Import as drafts' }}
+        {{ busy() ? 'Working…' : 'Import questions' }}
       </button>
       @if (error()) {
         <app-error-banner [message]="error()" />
       }
       @if (result(); as done) {
-        <p role="status">Added {{ done.added }} of {{ done.received }} as drafts; {{ done.duplicates }} were already there.</p>
+        <p role="status">Added {{ done.added }} of {{ done.received }}; {{ done.duplicates }} were already there.</p>
         @if (done.rejected.length) {
           <ul class="form-error">
             @for (reason of done.rejected.slice(0, 20); track $index) {

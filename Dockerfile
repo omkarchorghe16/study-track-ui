@@ -15,6 +15,6 @@ COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/12-resolver.envsh /docker-entrypoint.d/12-resolver.envsh
 COPY --from=build /app/dist/study-track-ui/browser /usr/share/nginx/html
 # Where /api is forwarded: a Compose service, a Kubernetes service, or the Mac host (host.docker.internal).
-ENV API_UPSTREAM=http://study-track-api:8083
+ENV API_UPSTREAM=http://study-track-api:8084
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1

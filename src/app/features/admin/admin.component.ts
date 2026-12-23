@@ -114,9 +114,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 })
 export class AdminComponent {
   protected readonly menu: readonly { id: AdminSection; label: string }[] = [
-    { id: 'visibility', label: 'Catalog visibility' },
+    { id: 'visibility', label: 'Roles and topics' },
     { id: 'content', label: 'Subtopics & questions' },
-    { id: 'drafts', label: 'Question drafts' },
+    { id: 'drafts', label: 'Add questions' },
     { id: 'import', label: 'Import CSV' },
     { id: 'explanations', label: 'AI explanations' },
     { id: 'ai', label: 'AI switches' },

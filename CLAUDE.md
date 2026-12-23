@@ -30,7 +30,7 @@ Before any code change, use the `angular-coding-standards` skill
 ## Commands
 
 ```bash
-npm start                                   # ng serve on 4201 with proxy.conf.json (/api -> 8083)
+npm start                                   # ng serve on 4201 with proxy.conf.json (/api -> 8084)
 npx ng build                                # production build; must have no errors or budget warnings
 npm run typecheck                           # tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 bash scripts/check-docs.sh                  # docs match the code
@@ -47,10 +47,10 @@ Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves
 
 ## Related repositories (siblings in ../)
 
-- `study-track-api` (8083): the only backend. Flyway migrations; keep its H2 `test-schema.sql` in step.
+- `study-track-api` (8084): the only backend. Flyway migrations; keep its H2 `test-schema.sql` in step.
 
 ## Before debugging "no data" problems
 
-Check that the API was started after the relevant change (`lsof -nP -iTCP:8083 -sTCP:LISTEN`). `ng serve`
+Check that the API was started after the relevant change (`lsof -nP -iTCP:8084 -sTCP:LISTEN`). `ng serve`
 loads `proxy.conf.json` only at startup. A `200` whose body is `<!doctype html>` means the dev server is
 not proxying that path; a `502`/`504` means the proxy works but the API is not running.

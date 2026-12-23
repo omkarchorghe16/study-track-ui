@@ -42,7 +42,12 @@ describe('CommandPaletteComponent', () => {
     fixture.detectChanges();
 
     const options = Array.from(page.querySelectorAll<HTMLElement>('[role="option"]'));
-    expect(options.map((option) => option.querySelector('span')!.textContent)).toEqual(['Multithreading', 'Threads', 'What is a thread?']);
+    expect(options.map((option) => option.querySelector('span')!.textContent)).toEqual([
+      'Multithreading',
+      'Threads',
+      'What is a thread?',
+      'All questions matching “multi-threading”',
+    ]);
     options[1].click();
     expect(navigate.calls).toEqual([['/subtopics', 7, 'study']]);
     vi.useRealTimers();

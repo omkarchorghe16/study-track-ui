@@ -13,4 +13,4 @@ services:
     ports:
       - "127.0.0.1:${UI_PORT:-8088}:80"
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8083}
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8084}

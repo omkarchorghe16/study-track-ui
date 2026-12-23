@@ -49,6 +49,11 @@ sed "s|study-track-ui:REPLACE_WITH_LOCAL_TAG|${image}|" "${repo_root}/k8s/deploy
 kubectl rollout restart --namespace dev deployment/study-track-ui
 kubectl rollout status --namespace dev deployment/study-track-ui
 
+# Keep the Mac's disk in check: the image just deployed and the one before it stay (images in use are kept too).
+{ docker images "${image%:*}" --format '{{.CreatedAt}}|{{.Tag}}' | sort -r | cut -d'|' -f2 \
+    | grep -vxE "<none>|local|previous|${image##*:}" | tail -n +2 || true; } \
+  | while read -r old_tag; do docker rmi "${image%:*}:${old_tag}" >/dev/null 2>&1 || true; done
+
 port_forward_log="$(mktemp)"
 kubectl port-forward --address 127.0.0.1 --namespace dev service/study-track-ui 18080:8091 >"$port_forward_log" 2>&1 &
 port_forward_pid=$!

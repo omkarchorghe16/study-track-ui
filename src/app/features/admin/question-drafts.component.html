@@ -1,6 +1,9 @@
 <section class="card panel">
-  <h2>Question drafts</h2>
-  <p class="text-muted">The AI drafts an easy, a medium and a hard question per subtopic. Nobody sees them until you approve.</p>
+  <h2>Add questions</h2>
+  <p class="text-muted">
+    The AI writes an easy, a medium and a hard question per subtopic. They are published at once; correct or hide one under Catalog content.
+    AI answers can be wrong.
+  </p>
   @if (error()) {
     <app-error-banner [message]="error()" />
   }
@@ -24,97 +27,15 @@
         </select>
       </label>
     </div>
-    <p>
-      {{ coverage().length - empty().length }} of {{ coverage().length }} subtopics have questions · {{ drafts().length }} drafts waiting
-    </p>
+    <p>{{ coverage().length - empty().length }} of {{ coverage().length }} subtopics have questions</p>
     <div class="actions-row">
       <button type="button" class="btn btn-primary" [disabled]="!!progress() || !empty().length" (click)="generate()">
-        {{ progress() ? 'Generating ' + progress() + '…' : 'Generate drafts' }}
+        {{ progress() ? 'Generating ' + progress() + '…' : 'Generate questions' }}
       </button>
-      @if (drafts().length) {
-        <button type="button" class="btn" [disabled]="busy()" (click)="approveAll()">Approve all {{ drafts().length }}</button>
-      }
     </div>
   } @else if (!error()) {
     <p class="skeleton" role="status">Loading…</p>
   }
 </section>
 
-@if (waiting()) {
-  <section class="card panel">
-    <p>
-      <strong>{{ waiting() }} drafts</strong> are waiting across all topics.
-    </p>
-    <button type="button" class="btn" [disabled]="busy()" (click)="confirming.set(true)">Approve every draft</button>
-  </section>
-}
-<app-confirm-dialog
-  [open]="confirming()"
-  heading="Approve every draft?"
-  [message]="waiting() + ' questions become visible without being read one by one. AI answers can be wrong.'"
-  confirmLabel="Approve all"
-  (confirmed)="approveEverything()"
-  (cancelled)="confirming.set(false)"
-></app-confirm-dialog>
-
 <app-question-import [topicId]="topicId()" (imported)="refresh()" />
-
-@for (draft of drafts(); track draft.id) {
-  <article class="card draft">
-    <p class="text-muted meta">
-      {{ draft.path }} · {{ typeLabels[draft.type] }} · {{ difficultyLabel(draft.difficulty)
-      }}{{ draft.aiModel ? ' · ' + draft.aiModel : '' }}
-    </p>
-    @if (editing() === draft.id) {
-      <form #form (submit)="$event.preventDefault(); save(draft, form)">
-        <label class="field"
-          ><span>Difficulty</span>
-          <select name="difficulty">
-            @for (level of difficulties; track level.value) {
-              <option [value]="level.value" [selected]="level.value === draft.difficulty">{{ level.label }}</option>
-            }
-          </select>
-        </label>
-        <label class="field"
-          ><span>Question</span><textarea name="question" required maxlength="4000" [value]="draft.question"></textarea>
-        </label>
-        <label class="field"><span>Short answer</span><textarea name="answer" required [value]="draft.answer"></textarea></label>
-        <label class="field"><span>Explanation</span><textarea name="explanation" [value]="draft.explanation ?? ''"></textarea></label>
-        <label class="field"><span>Code example</span><textarea name="codeExample" [value]="draft.codeExample ?? ''"></textarea></label>
-        <div class="actions-row">
-          <button type="submit" class="btn btn-small btn-primary" [disabled]="busy()">Save</button>
-          <button type="button" class="btn btn-small" (click)="editing.set(null)">Cancel</button>
-        </div>
-      </form>
-    } @else {
-      <h3>{{ draft.question }}</h3>
-      @if (draft.type === 'CODE_OUTPUT') {
-        <p class="form-error">AI is often wrong about what code prints. Run it before approving.</p>
-      }
-      @if (draft.options.length) {
-        <ol type="A">
-          @for (option of draft.options; track $index) {
-            <li [class.right]="$index === draft.correctOption">
-              {{ option }}
-              @if ($index === draft.correctOption) {
-                ✓
-              }
-            </li>
-          }
-        </ol>
-      }
-      <p>{{ draft.answer }}</p>
-      @if (draft.explanation) {
-        <p class="text-muted">{{ draft.explanation }}</p>
-      }
-      @if (draft.codeExample) {
-        <pre>{{ draft.codeExample }}</pre>
-      }
-      <div class="actions-row">
-        <button type="button" class="btn btn-small btn-success" [disabled]="busy()" (click)="approve([draft.id])">Approve</button>
-        <button type="button" class="btn btn-small" (click)="editing.set(draft.id)">Edit</button>
-        <button type="button" class="btn btn-small btn-danger" [disabled]="busy()" (click)="remove(draft)">Delete</button>
-      </div>
-    }
-  </article>
-}

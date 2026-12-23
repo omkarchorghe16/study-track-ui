@@ -154,6 +154,9 @@ export class CommandPaletteComponent {
         hint: `Question · ${question.topicName}`,
         run: go(['/subtopics', question.subtopicId, 'study'], { item: question.itemId }),
       })),
+      ...(found.questions.length
+        ? [{ label: `All questions matching “${query}”`, hint: 'Filter by type and difficulty', run: go(['/search'], { q: query }) }]
+        : []),
     ];
   });
 

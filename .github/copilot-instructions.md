@@ -7,7 +7,7 @@ Word/PDF notes and CSV import, saved to the topic at once. Its visual language f
 charcoal/dark surfaces, restrained borders, muted gray text, bright blue actions and small
 warm-yellow accents.
 
-The app talks only to `study-track-api` (port 8083) through relative `/api/...` paths served by the
+The app talks only to `study-track-api` (port 8084) through relative `/api/...` paths served by the
 dev proxy. Every page in the build plan up to Phase 6 is built; Phase 7 (accounts) is not started.
 
 ## Rules

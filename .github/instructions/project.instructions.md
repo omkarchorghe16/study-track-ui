@@ -9,8 +9,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Backend
 
-- `study-track-api` (8083) is the only backend. Services call relative `/api/v1/...` paths;
-  `proxy.conf.json` sends `/api` to `http://localhost:8083`. Never put a host in a service URL.
+- `study-track-api` (8084) is the only backend. Services call relative `/api/v1/...` paths;
+  `proxy.conf.json` sends `/api` to `http://localhost:8084`. Never put a host in a service URL.
 - `environment.apiDocsBaseUrl` is only for links that open on the API itself (Swagger UI).
 - There is no authentication; the API acts as its configured user (1). Never send a user id.
 - In Docker and Kubernetes the app is served by nginx (`nginx/default.conf.template`, `Dockerfile`), which forwards `/api` and the API
