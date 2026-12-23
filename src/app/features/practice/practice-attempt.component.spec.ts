@@ -29,9 +29,9 @@ describe('PracticeAttemptComponent', () => {
       [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === label)!.click();
       fixture.detectChanges();
     };
-    press('Show answer');
-    http.expectOne('/api/v1/items/9').flush({ id: 9, answerHtml: '<p>Keys to values.</p>' });
+    http.expectOne('/api/v1/items/9').flush({ id: 9, title: 'What is a map?', answerHtml: '<p>Keys to values.</p>' });
     fixture.detectChanges();
+    press('Show answer');
     press('I got it');
     const marked = http.expectOne('/api/v1/practice/3/answers/9');
     expect(marked.request.body).toEqual({ result: 'CORRECT' });

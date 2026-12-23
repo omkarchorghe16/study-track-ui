@@ -1,3 +1,5 @@
+import { bodyBeyondTitle } from '../../shared/question-body';
+import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, expand, forkJoin, map, of, catchError, reduce, switchMap } from 'rxjs';
@@ -28,6 +30,7 @@ const PAGE_SIZE = 100;
   selector: 'app-subtopic-study',
   standalone: true,
   imports: [
+    ChoiceListComponent,
     EmptyStateComponent,
     ErrorBannerComponent,
     ShellComponent,
@@ -69,15 +72,7 @@ export class SubtopicStudyComponent {
   protected readonly index = computed(() => this.questions().findIndex((each) => each.id === this.currentId()));
   protected readonly current = computed(() => this.questions()[this.index()] ?? null);
   /** The question's body, unless it only repeats the title. */
-  protected readonly questionBody = computed(() => {
-    const item = this.detail();
-    const html = item?.questionHtml;
-    if (!item || !html) {
-      return null;
-    }
-    const text = new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim();
-    return text === item.title.trim() && !/<(img|pre|code|table)\b/i.test(html) ? null : html;
-  });
+  protected readonly questionBody = computed(() => bodyBeyondTitle(this.detail()));
   protected readonly doneCount = computed(() => this.questions().filter((each) => each.status === 'DONE').length);
 
   constructor() {

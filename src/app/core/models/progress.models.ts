@@ -50,6 +50,9 @@ export interface DueItem {
   title: string;
   questionHtml?: string;
   answerHtml?: string;
+  choices?: string[];
+  correctOption?: number;
+  explanationHtml?: string;
   notesHtml?: string;
   difficulty: Difficulty;
   status: ItemStatus;

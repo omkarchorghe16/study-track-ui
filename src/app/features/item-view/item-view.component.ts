@@ -1,3 +1,4 @@
+import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -22,7 +23,15 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 @Component({
   selector: 'app-item-view',
   standalone: true,
-  imports: [ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent, ConfirmDialogComponent, ItemProgressPanelComponent],
+  imports: [
+    ChoiceListComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    RichContentComponent,
+    ConfirmDialogComponent,
+    ItemProgressPanelComponent,
+  ],
   template: `
     <app-shell>
       <article class="page-shell item-page">
@@ -64,10 +73,19 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
               <app-rich-content [html]="item.questionHtml"></app-rich-content>
             </section>
           }
+          @if (item.choices?.length) {
+            <app-choice-list [choices]="item.choices!" [correct]="item.correctOption" [revealed]="true"></app-choice-list>
+          }
           @if (item.itemType === 'QUESTION' || item.answerHtml) {
             <section class="card block" aria-labelledby="answer-heading">
               <h2 id="answer-heading" class="eyebrow">Answer</h2>
               <app-rich-content [html]="item.answerHtml" emptyText="No answer yet."></app-rich-content>
+              @if (item.explanationHtml) {
+                <details class="explain-more">
+                  <summary>Explain more</summary>
+                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                </details>
+              }
             </section>
           }
           @if (item.notesHtml) {

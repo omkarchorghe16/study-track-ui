@@ -595,3 +595,14 @@ li.card:hover {
 :root[data-width='wide'] {
   --reading-width: 1100px;
 }
+
+/* The longer answer, closed until asked for. */
+details.explain-more {
+  margin: 12px 0;
+
+  > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary);
+  }
+}

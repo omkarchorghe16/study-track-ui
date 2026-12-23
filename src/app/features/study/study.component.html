@@ -64,10 +64,24 @@
           <app-rich-content [html]="card.questionHtml"></app-rich-content>
         }
 
+        @if (card.choices?.length) {
+          <app-choice-list
+            [choices]="card.choices!"
+            [correct]="card.correctOption"
+            [revealed]="revealed()"
+            (chosen)="revealed.set(true)"
+          ></app-choice-list>
+        }
         @if (revealed()) {
           <section class="answer" aria-labelledby="answer-heading">
             <h3 id="answer-heading" class="eyebrow">Answer</h3>
             <app-rich-content [html]="card.answerHtml" emptyText="No answer yet. Add one from the item page."></app-rich-content>
+            @if (card.explanationHtml) {
+              <details class="explain-more">
+                <summary>Explain more</summary>
+                <app-rich-content [html]="card.explanationHtml"></app-rich-content>
+              </details>
+            }
             @if (card.notesHtml) {
               <h3 class="eyebrow">Notes</h3>
               <app-rich-content [html]="card.notesHtml"></app-rich-content>

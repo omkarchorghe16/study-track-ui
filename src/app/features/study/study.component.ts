@@ -1,3 +1,4 @@
+import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -21,7 +22,15 @@ const CARDS_PER_SESSION = 100;
 @Component({
   selector: 'app-study',
   standalone: true,
-  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent, ProgressBarComponent],
+  imports: [
+    ChoiceListComponent,
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    ShellComponent,
+    RouterLink,
+    RichContentComponent,
+    ProgressBarComponent,
+  ],
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },

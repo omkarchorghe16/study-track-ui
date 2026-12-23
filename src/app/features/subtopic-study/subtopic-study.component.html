@@ -47,13 +47,29 @@
           @if (questionBody(); as body) {
             <app-rich-content [html]="body"></app-rich-content>
           }
+          @if (item.choices?.length) {
+            <app-choice-list
+              [choices]="item.choices!"
+              [correct]="item.correctOption"
+              [revealed]="revealed()"
+              (chosen)="revealed.set(true)"
+            ></app-choice-list>
+          }
           @if (revealed()) {
             @if (item.answerHtml) {
               <app-rich-content [html]="item.answerHtml"></app-rich-content>
             } @else {
               <p class="text-muted">No answer yet.</p>
             }
-            <app-explanation-panel [itemId]="item.id"></app-explanation-panel>
+            <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
+              <summary>Explain more</summary>
+              @if (item.explanationHtml) {
+                <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+              }
+              @if (more.dataset['seen']) {
+                <app-explanation-panel [itemId]="item.id"></app-explanation-panel>
+              }
+            </details>
             @if (item.notesHtml) {
               <h3>Notes</h3>
               <app-rich-content [html]="item.notesHtml"></app-rich-content>

@@ -1,3 +1,4 @@
+import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, DestroyRef, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -51,6 +52,7 @@ const PAGE_SIZE = 20;
   selector: 'app-topic-detail',
   standalone: true,
   imports: [
+    ChoiceListComponent,
     ErrorBannerComponent,
     ShellComponent,
     RouterLink,

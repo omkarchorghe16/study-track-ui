@@ -50,7 +50,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 |---|---|
 | `shared/ui/` | error-banner, empty-state |
 | `core/http/` | http-policy interceptor (retry, timeout, one copy of identical reads, short cache) |
-| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, rich-content, explanation-view, progress-bar, toast-host, coming-soon (unused) |
+| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, progress-bar, toast-host, coming-soon (unused) |
 | `shared/editor/` | Quill image upload and paste handling, editor HTML helpers |
 | `shared/util/` | text file download, speech text |
 

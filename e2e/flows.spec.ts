@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { collectErrors, stubApi } from './support';
 
@@ -18,6 +19,7 @@ test('the main navigation moves between pages', async ({ page }) => {
 test('the jump-to box opens a page from the keyboard', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashboard');
   await page.locator('body').press('ControlOrMeta+k');
   await page.getByRole('combobox').fill('Settings');
   await page.getByRole('combobox').press('Enter');
@@ -49,5 +51,32 @@ test('a pasted AI answer is imported from the admin page', async ({ page }) => {
   await page.getByLabel('Answer (JSON)').fill('[{"question":"x"}]');
   await page.getByRole('button', { name: 'Import as drafts' }).click();
   await expect(page.getByText('Added 1 of 1 as drafts')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a multiple choice card is scored on the pick and can be explained', async ({ page }) => {
+  const errors = collectErrors(page);
+  const card = {
+    id: 1,
+    subtopicId: 1,
+    subtopicName: 'Sample subtopic',
+    itemType: 'QUESTION',
+    title: 'What is a sample?',
+    difficulty: 'EASY',
+    status: 'LEARNING',
+    reviewCount: 1,
+    answerHtml: '<p>An example.</p>',
+    choices: ['A guess', 'An example'],
+    correctOption: 1,
+    explanationHtml: '<p>Because it shows one.</p>',
+  };
+  await page.route('**/reviews/due*', (route) => route.fulfill({ json: { topicId: 1, dueCount: 1, newCount: 0, items: [card] } }));
+  await page.goto('/study/1');
+  await page.getByRole('button', { name: /A guess/ }).click();
+  await expect(page.getByText('Not quite.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /An example/ })).toContainText('right');
+  await page.getByText('Explain more').click();
+  await expect(page.getByText('Because it shows one.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });

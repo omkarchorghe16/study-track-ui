@@ -1,0 +1,40 @@
+.choices {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+
+  &:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+
+  &.right {
+    border-color: var(--positive);
+    border-width: 2px;
+  }
+
+  &.wrong {
+    border-color: var(--negative);
+    border-width: 2px;
+  }
+}
+
+.mark {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.verdict {
+  font-weight: 600;
+}

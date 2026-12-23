@@ -45,29 +45,52 @@
         <article class="card question">
           <span class="badge" [class]="q.difficulty.toLowerCase()">{{ difficultyLabel(q.difficulty) }}</span>
           <h2>{{ q.title }}</h2>
-          @if (answer(); as item) {
-            @if (item.answerHtml) {
-              <app-rich-content [html]="item.answerHtml"></app-rich-content>
-            } @else {
-              <p class="text-muted">No answer is stored for this question.</p>
+          @if (item(); as item) {
+            @if (body(); as html) {
+              <app-rich-content [html]="html"></app-rich-content>
             }
-            <div class="marks" role="group" aria-label="Mark your answer">
-              @for (result of results; track result.value) {
-                <button
-                  type="button"
-                  class="btn"
-                  [class.btn-primary]="q.result === result.value"
-                  [attr.aria-pressed]="q.result === result.value"
-                  [disabled]="saving()"
-                  (click)="mark(result.value)"
-                >
-                  {{ result.label }}
-                </button>
+            @if (item.choices?.length) {
+              <app-choice-list
+                [choices]="item.choices!"
+                [correct]="item.correctOption"
+                [revealed]="revealed() || !!q.result"
+                (chosen)="choose($event)"
+              ></app-choice-list>
+            }
+            @if (revealed() || (item.choices?.length && q.result)) {
+              @if (item.answerHtml) {
+                <app-rich-content [html]="item.answerHtml"></app-rich-content>
+              } @else {
+                <p class="text-muted">No answer is stored for this question.</p>
               }
-            </div>
+              @if (item.explanationHtml) {
+                <details class="explain-more">
+                  <summary>Explain more</summary>
+                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                </details>
+              }
+              @if (!item.choices?.length) {
+                <div class="marks" role="group" aria-label="Mark your answer">
+                  @for (result of results; track result.value) {
+                    <button
+                      type="button"
+                      class="btn"
+                      [class.btn-primary]="q.result === result.value"
+                      [attr.aria-pressed]="q.result === result.value"
+                      [disabled]="saving()"
+                      (click)="mark(result.value)"
+                    >
+                      {{ result.label }}
+                    </button>
+                  }
+                </div>
+              }
+            } @else if (!item.choices?.length) {
+              <p class="text-muted">Answer out loud or on paper, then compare.</p>
+              <button type="button" class="btn btn-primary" (click)="revealed.set(true)">Show answer</button>
+            }
           } @else {
-            <p class="text-muted">Answer out loud or on paper, then compare.</p>
-            <button type="button" class="btn btn-primary" (click)="reveal()">Show answer</button>
+            <p class="skeleton" role="status">Loading the question…</p>
           }
         </article>
         <div class="controls">

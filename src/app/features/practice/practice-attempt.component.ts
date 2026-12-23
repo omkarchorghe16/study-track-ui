@@ -1,3 +1,5 @@
+import { bodyBeyondTitle } from '../../shared/question-body';
+import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, DestroyRef, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudyItem, difficultyLabel } from '../../core/models/item.models';
@@ -20,7 +22,7 @@ const RESULTS: readonly { value: PracticeResult; label: string }[] = [
 @Component({
   selector: 'app-practice-attempt',
   standalone: true,
-  imports: [ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
+  imports: [ChoiceListComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
   templateUrl: './practice-attempt.component.html',
   styleUrl: './practice-attempt.component.scss',
 })
@@ -37,7 +39,10 @@ export class PracticeAttemptComponent {
   protected readonly attempt = signal<PracticeAttempt | null>(null);
   protected readonly index = signal(0);
   protected readonly secondsLeft = signal<number | null>(null);
-  protected readonly answer = signal<StudyItem | null>(null);
+  protected readonly item = signal<StudyItem | null>(null);
+  protected readonly revealed = signal(false);
+  protected readonly body = computed(() => bodyBeyondTitle(this.item()));
+  private readonly itemId = computed(() => (this.finished() ? null : (this.question()?.itemId ?? null)));
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
 
@@ -60,7 +65,6 @@ export class PracticeAttemptComponent {
       untracked(() => {
         this.attempt.set(null);
         this.index.set(0);
-        this.answer.set(null);
       });
       const request = this.practiceService.getAttempt(id).subscribe({
         next: (attempt) => {
@@ -79,31 +83,34 @@ export class PracticeAttemptComponent {
       });
       onCleanup(() => request.unsubscribe());
     });
+    effect((onCleanup) => {
+      const itemId = this.itemId();
+      this.item.set(null);
+      this.revealed.set(false);
+      if (itemId === null) {
+        return;
+      }
+      const request = this.itemsService.getItem(itemId).subscribe({
+        next: (item) => this.item.set(item),
+        error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not load the question.')),
+      });
+      onCleanup(() => request.unsubscribe());
+    });
   }
 
   protected goTo(index: number): void {
     if (this.attempt()?.questions[index]) {
       this.index.set(index);
-      this.answer.set(null);
     }
   }
 
-  protected reveal(): void {
-    const question = this.question();
-    if (!question) {
-      return;
-    }
-    this.itemsService.getItem(question.itemId).subscribe({
-      next: (item) => {
-        if (this.question()?.itemId === item.id) {
-          this.answer.set(item);
-        }
-      },
-      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not load the answer.')),
-    });
+  /** A multiple choice pick is the mark; the learner reads the answer and moves on themself. */
+  protected choose(right: boolean): void {
+    this.revealed.set(true);
+    this.mark(right ? 'CORRECT' : 'WRONG', false);
   }
 
-  protected mark(result: PracticeResult): void {
+  protected mark(result: PracticeResult, advance = true): void {
     const question = this.question();
     if (!question || this.saving()) {
       return;
@@ -113,7 +120,9 @@ export class PracticeAttemptComponent {
       next: (attempt) => {
         this.saving.set(false);
         this.show(attempt);
-        this.goTo(this.index() + 1);
+        if (advance) {
+          this.goTo(this.index() + 1);
+        }
       },
       error: (error: unknown) => {
         this.saving.set(false);

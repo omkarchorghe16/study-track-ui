@@ -43,6 +43,11 @@ export interface StudyItem {
   title: string;
   questionHtml?: string;
   answerHtml?: string;
+  /** Multiple choice options; empty for other questions. */
+  choices?: string[];
+  correctOption?: number;
+  /** The longer answer, shown when the learner asks for it. */
+  explanationHtml?: string;
   notesHtml?: string;
   difficulty: Difficulty;
   source: 'MANUAL' | 'IMPORT' | 'CATALOG';

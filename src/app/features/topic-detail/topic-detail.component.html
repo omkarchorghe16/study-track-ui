@@ -278,8 +278,22 @@
                             }
                           </button>
                         }
+                        @if (detail.choices?.length) {
+                          <app-choice-list [choices]="detail.choices!" [correct]="detail.correctOption" [revealed]="true"></app-choice-list>
+                        }
                         <app-rich-content [html]="detail.answerHtml"></app-rich-content>
-                        <app-explanation-panel [itemId]="item.id" (loaded)="onExplanationLoaded(item.id, $event)"></app-explanation-panel>
+                        <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
+                          <summary>Explain more</summary>
+                          @if (detail.explanationHtml) {
+                            <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
+                          }
+                          @if (more.dataset['seen']) {
+                            <app-explanation-panel
+                              [itemId]="item.id"
+                              (loaded)="onExplanationLoaded(item.id, $event)"
+                            ></app-explanation-panel>
+                          }
+                        </details>
                         @if (detail.notesHtml) {
                           <h3>Notes</h3>
                           <app-rich-content [html]="detail.notesHtml"></app-rich-content>
