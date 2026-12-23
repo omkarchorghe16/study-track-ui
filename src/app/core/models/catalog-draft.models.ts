@@ -41,3 +41,11 @@ export interface DraftUpdate {
   explanation?: string;
   codeExample?: string;
 }
+
+/** Result of POST /api/v1/admin/catalog/questions/import. */
+export interface BankImportResult {
+  received: number;
+  added: number;
+  duplicates: number;
+  rejected: string[];
+}

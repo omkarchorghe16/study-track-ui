@@ -38,3 +38,16 @@ test('creating a topic closes the dialog', async ({ page }) => {
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('a pasted AI answer is imported from the admin page', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/api/v1/admin/catalog/questions/import', (route) =>
+    route.fulfill({ json: { received: 1, added: 1, duplicates: 0, rejected: [] } }),
+  );
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Question drafts' }).click();
+  await page.getByLabel('Answer (JSON)').fill('[{"question":"x"}]');
+  await page.getByRole('button', { name: 'Import as drafts' }).click();
+  await expect(page.getByText('Added 1 of 1 as drafts')).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -40,6 +40,8 @@
   }
 </section>
 
+<app-question-import [topicId]="topicId()" (imported)="refresh()" />
+
 @for (draft of drafts(); track draft.id) {
   <article class="card draft">
     <p class="text-muted meta">

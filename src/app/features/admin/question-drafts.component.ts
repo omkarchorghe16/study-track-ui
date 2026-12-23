@@ -8,11 +8,12 @@ import { CatalogDraftsService } from '../../core/services/catalog-drafts.service
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { QuestionImportComponent } from './question-import.component';
 
 /** Draft catalog questions with AI, then read, correct and approve them. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [ErrorBannerComponent],
+  imports: [ErrorBannerComponent, QuestionImportComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
   styleUrl: './question-drafts.component.scss',
@@ -130,7 +131,7 @@ export class QuestionDraftsComponent {
     });
   }
 
-  private refresh(): void {
+  protected refresh(): void {
     const topicId = this.topicId();
     if (topicId === null) {
       return;
