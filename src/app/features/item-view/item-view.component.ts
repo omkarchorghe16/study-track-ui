@@ -1,3 +1,4 @@
+import { ReportAnswerComponent } from '../../shared/components/report-answer/report-answer.component';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +25,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   selector: 'app-item-view',
   standalone: true,
   imports: [
+    ReportAnswerComponent,
     ChoiceListComponent,
     ErrorBannerComponent,
     ShellComponent,
@@ -88,6 +90,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
               }
             </section>
           }
+          <app-report-answer [itemId]="item.id"></app-report-answer>
           @if (item.notesHtml) {
             <section class="card block" aria-labelledby="notes-heading">
               <h2 id="notes-heading" class="eyebrow">Notes</h2>

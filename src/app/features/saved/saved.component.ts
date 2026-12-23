@@ -1,6 +1,7 @@
+import { QuestionFilterComponent } from '../../shared/components/question-filter/question-filter.component';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SavedPage, difficultyLabel } from '../../core/models/item.models';
+import { QuestionFilter, SavedPage, difficultyLabel } from '../../core/models/item.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
@@ -12,7 +13,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-saved',
   standalone: true,
-  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
+  imports: [QuestionFilterComponent, EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -23,13 +24,20 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           </div>
         </header>
 
+        <app-question-filter [filter]="filter()" (filterChange)="narrow($event)"></app-question-filter>
         @if (loadError()) {
           <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load(0)" />
         }
         @if (saved(); as page) {
           @if (page.items.length === 0) {
             <app-empty-state
-              ><p>Nothing saved yet. Press Bookmark on a question, or add notes to it.</p>
+              ><p>
+                {{
+                  filter().difficulty || filter().kind
+                    ? 'Nothing saved matches these filters.'
+                    : 'Nothing saved yet. Press Bookmark on a question, or add notes to it.'
+                }}
+              </p>
               <a class="btn btn-primary" routerLink="/topics">Go to topics</a></app-empty-state
             >
           } @else {
@@ -106,13 +114,20 @@ export class SavedComponent {
   protected readonly saved = signal<SavedPage | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
+  protected readonly filter = signal<QuestionFilter>({});
+
   constructor() {
+    this.load(0);
+  }
+
+  protected narrow(filter: QuestionFilter): void {
+    this.filter.set(filter);
     this.load(0);
   }
 
   protected load(page: number): void {
     this.loadError.set(null);
-    this.itemsService.listSavedItems(page).subscribe({
+    this.itemsService.listSavedItems(page, this.filter()).subscribe({
       next: (result) => this.saved.set(result),
       error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your saved questions.')),
     });

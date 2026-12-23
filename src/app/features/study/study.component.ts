@@ -1,9 +1,10 @@
+import { ReportAnswerComponent } from '../../shared/components/report-answer/report-answer.component';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { difficultyLabel } from '../../core/models/item.models';
-import { DueItem, REVIEW_RESULTS, ReviewResult, reviewIntervalDays } from '../../core/models/progress.models';
+import { DueItem, REVIEW_RESULTS, ReviewResult } from '../../core/models/progress.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ProgressService } from '../../core/services/progress.service';
 import { TopicsService } from '../../core/services/topics.service';
@@ -23,6 +24,7 @@ const CARDS_PER_SESSION = 100;
   selector: 'app-study',
   standalone: true,
   imports: [
+    ReportAnswerComponent,
     ChoiceListComponent,
     EmptyStateComponent,
     ErrorBannerComponent,
@@ -113,7 +115,10 @@ export class StudyComponent {
   }
 
   protected intervalLabel(result: ReviewResult, card: DueItem): string {
-    const days = reviewIntervalDays(result, card.reviewCount);
+    const days = card.nextIntervals?.[result];
+    if (days === undefined) {
+      return '';
+    }
     return days === 1 ? '1 day' : `${days} days`;
   }
 

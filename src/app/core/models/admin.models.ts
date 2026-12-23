@@ -1,0 +1,45 @@
+import { Difficulty } from './item.models';
+import { QuestionType } from './catalog-draft.models';
+
+/** GET /api/v1/admin/catalog/topics/{id}/content */
+export interface ContentQuestion {
+  id: number;
+  question: string;
+  answer: string;
+  explanation?: string;
+  codeExample?: string;
+  difficulty: Difficulty;
+  type: QuestionType;
+  draft: boolean;
+  visible: boolean;
+}
+
+export interface ContentSubtopic {
+  catalogSubtopicId: number;
+  path: string;
+  visible: boolean;
+  questions: ContentQuestion[];
+}
+
+export interface SyncResult {
+  added: number;
+  /** Their subtopic is not in the person's copy of the topic. */
+  skipped: number;
+}
+
+/** GET /api/v1/admin/ai */
+export interface AiControls {
+  features: { feature: string; label: string; enabled: boolean }[];
+  dailyLimit: number;
+  usedToday: number;
+  topics: { topicId: number; name: string; aiEnabled: boolean }[];
+}
+
+/** GET /api/v1/admin/reports */
+export interface AnswerReport {
+  id: number;
+  itemId: number;
+  title: string;
+  note: string;
+  createdAt: string;
+}

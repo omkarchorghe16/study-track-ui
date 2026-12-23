@@ -1,3 +1,6 @@
+import { ReportsComponent } from './reports.component';
+import { AiControlsComponent } from './ai-controls.component';
+import { CatalogContentComponent } from './catalog-content.component';
 import { Component, inject, signal } from '@angular/core';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -6,7 +9,7 @@ import { CatalogImportComponent } from '../catalog/catalog-import.component';
 import { QuestionDraftsComponent } from './question-drafts.component';
 import { CatalogVisibilityComponent } from './catalog-visibility.component';
 
-type AdminSection = 'visibility' | 'drafts' | 'import' | 'explanations';
+type AdminSection = 'visibility' | 'content' | 'drafts' | 'import' | 'explanations' | 'ai' | 'reports';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Admin tools, chosen from a menu on the right. The API checks the admin right on every call. */
@@ -20,6 +23,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     CatalogImportComponent,
     CatalogExplanationsComponent,
     QuestionDraftsComponent,
+    CatalogContentComponent,
+    AiControlsComponent,
+    ReportsComponent,
   ],
   template: `
     <app-shell>
@@ -38,6 +44,15 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
               @switch (section()) {
                 @case ('visibility') {
                   <app-catalog-visibility></app-catalog-visibility>
+                }
+                @case ('content') {
+                  <app-catalog-content></app-catalog-content>
+                }
+                @case ('ai') {
+                  <app-ai-controls></app-ai-controls>
+                }
+                @case ('reports') {
+                  <app-reports></app-reports>
                 }
                 @case ('drafts') {
                   <app-question-drafts></app-question-drafts>
@@ -100,9 +115,12 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 export class AdminComponent {
   protected readonly menu: readonly { id: AdminSection; label: string }[] = [
     { id: 'visibility', label: 'Catalog visibility' },
+    { id: 'content', label: 'Subtopics & questions' },
     { id: 'drafts', label: 'Question drafts' },
     { id: 'import', label: 'Import CSV' },
     { id: 'explanations', label: 'AI explanations' },
+    { id: 'ai', label: 'AI switches' },
+    { id: 'reports', label: 'Reports' },
   ];
   protected readonly section = signal<AdminSection>('visibility');
   /** Null while the current user is being read. */

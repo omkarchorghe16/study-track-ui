@@ -85,6 +85,14 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                         [attr.aria-label]="'Open your ' + topic.name"
                         >Open</a
                       >
+                      <button
+                        type="button"
+                        class="btn btn-small"
+                        [attr.aria-label]="'Get new questions for ' + topic.name"
+                        (click)="getNewQuestions(topic)"
+                      >
+                        Get new questions
+                      </button>
                       <span class="added">✓ Added</span>
                     } @else {
                       <button
@@ -285,6 +293,16 @@ export class CatalogComponent {
         this.loadingSubtopics.set(false);
         this.subtopicsError.set(apiErrorMessage(error, 'Could not load the subtopics.'));
       },
+    });
+  }
+
+  protected getNewQuestions(topic: CatalogTopic): void {
+    this.catalogService.syncTopic(topic.id).subscribe({
+      next: ({ added, skipped }) =>
+        this.toastService.showSuccess(
+          `${added} new questions added to “${topic.name}”${skipped ? `; ${skipped} have no matching subtopic` : ''}.`,
+        ),
+      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not get new questions.')),
     });
   }
 

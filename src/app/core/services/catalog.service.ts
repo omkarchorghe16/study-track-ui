@@ -1,3 +1,4 @@
+import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -26,6 +27,15 @@ export class CatalogService {
   }
 
   /** Copies the catalog topic and its whole subtopic tree into the user's topics. */
+  /** Copies the catalog's new questions into the person's copy of the topic. */
+  syncTopic(catalogTopicId: number): Observable<SyncResult> {
+    return this.http.post<SyncResult>(`/api/v1/catalog/topics/${catalogTopicId}/sync`, null);
+  }
+
+  syncAll(): Observable<SyncResult> {
+    return this.http.post<SyncResult>('/api/v1/catalog/sync', null);
+  }
+
   enrollInTopic(catalogTopicId: number): Observable<Topic> {
     return this.http.post<Topic>(`${CATALOG_URL}/topics/${catalogTopicId}/enroll`, null);
   }

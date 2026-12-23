@@ -19,6 +19,11 @@
     cursor: default;
   }
 
+  &.selected {
+    border-color: var(--primary);
+    border-width: 2px;
+  }
+
   &.right {
     border-color: var(--positive);
     border-width: 2px;

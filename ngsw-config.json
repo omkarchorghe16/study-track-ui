@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/media/**",
+          "/*.{svg,png,woff2}"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "reading",
+      "urls": [
+        "/api/v1/topics",
+        "/api/v1/topics/**",
+        "/api/v1/subtopics/**",
+        "/api/v1/items/**",
+        "/api/v1/users/**",
+        "/api/v1/media/**",
+        "/api/v1/catalog/**",
+        "/api/v1/stats/**",
+        "/api/v1/reviews/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 500,
+        "maxAge": "14d",
+        "timeout": "5s"
+      }
+    }
+  ],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/api/**",
+    "!/swagger-ui/**",
+    "!/v3/**"
+  ]
+}

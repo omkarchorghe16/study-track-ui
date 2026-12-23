@@ -93,7 +93,8 @@ export class PracticeComponent {
     });
   }
 
-  protected start(): void {
+  /** A mock interview is the same test asked without answers and without a server time limit. */
+  protected start(interview = false): void {
     const topicId = this.topicId();
     if (topicId === null || this.starting()) {
       return;
@@ -106,10 +107,10 @@ export class PracticeComponent {
         subtopicIds: [...this.chosen()],
         difficulty: this.difficulty() || undefined,
         count: this.count(),
-        minutes: this.minutes() || undefined,
+        minutes: interview ? undefined : this.minutes() || undefined,
       })
       .subscribe({
-        next: (attempt) => this.router.navigate(['/practice', attempt.id]),
+        next: (attempt) => this.router.navigate([interview ? '/interview' : '/practice', attempt.id]),
         error: (error: unknown) => {
           this.starting.set(false);
           this.error.set(apiErrorMessage(error, 'Could not start the test.'));

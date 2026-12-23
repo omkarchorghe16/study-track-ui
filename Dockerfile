@@ -7,7 +7,9 @@ RUN npm ci
 COPY . .
 RUN npx ng build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.29-alpine
+# Security fixes published after the base image was built.
+RUN apk upgrade --no-cache
 # The official image fills /etc/nginx/templates/*.template from the environment when the container starts.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/12-resolver.envsh /docker-entrypoint.d/12-resolver.envsh

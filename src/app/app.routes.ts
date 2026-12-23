@@ -41,6 +41,11 @@ export const routes: Routes = [
     title: 'Practice · StudyTrack',
   },
   {
+    path: 'interview/:id',
+    loadComponent: () => import('./features/practice/interview.component').then((module) => module.InterviewComponent),
+    title: 'Mock interview · StudyTrack',
+  },
+  {
     path: 'practice/:id',
     loadComponent: () => import('./features/practice/practice-attempt.component').then((module) => module.PracticeAttemptComponent),
     title: 'Practice test · StudyTrack',

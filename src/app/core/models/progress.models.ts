@@ -22,16 +22,6 @@ export const REVIEW_RESULTS: readonly { value: ReviewResult; label: string }[] =
   { value: 'EASY', label: 'Easy' },
 ];
 
-/**
- * Days until the next review if the card gets `result` now, mirroring the API's ReviewScheduler:
- * AGAIN 1, HARD 2, GOOD 3 x max(1, earlier reviews), EASY 6 x max(1, earlier reviews), at most 365.
- */
-export function reviewIntervalDays(result: ReviewResult, earlierReviewCount: number): number {
-  const multiplier = Math.max(1, earlierReviewCount);
-  const days = { AGAIN: 1, HARD: 2, GOOD: 3 * multiplier, EASY: 6 * multiplier }[result];
-  return Math.min(days, 365);
-}
-
 /** Response of POST /api/v1/reviews. */
 export interface ReviewOutcome {
   itemId: number;
@@ -53,6 +43,8 @@ export interface DueItem {
   choices?: string[];
   correctOption?: number;
   explanationHtml?: string;
+  /** Days until the next review for each rating. */
+  nextIntervals?: Record<'AGAIN' | 'HARD' | 'GOOD' | 'EASY', number>;
   notesHtml?: string;
   difficulty: Difficulty;
   status: ItemStatus;

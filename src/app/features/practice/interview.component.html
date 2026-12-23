@@ -1,0 +1,104 @@
+<app-shell>
+  <section class="page-shell attempt">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a routerLink="/practice">Practice</a></nav>
+    @if (loadError()) {
+      <app-error-banner [message]="loadError()" />
+    }
+
+    @if (attempt(); as current) {
+      <header class="page-header">
+        <h1>{{ progress().reviewing ? 'Interview review' : 'Mock interview' }}: {{ current.topicName }}</h1>
+        @if (!progress().reviewing) {
+          <span class="clock" role="timer" aria-label="Time left for this question">{{ clock() }}</span>
+        }
+      </header>
+
+      @if (question(); as q) {
+        <p class="text-muted counter" role="status">
+          Question {{ progress().index + 1 }} of {{ current.questions.length }}
+          @if (!progress().reviewing && secondsLeft() === 0) {
+            · time is up, finish your sentence
+          }
+        </p>
+        <article class="card question">
+          <span class="badge" [class]="q.difficulty.toLowerCase()">{{ difficultyLabel(q.difficulty) }}</span>
+          <h2>{{ q.title }}</h2>
+          @if (item(); as item) {
+            @if (body(); as html) {
+              <app-rich-content [html]="html"></app-rich-content>
+            }
+            @if (!progress().reviewing) {
+              @if (item.choices?.length) {
+                <app-choice-list
+                  [choices]="item.choices!"
+                  [correct]="item.correctOption"
+                  [silent]="true"
+                  (pickedIndex)="pick(item.id, $event)"
+                ></app-choice-list>
+              }
+              <label class="field"
+                ><span>Your answer (say it aloud, or note it here)</span>
+                <textarea #notes rows="5" [value]="progress().notes[item.id] ?? ''" (input)="note(item.id, notes.value)"></textarea>
+              </label>
+              <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="next()">
+                {{ last() ? 'Finish answering' : 'Next question' }}
+              </button>
+            } @else {
+              @if (item.choices?.length) {
+                <app-choice-list [choices]="item.choices!" [correct]="item.correctOption" [revealed]="true"></app-choice-list>
+                <p>
+                  Your pick:
+                  {{ progress().picks[item.id] === undefined ? 'none' : item.choices![progress().picks[item.id]] }}
+                  · {{ q.result === 'CORRECT' ? 'Correct' : 'Wrong' }}
+                </p>
+              }
+              @if (!item.choices?.length) {
+                <app-answer-check
+                  [itemId]="item.id"
+                  [initial]="progress().notes[item.id] ?? ''"
+                  label="What you noted"
+                  (textChange)="note(item.id, $event)"
+                ></app-answer-check>
+              }
+              <h3>Model answer</h3>
+              <app-rich-content [html]="item.answerHtml" emptyText="No answer is stored for this question."></app-rich-content>
+              @if (item.explanationHtml) {
+                <details class="explain-more">
+                  <summary>Explain more</summary>
+                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                </details>
+              }
+              @if (!item.choices?.length) {
+                <div class="marks" role="group" aria-label="Mark your answer">
+                  @for (result of results; track result.value) {
+                    <button
+                      type="button"
+                      class="btn"
+                      [class.btn-primary]="q.result === result.value"
+                      [attr.aria-pressed]="q.result === result.value"
+                      [disabled]="saving()"
+                      (click)="mark(result.value)"
+                    >
+                      {{ result.label }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          } @else {
+            <p class="skeleton" role="status">Loading the question…</p>
+          }
+        </article>
+        @if (progress().reviewing) {
+          <div class="controls">
+            <button type="button" class="btn" [disabled]="progress().index === 0" (click)="show(progress().index - 1)">← Previous</button>
+            <button type="button" class="btn" [disabled]="last()" (click)="show(progress().index + 1)">Next →</button>
+            <button type="button" class="btn finish" (click)="finish()">See my score</button>
+          </div>
+        }
+      }
+    } @else if (!loadError()) {
+      <p class="skeleton" role="status">Loading the interview…</p>
+    }
+  </section>
+</app-shell>

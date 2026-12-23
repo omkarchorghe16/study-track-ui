@@ -42,7 +42,7 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
         <p class="form-error" role="alert">{{ error() }}</p>
       }
       <div class="suggestions">
-        @for (suggestion of suggestions; track suggestion) {
+        @for (suggestion of discussion()?.suggestions?.length ? discussion()!.suggestions! : suggestions; track suggestion) {
           <button type="button" class="btn btn-small" [disabled]="!canSend()" (click)="send(suggestion)">{{ suggestion }}</button>
         }
       </div>

@@ -1,9 +1,10 @@
+import { QuestionFilterComponent } from '../../shared/components/question-filter/question-filter.component';
 import { Component, DestroyRef, ElementRef, afterNextRender, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject as RxSubject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
-import { difficultyLabel, itemStatusLabel, itemTypeLabel } from '../../core/models/item.models';
+import { QuestionFilter, difficultyLabel, itemStatusLabel, itemTypeLabel } from '../../core/models/item.models';
 import { SearchPage, SearchResult } from '../../core/models/search.models';
 import { Topic } from '../../core/models/topic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
@@ -20,6 +21,7 @@ interface SearchRequest {
   query: string;
   topicId: number | null;
   page: number;
+  filter: QuestionFilter;
 }
 
 /**
@@ -30,7 +32,7 @@ interface SearchRequest {
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, FormsModule],
+  imports: [QuestionFilterComponent, EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, FormsModule],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -65,6 +67,7 @@ interface SearchRequest {
             </select>
           </label>
         </form>
+        <app-question-filter [filter]="filter()" (filterChange)="narrow($event)"></app-question-filter>
 
         @if (searchError()) {
           <app-error-banner [message]="searchError()" [retryable]="true" (retry)="retry()" />
@@ -213,6 +216,7 @@ export class SearchComponent {
   protected readonly searchError = signal<string | null>(null);
   protected readonly statusText = signal('');
 
+  protected readonly filter = signal<QuestionFilter>({});
   private readonly requests$ = new RxSubject<SearchRequest>();
   private lastRequest: SearchRequest | null = null;
 
@@ -229,7 +233,7 @@ export class SearchComponent {
           this.searching.set(true);
           this.searchError.set(null);
           this.lastRequest = request;
-          return this.searchService.searchItems(request.query, request.topicId, request.page, PAGE_SIZE).pipe(
+          return this.searchService.searchItems(request.query, request.topicId, request.page, PAGE_SIZE, request.filter).pipe(
             map((page): SearchPage | { error: unknown } => page),
             catchError((error: unknown) => of({ error })),
           );
@@ -251,6 +255,11 @@ export class SearchComponent {
 
   protected changeTopic(topicId: number | null): void {
     this.router.navigate([], { queryParams: { q: this.queryText.trim() || null, topic: topicId }, replaceUrl: true });
+  }
+
+  protected narrow(filter: QuestionFilter): void {
+    this.filter.set(filter);
+    this.startSearch(this.q() ?? '', this.topic() ?? null);
   }
 
   protected loadMore(): void {
@@ -277,7 +286,7 @@ export class SearchComponent {
       this.searchError.set(null);
       return;
     }
-    this.requests$.next({ query, topicId, page: 0 });
+    this.requests$.next({ query, topicId, page: 0, filter: untracked(this.filter) });
   }
 
   private updateUrl(): void {

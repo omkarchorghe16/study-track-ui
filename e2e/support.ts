@@ -70,6 +70,30 @@ const READS: [RegExp, unknown][] = [
   [/\/admin\/catalog\/visibility$/, [{ id: 1, name: 'Sample track', visible: true, topics: [] }]],
   [/\/admin\/catalog\/explanations\/status$/, { state: 'IDLE', total: 0, completed: 0, failed: 0, missing: 0, questions: 1 }],
   [/\/admin\/catalog\/topics\/\d+\/(coverage|drafts)$/, []],
+  [/\/admin\/catalog\/drafts\/count$/, { drafts: 2 }],
+  [
+    /\/admin\/catalog\/topics\/\d+\/content$/,
+    [
+      {
+        catalogSubtopicId: 1,
+        path: 'Sample subtopic',
+        visible: true,
+        questions: [
+          { id: 1, question: 'What is a sample?', answer: 'An example.', difficulty: 'EASY', type: 'THEORY', draft: false, visible: true },
+        ],
+      },
+    ],
+  ],
+  [
+    /\/admin\/ai$/,
+    {
+      features: [{ feature: 'CHAT', label: 'AI chat', enabled: true }],
+      dailyLimit: 300,
+      usedToday: 1,
+      topics: [{ topicId: 1, name: 'Sample topic', aiEnabled: true }],
+    },
+  ],
+  [/\/admin\/reports$/, [{ id: 1, itemId: 1, title: 'What is a sample?', note: 'Looks wrong.', createdAt: AT }]],
   [/\/admin\/catalog\/topics\/\d+\/import-prompt$/, { prompt: 'Sample prompt', subtopics: 1 }],
   [
     /\/stats\/overview$/,
@@ -162,6 +186,7 @@ export const SCREENS = [
   '/saved',
   '/practice',
   '/practice/1',
+  '/interview/1',
   '/notes',
   '/catalog',
   '/admin',

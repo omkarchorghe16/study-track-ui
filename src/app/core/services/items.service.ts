@@ -1,3 +1,5 @@
+import { QuestionFilter } from '../models/item.models';
+import { withFilter } from './question-filter-params';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -26,12 +28,21 @@ export class ItemsService {
     return this.http.get<SavedPage>(`${ITEMS_URL}/notes`, { params: new HttpParams().set('page', page).set('size', size) });
   }
 
-  listSavedItems(page = 0): Observable<SavedPage> {
-    return this.http.get<SavedPage>(`${ITEMS_URL}/saved`, { params: new HttpParams().set('page', page) });
+  listSavedItems(page = 0, filter: QuestionFilter = {}): Observable<SavedPage> {
+    return this.http.get<SavedPage>(`${ITEMS_URL}/saved`, { params: withFilter(new HttpParams().set('page', page), filter) });
   }
 
   getItem(itemId: number): Observable<StudyItem> {
     return this.http.get<StudyItem>(`${ITEMS_URL}/${itemId}`);
+  }
+
+  /** AI feedback on a typed answer; a suggestion, the learner still marks it. */
+  gradeAnswer(itemId: number, answer: string): Observable<{ result: 'CORRECT' | 'PARTLY' | 'WRONG'; feedback: string }> {
+    return this.http.post<{ result: 'CORRECT' | 'PARTLY' | 'WRONG'; feedback: string }>(`${ITEMS_URL}/${itemId}/grade`, { answer });
+  }
+
+  reportAnswer(itemId: number, note: string): Observable<void> {
+    return this.http.post<void>(`${ITEMS_URL}/${itemId}/reports`, { note });
   }
 
   createItem(request: ItemRequest): Observable<StudyItem> {

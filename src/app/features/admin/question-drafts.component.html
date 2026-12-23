@@ -40,6 +40,23 @@
   }
 </section>
 
+@if (waiting()) {
+  <section class="card panel">
+    <p>
+      <strong>{{ waiting() }} drafts</strong> are waiting across all topics.
+    </p>
+    <button type="button" class="btn" [disabled]="busy()" (click)="confirming.set(true)">Approve every draft</button>
+  </section>
+}
+<app-confirm-dialog
+  [open]="confirming()"
+  heading="Approve every draft?"
+  [message]="waiting() + ' questions become visible without being read one by one. AI answers can be wrong.'"
+  confirmLabel="Approve all"
+  (confirmed)="approveEverything()"
+  (cancelled)="confirming.set(false)"
+></app-confirm-dialog>
+
 <app-question-import [topicId]="topicId()" (imported)="refresh()" />
 
 @for (draft of drafts(); track draft.id) {

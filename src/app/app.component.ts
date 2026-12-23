@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -10,6 +10,23 @@ import { RouterOutlet } from '@angular/router';
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterOutlet],
-  template: `<router-outlet></router-outlet>`,
+  host: { '(window:online)': 'offline.set(false)', '(window:offline)': 'offline.set(true)' },
+  template: `
+    @if (offline()) {
+      <p class="offline" role="status">You are offline. You can read what you opened before; changes cannot be saved.</p>
+    }
+    <router-outlet></router-outlet>
+  `,
+  styles: `
+    .offline {
+      margin: 0;
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 0.84rem;
+      border-bottom: 1px solid var(--border);
+    }
+  `,
 })
-export class AppComponent {}
+export class AppComponent {
+  protected readonly offline = signal(!navigator.onLine);
+}

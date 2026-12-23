@@ -1,3 +1,5 @@
+import { AnswerCheckComponent } from '../../shared/components/answer-check/answer-check.component';
+import { ReportAnswerComponent } from '../../shared/components/report-answer/report-answer.component';
 import { bodyBeyondTitle } from '../../shared/question-body';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
@@ -30,6 +32,8 @@ const PAGE_SIZE = 100;
   selector: 'app-subtopic-study',
   standalone: true,
   imports: [
+    AnswerCheckComponent,
+    ReportAnswerComponent,
     ChoiceListComponent,
     EmptyStateComponent,
     ErrorBannerComponent,

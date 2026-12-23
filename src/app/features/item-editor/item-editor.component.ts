@@ -78,6 +78,10 @@ export class ItemEditorComponent {
   protected answerHtml: string | null = null;
   protected notesHtml: string | null = null;
   protected tagsText = '';
+  /** One option per line; empty when the question is not multiple choice. */
+  protected optionsText = '';
+  protected correctNumber = 1;
+  private hadOptions = false;
 
   constructor() {
     effect(() => {
@@ -112,6 +116,19 @@ export class ItemEditorComponent {
       difficulty: this.difficulty,
       tags: parseTags(this.tagsText),
     };
+    const choices = this.optionLines();
+    if (
+      choices.length === 1 ||
+      choices.length > 6 ||
+      (choices.length && !(this.correctNumber >= 1 && this.correctNumber <= choices.length))
+    ) {
+      this.saveError.set('Give 2 to 6 options and the number of the right one, or leave the options empty.');
+      return;
+    }
+    if (choices.length || this.hadOptions) {
+      request.choices = choices;
+      request.correctOption = choices.length ? this.correctNumber - 1 : undefined;
+    }
     const questionKey = `${request.subtopicId}|${title}|${request.questionHtml ?? ''}`;
     this.saving.set(true);
     this.saveError.set(null);
@@ -132,6 +149,13 @@ export class ItemEditorComponent {
       },
       error: () => this.submitItem(request),
     });
+  }
+
+  private optionLines(): string[] {
+    return this.optionsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
   }
 
   /** "Save anyway" after the duplicate warning. */
@@ -241,6 +265,9 @@ export class ItemEditorComponent {
     this.answerHtml = item.answerHtml ?? null;
     this.notesHtml = item.notesHtml ?? null;
     this.tagsText = item.tags.join(', ');
+    this.optionsText = (item.choices ?? []).join('\n');
+    this.correctNumber = (item.correctOption ?? 0) + 1;
+    this.hadOptions = !!item.choices?.length;
     this.loadedQuestionKey = `${item.subtopicId}|${item.title}|${item.questionHtml ?? ''}`;
   }
 }

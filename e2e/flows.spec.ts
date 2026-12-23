@@ -80,3 +80,33 @@ test('a multiple choice card is scored on the pick and can be explained', async 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('a mock interview asks without answers and then reviews', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/interview/1');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Mock interview');
+  await page.getByLabel('Your answer').fill('My own words');
+  await expect(page.getByText('An example.')).toBeHidden();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Finish answering' }).click();
+  await expect(page.getByText('Model answer')).toBeVisible();
+  await expect(page.getByLabel('What you noted')).toHaveValue('My own words');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+for (const [section, heading] of [
+  ['Subtopics & questions', 'Subtopics and questions'],
+  ['AI switches', 'AI switches and limit'],
+  ['Reports', 'Reported answers'],
+]) {
+  test(`the admin section ${section} is accessible`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/admin');
+    await page.getByRole('button', { name: section, exact: true }).click();
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page.locator('.skeleton')).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}

@@ -101,6 +101,24 @@ export interface ItemRequest {
   notesHtml: string | null;
   difficulty: Difficulty;
   tags: string[];
+  /** Left out keeps the options and explanation; an empty list removes the options. */
+  choices?: string[];
+  correctOption?: number;
+  explanationHtml?: string;
+}
+
+/** The kind of question, told by its tags. */
+export const QUESTION_KINDS = [
+  { value: 'THEORY', label: 'Theory' },
+  { value: 'MULTIPLE_CHOICE', label: 'Multiple choice' },
+  { value: 'CODE_OUTPUT', label: 'Code output' },
+  { value: 'CODING', label: 'Coding' },
+  { value: 'SCENARIO', label: 'Scenario' },
+] as const;
+
+export interface QuestionFilter {
+  difficulty?: Difficulty;
+  kind?: (typeof QUESTION_KINDS)[number]['value'];
 }
 
 /** Body of POST /items/duplicate-check; `itemId` is the item being edited, never reported. */

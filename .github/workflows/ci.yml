@@ -52,3 +52,25 @@ jobs:
 
       - name: Browser and accessibility tests
         run: npm run e2e
+
+  scan:
+    name: Dependency and image scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t study-track-ui:scan .
+
+      # Trivy is run from a digest, not from its GitHub Action: its release tags were tampered with in March 2026
+      # (GHSA-69fq-xp46-6x23). Check the advisories before moving to a newer version.
+      - name: Scan dependencies and secrets
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+          fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln,secret /src
+
+      - name: Scan the image
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+          image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln study-track-ui:scan

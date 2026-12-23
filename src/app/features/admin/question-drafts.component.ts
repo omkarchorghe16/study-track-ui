@@ -1,3 +1,5 @@
+import { AdminService } from '../../core/services/admin.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { concatMap, from, tap } from 'rxjs';
@@ -13,13 +15,14 @@ import { QuestionImportComponent } from './question-import.component';
 /** Draft catalog questions with AI, then read, correct and approve them. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [ErrorBannerComponent, QuestionImportComponent],
+  imports: [ConfirmDialogComponent, ErrorBannerComponent, QuestionImportComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
   styleUrl: './question-drafts.component.scss',
 })
 export class QuestionDraftsComponent {
   private readonly draftsService = inject(CatalogDraftsService);
+  private readonly adminService = inject(AdminService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -37,6 +40,9 @@ export class QuestionDraftsComponent {
   protected readonly editing = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
 
+  /** Drafts waiting in every topic together. */
+  protected readonly waiting = signal(0);
+  protected readonly confirming = signal(false);
   protected readonly empty = computed(() => this.coverage().filter((each) => each.published + each.drafts === 0));
 
   constructor() {
@@ -103,6 +109,19 @@ export class QuestionDraftsComponent {
     });
   }
 
+  protected approveEverything(): void {
+    this.confirming.set(false);
+    this.busy.set(true);
+    this.adminService.approveAllDrafts().subscribe({
+      next: (result) => {
+        this.busy.set(false);
+        this.toastService.showSuccess(`Approved ${result.approved}; added ${result.addedToMyTopics} to your topics.`);
+        this.refresh();
+      },
+      error: (error: unknown) => this.fail(error, 'Could not approve.'),
+    });
+  }
+
   protected approveAll(): void {
     this.approve(this.drafts().map((each) => each.id));
   }
@@ -136,6 +155,7 @@ export class QuestionDraftsComponent {
     if (topicId === null) {
       return;
     }
+    this.adminService.countDrafts().subscribe({ next: (count) => this.waiting.set(count?.drafts ?? 0), error: () => this.waiting.set(0) });
     this.draftsService.listCoverage(topicId).subscribe({
       next: (coverage) => this.topicId() === topicId && this.coverage.set(coverage),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the subtopics.')),

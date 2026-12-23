@@ -67,6 +67,10 @@
           <button type="submit" class="btn btn-primary" [disabled]="starting() || topicId() === null">
             {{ starting() ? 'Starting…' : 'Start test' }}
           </button>
+          <button type="button" class="btn" [disabled]="starting() || topicId() === null" (click)="start(true)">
+            Start mock interview
+          </button>
+          <p class="text-muted">A mock interview gives 2 minutes per question and shows no answers until the end.</p>
         </form>
       }
     } @else if (!error()) {

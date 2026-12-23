@@ -78,6 +78,16 @@
             (onEditorCreated)="labelEditor($event, 'Answer')"
           ></quill-editor>
         </div>
+        <div class="field-row">
+          <label class="field"
+            ><span>Multiple choice options (one per line, optional)</span>
+            <textarea name="options" rows="4" [(ngModel)]="optionsText"></textarea>
+          </label>
+          <label class="field"
+            ><span>Number of the right option</span>
+            <input name="correct" type="number" min="1" max="6" [(ngModel)]="correctNumber" />
+          </label>
+        </div>
         <div class="field">
           <span class="field-label">Notes</span>
           <quill-editor

@@ -52,6 +52,12 @@ server {
         proxy_set_header Host $http_host;
     }
 
+    # The offline worker and its file list must be re-read on every visit, or a new release is never picked up.
+    location ~ ^/(ngsw-worker\.js|safety-worker\.js|worker-basic\.min\.js|ngsw\.json)$ {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
     # Built files have a hash in their name, so they can be cached for a year; index.html must always be fresh.
     location ~* \.(?:js|css)$ {
         add_header Cache-Control "public, max-age=31536000, immutable";

@@ -1,0 +1,101 @@
+<h2>Subtopics and questions</h2>
+<p class="text-muted">
+  Untick to hide from learners. Deleting removes it from the catalog for good. Copies people already have are not changed.
+</p>
+@if (error()) {
+  <app-error-banner [message]="error()" />
+}
+<div class="row">
+  <label class="field"
+    ><span>Catalog topic</span>
+    <select #topic (change)="select(+topic.value)">
+      @for (option of topics(); track option.id) {
+        <option [value]="option.id" [selected]="option.id === topicId()">{{ option.name }}</option>
+      }
+    </select>
+  </label>
+  <button type="button" class="btn" (click)="sendToMyTopics()">Send new questions to my topics</button>
+</div>
+@if (content(); as subtopics) {
+  <p class="text-muted" role="status">{{ subtopics.length }} subtopics · {{ questionCount() }} questions</p>
+  @for (subtopic of subtopics; track subtopic.catalogSubtopicId) {
+    <section class="card subtopic">
+      <div class="row">
+        <label [class.off]="!subtopic.visible"
+          ><input #shown type="checkbox" [checked]="subtopic.visible" (change)="showSubtopic(subtopic, shown.checked)" />
+          {{ subtopic.path }} ({{ subtopic.questions.length }})</label
+        >
+        <button
+          type="button"
+          class="btn btn-small btn-ghost"
+          [attr.aria-label]="'Delete subtopic ' + subtopic.path"
+          (click)="doomed.set({ kind: 'subtopic', id: subtopic.catalogSubtopicId, name: subtopic.path })"
+        >
+          Delete
+        </button>
+      </div>
+      @if (subtopic.questions.length) {
+        <details>
+          <summary>Questions</summary>
+          @for (question of subtopic.questions; track question.id) {
+            <div class="question">
+              @if (editing() === question.id) {
+                <form #form (submit)="$event.preventDefault(); save(question, form)">
+                  <label class="field"
+                    ><span>Difficulty</span>
+                    <select name="difficulty">
+                      @for (level of difficulties; track level.value) {
+                        <option [value]="level.value" [selected]="level.value === question.difficulty">{{ level.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field"
+                    ><span>Question</span><textarea name="question" required [value]="question.question"></textarea>
+                  </label>
+                  <label class="field"
+                    ><span>Short answer</span><textarea name="answer" required [value]="question.answer"></textarea>
+                  </label>
+                  <label class="field"
+                    ><span>Explanation</span><textarea name="explanation" [value]="question.explanation ?? ''"></textarea>
+                  </label>
+                  <label class="field"
+                    ><span>Code example</span><textarea name="codeExample" [value]="question.codeExample ?? ''"></textarea>
+                  </label>
+                  <div class="actions-row">
+                    <button type="submit" class="btn btn-small btn-primary">Save</button>
+                    <button type="button" class="btn btn-small" (click)="editing.set(null)">Cancel</button>
+                  </div>
+                </form>
+              } @else {
+                <p [class.off]="!question.visible">{{ question.question }}</p>
+                <div class="row">
+                  <span class="text-muted">{{ difficultyLabel(question.difficulty) }}{{ question.draft ? ' · draft' : '' }}</span>
+                  <label
+                    ><input #on type="checkbox" [checked]="question.visible" (change)="showQuestion(question, on.checked)" /> Shown</label
+                  >
+                  <button type="button" class="btn btn-small" (click)="editing.set(question.id)">Edit</button>
+                  <button
+                    type="button"
+                    class="btn btn-small btn-ghost"
+                    (click)="doomed.set({ kind: 'question', id: question.id, name: question.question })"
+                  >
+                    Delete
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </details>
+      }
+    </section>
+  }
+} @else if (!error()) {
+  <p class="skeleton" role="status">Loading…</p>
+}
+<app-confirm-dialog
+  [open]="!!doomed()"
+  heading="Delete from the catalog?"
+  [message]="doomed()?.name ?? ''"
+  (confirmed)="deleteDoomed()"
+  (cancelled)="doomed.set(null)"
+></app-confirm-dialog>

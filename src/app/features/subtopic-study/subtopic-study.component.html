@@ -55,6 +55,9 @@
               (chosen)="revealed.set(true)"
             ></app-choice-list>
           }
+          @if (!item.choices?.length && item.answerHtml) {
+            <app-answer-check [itemId]="item.id"></app-answer-check>
+          }
           @if (revealed()) {
             @if (item.answerHtml) {
               <app-rich-content [html]="item.answerHtml"></app-rich-content>
@@ -74,6 +77,7 @@
               <h3>Notes</h3>
               <app-rich-content [html]="item.notesHtml"></app-rich-content>
             }
+            <app-report-answer [itemId]="item.id"></app-report-answer>
           } @else {
             <button type="button" class="btn btn-primary" (click)="revealed.set(true)">Show answer</button>
           }
