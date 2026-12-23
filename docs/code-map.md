@@ -14,6 +14,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
 | `/saved` | `features/saved/` | items |
+| `/practice`, `/practice/:id` | `features/practice/` | practice, topics, subtopics, items, toast |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
 | `/items/:id` | `features/item-view/` | items, topics, subtopics, progress, toast |
 | `/study/:topicId` | `features/study/` | progress, topics |

@@ -31,6 +31,16 @@ export const routes: Routes = [
     title: 'Saved · StudyTrack',
   },
   {
+    path: 'practice',
+    loadComponent: () => import('./features/practice/practice.component').then((module) => module.PracticeComponent),
+    title: 'Practice · StudyTrack',
+  },
+  {
+    path: 'practice/:id',
+    loadComponent: () => import('./features/practice/practice-attempt.component').then((module) => module.PracticeAttemptComponent),
+    title: 'Practice test · StudyTrack',
+  },
+  {
     path: 'catalog',
     loadComponent: () => import('./features/catalog/catalog.component').then((module) => module.CatalogComponent),
     title: 'Catalog · StudyTrack',

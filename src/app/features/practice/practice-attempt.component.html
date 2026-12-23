@@ -1,0 +1,56 @@
+<app-shell>
+  <section class="page-shell attempt">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a routerLink="/practice">Practice</a></nav>
+    @if (loadError()) { <p class="load-error" role="alert">{{ loadError() }}</p> }
+
+    @if (attempt(); as current) {
+      <header class="page-header">
+        <h1>{{ current.topicName }}</h1>
+        @if (clock(); as time) { <span class="clock" role="timer" aria-label="Time left">{{ time }}</span> }
+      </header>
+
+      @if (finished()) {
+        <div class="card score">
+          <p><strong>{{ current.scorePercent }}%</strong> · {{ answered() }} of {{ current.questions.length }} answered</p>
+          <p class="text-muted">A correct answer counts 1, partly counts half.</p>
+          <a class="btn btn-primary" routerLink="/practice">New test</a>
+        </div>
+        <ol class="review">
+          @for (each of current.questions; track each.itemId) {
+            <li class="card">
+              <a [routerLink]="['/items', each.itemId]">{{ each.title }}</a>
+              <span class="text-muted">{{ each.subtopicName }}</span>
+              <span class="outcome" [class]="(each.result ?? 'none').toLowerCase()">{{ each.result === 'CORRECT' ? 'Correct' : each.result === 'PARTLY' ? 'Partly' : each.result === 'WRONG' ? 'Wrong' : 'Not answered' }}</span>
+            </li>
+          }
+        </ol>
+      } @else if (question(); as q) {
+        <p class="text-muted counter" role="status">Question {{ index() + 1 }} of {{ current.questions.length }} · {{ answered() }} answered</p>
+        <article class="card question">
+          <span class="badge" [class]="q.difficulty.toLowerCase()">{{ difficultyLabel(q.difficulty) }}</span>
+          <h2>{{ q.title }}</h2>
+          @if (answer(); as item) {
+            @if (item.answerHtml) { <app-rich-content [html]="item.answerHtml"></app-rich-content> }
+            @else { <p class="text-muted">No answer is stored for this question.</p> }
+            <div class="marks" role="group" aria-label="Mark your answer">
+              @for (result of results; track result.value) {
+                <button type="button" class="btn" [class.btn-primary]="q.result === result.value" [attr.aria-pressed]="q.result === result.value"
+                        [disabled]="saving()" (click)="mark(result.value)">{{ result.label }}</button>
+              }
+            </div>
+          } @else {
+            <p class="text-muted">Answer out loud or on paper, then compare.</p>
+            <button type="button" class="btn btn-primary" (click)="reveal()">Show answer</button>
+          }
+        </article>
+        <div class="controls">
+          <button type="button" class="btn" [disabled]="index() === 0" (click)="goTo(index() - 1)">← Previous</button>
+          <button type="button" class="btn" [disabled]="index() + 1 >= current.questions.length" (click)="goTo(index() + 1)">Skip →</button>
+          <button type="button" class="btn finish" (click)="finish()">Finish test</button>
+        </div>
+      }
+    } @else if (!loadError()) {
+      <p class="text-muted" role="status">Loading the test…</p>
+    }
+  </section>
+</app-shell>

@@ -12,6 +12,7 @@
           <button type="button" class="btn" (click)="csvDialogOpen.set(true)">Import CSV</button>
           @if (current.itemCount) {
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
+            <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
           }
           <button type="button" class="btn btn-danger" (click)="askDeleteTopic()">Delete topic</button>
         </div>

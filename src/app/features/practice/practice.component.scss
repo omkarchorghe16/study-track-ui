@@ -1,0 +1,11 @@
+.setup { display: grid; gap: 14px; padding: 20px; max-width: 640px; }
+fieldset { border: 1px solid var(--border); border-radius: 8px; max-height: 220px; overflow: auto; margin: 0; }
+legend { font-size: .76rem; color: var(--muted); }
+.check { display: block; padding: 3px 0; font-size: .85rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 14px; }
+.setup .btn { justify-self: start; }
+h2 { font-size: 1rem; margin: 24px 0 10px; }
+.history { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; max-width: 640px; }
+.history li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; font-size: .85rem; }
+.history a { font-weight: 700; }
+.history strong { margin-left: auto; }
