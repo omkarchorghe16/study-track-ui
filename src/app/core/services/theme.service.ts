@@ -10,7 +10,18 @@ export const THEME_MODES: readonly { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Same as my system' },
 ];
 
+/** Colour sets; each has a dark and a light version in `styles/_palettes.scss`. */
+export type Palette = 'classic' | 'midnight' | 'mocha' | 'nord';
+
+export const PALETTES: readonly { value: Palette; label: string; hint: string }[] = [
+  { value: 'classic', label: 'Classic', hint: 'Neutral grey and blue' },
+  { value: 'midnight', label: 'Midnight', hint: 'Near black with indigo' },
+  { value: 'mocha', label: 'Mocha', hint: 'Soft pastels, inspired by Catppuccin' },
+  { value: 'nord', label: 'Nord', hint: 'Cool blue grey, calm' },
+];
+
 const STORAGE_KEY = 'studytrack.theme';
+const PALETTE_KEY = 'studytrack.palette';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 /**
@@ -24,6 +35,8 @@ export class ThemeService {
 
   readonly mode = signal<ThemeMode>('dark');
 
+  readonly palette = signal<Palette>('midnight');
+
   constructor() {
     this.darkQuery?.addEventListener('change', () => this.applyTheme());
   }
@@ -31,6 +44,7 @@ export class ThemeService {
   /** Applies the saved choice; called once at startup. */
   applyStoredTheme(): void {
     this.mode.set(readStoredMode(this.document));
+    this.palette.set(readStoredPalette(this.document));
     this.applyTheme();
   }
 
@@ -44,10 +58,30 @@ export class ThemeService {
     this.applyTheme();
   }
 
+  changePalette(palette: Palette): void {
+    this.palette.set(palette);
+    try {
+      this.document.defaultView?.localStorage.setItem(PALETTE_KEY, palette);
+    } catch {
+      // Same as changeMode: without storage the choice lasts until the page is reloaded.
+    }
+    this.applyTheme();
+  }
+
   private applyTheme(): void {
     const mode = this.mode();
     const resolved = mode === 'system' ? (this.darkQuery?.matches === false ? 'light' : 'dark') : mode;
     this.document.documentElement.dataset['theme'] = resolved;
+    this.document.documentElement.dataset['palette'] = this.palette();
+  }
+}
+
+function readStoredPalette(document: Document): Palette {
+  try {
+    const stored = document.defaultView?.localStorage.getItem(PALETTE_KEY);
+    return PALETTES.find((each) => each.value === stored)?.value ?? 'midnight';
+  } catch {
+    return 'midnight';
   }
 }
 

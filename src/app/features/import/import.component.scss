@@ -20,7 +20,7 @@ h2{margin:0 0 14px;font-size:1rem}
 .candidate-title{padding:0;border:0;background:none;color:var(--text);font-weight:600;font-size:.9rem;text-align:left;overflow-wrap:anywhere}
 .candidate-title:hover{color:var(--accent)}
 .candidate-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.74rem}
-.badge.info{background:#4b8cff1c;color:var(--info-text)}
+.badge.info{background:color-mix(in srgb,var(--primary) 11%,transparent);color:var(--info-text)}
 .badge.info.low{background:#f2ca631c;color:var(--warning-text)}
 .badge.warn{background:#eb707b1c;color:var(--negative-text)}
 .candidate-body{padding:10px 12px;border-radius:7px;background:var(--sunken);min-width:0}

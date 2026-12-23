@@ -51,9 +51,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   series, a tooltip on hover and keyboard focus, and a table view.
 - The resume point is saved (best effort, errors ignored) when an item opens and when a subtopic is
   selected. Rating-interval hints use `reviewIntervalDays`, which must match the API's `ReviewScheduler`.
-- Colours: use the CSS variables from `styles.scss`, never hex colours, so both themes work (semi-transparent
-  tints such as `#4b8cff1c` are fine). Add a new variable to both the `:root` and the
-  `:root[data-theme=light]` blocks.
+- Colours: use the CSS variables from `styles.scss`, never hex colours, so every theme works; tint with
+  `color-mix(in srgb,var(--primary) 12%,transparent)`. Add a new variable to the `:root` and
+  `:root[data-theme=light]` blocks and to every palette in `src/styles/_palettes.scss`.
 - Report the result of an action (save, delete, approve, a failed quick action) with `ToastService`; keep
   load errors and form errors inline with `apiErrorMessage`.
 - Keyboard shortcuts (study mode) must ignore keys while typing in a field, with modifier keys, or inside

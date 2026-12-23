@@ -9,61 +9,58 @@ interface NavLink {
   icon: string;
 }
 
-/** Page frame for every product page: top bar with the main navigation and a right-hand tool rail. */
+/** Page frame for every product page: the main navigation in a sidebar (a scrolling top bar on phones). */
 @Component({
   selector: 'app-shell',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, ToastHostComponent],
   template: `
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="shell-layout">
-      <header class="topbar">
-        <a class="brand" routerLink="/dashboard"><span class="brand-mark" aria-hidden="true">✓</span><span>Study<b>Track</b></span></a>
-        <nav class="primary-nav" aria-label="Main navigation">
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="brand" routerLink="/dashboard" aria-label="StudyTrack dashboard"><span class="brand-mark" aria-hidden="true">✓</span><span class="name">Study<b>Track</b></span></a>
+        <nav aria-label="Main navigation">
           @for (link of links(); track link.path) {
-            <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
+            <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="link.label" [title]="link.label">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg><span>{{ link.label }}</span>
+            </a>
           }
         </nav>
-      </header>
-      <div class="workspace">
-        <main id="main-content" class="main-panel" tabindex="-1"><ng-content></ng-content></main>
-        <nav class="tool-rail" aria-label="Quick links">
-          @for (link of links(); track link.path) {
-            <a [routerLink]="link.path" routerLinkActive="active" [attr.aria-label]="link.label"><span aria-hidden="true">{{ link.icon }}</span><small aria-hidden="true">{{ link.label }}</small></a>
-          }
-        </nav>
-      </div>
+      </aside>
+      <main id="main-content" class="main-panel" tabindex="-1"><ng-content></ng-content></main>
     </div>
     <app-toast-host></app-toast-host>
   `,
   styles: [`
-    :host{display:block;min-height:100vh;background:var(--bg);color:var(--text)}
-    .topbar{height:54px;display:flex;align-items:center;gap:32px;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-    .brand{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:700;letter-spacing:2px;font-size:13px}.brand b{color:var(--primary);letter-spacing:0}
-    .brand-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#ffca28;color:#151515;font-size:15px;font-weight:800}
-    .primary-nav{display:flex;align-items:center;gap:22px;margin-left:auto}.primary-nav a{font-size:12px;color:var(--muted);white-space:nowrap}
-    .primary-nav a.active,.primary-nav a:hover,.tool-rail a.active,.tool-rail a:hover{color:var(--accent)}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 58px;min-height:calc(100vh - 54px)}.main-panel{min-width:0;padding:24px clamp(18px,4vw,70px);outline:none}
-    .tool-rail{position:sticky;top:54px;height:calc(100vh - 54px);display:flex;flex-direction:column;align-items:center;gap:15px;padding:25px 5px;background:var(--panel);border-left:1px solid var(--border)}
-    .tool-rail a{display:grid;justify-items:center;gap:3px;color:var(--muted);font-size:17px}.tool-rail small{font-size:9px}
-    @media(max-width:900px){.topbar{gap:12px;padding:0 14px}.primary-nav{gap:12px}.main-panel{padding:18px}.workspace{grid-template-columns:minmax(0,1fr) 48px}}
-    @media(max-width:620px){.topbar{height:auto;min-height:54px;flex-wrap:wrap;padding:10px 12px}.primary-nav{order:3;overflow:auto;width:100%;margin:0;padding:4px 0}.workspace{grid-template-columns:1fr}.tool-rail{display:none}}
+    :host{display:block;min-height:100vh;color:var(--text)}
+    .layout{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:22px;padding:18px 12px;background:var(--panel);border-right:1px solid var(--border);z-index:5}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:700;font-size:1.05rem;letter-spacing:-.02em}.brand b{color:var(--primary)}
+    .brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:var(--primary-solid);color:#fff}
+    nav{display:flex;flex-direction:column;gap:4px}
+    nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;color:var(--muted);font-size:.9rem;font-weight:500;white-space:nowrap}
+    nav a:hover{color:var(--text);background:var(--overlay-1)}
+    nav a.active{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--primary) 18%,transparent)}nav a.active svg{stroke:var(--primary)}
+    svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .main-panel{min-width:0;padding:28px clamp(18px,3.5vw,56px);outline:none}
+    @media(max-width:900px){.layout{grid-template-columns:64px minmax(0,1fr)}.sidebar{padding:14px 8px}.brand{justify-content:center;padding:0}.name,nav span{display:none}nav a{justify-content:center}}
+    @media(max-width:620px){.layout{display:block}.sidebar{height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border)}nav{flex-direction:row;overflow:auto}.main-panel{padding:18px}}
   `],
 })
 export class ShellComponent {
   private readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: '⌂' },
-    { path: '/topics', label: 'Topics', icon: '☰' },
-    { path: '/catalog', label: 'Catalog', icon: '▤' },
-    { path: '/practice', label: 'Practice', icon: '⏱' },
-    { path: '/saved', label: 'Saved', icon: '★' },
-    { path: '/import', label: 'Import', icon: '⇪' },
-    { path: '/search', label: 'Search', icon: '⌕' },
-    { path: '/settings', label: 'Settings', icon: '⚙' },
+    { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },
+    { path: '/topics', label: 'Topics', icon: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5' },
+    { path: '/catalog', label: 'Catalog', icon: 'M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13' },
+    { path: '/practice', label: 'Practice', icon: 'M12 8v5l3 2M9 2h6M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' },
+    { path: '/saved', label: 'Saved', icon: 'M6 3h12v18l-6-4-6 4z' },
+    { path: '/import', label: 'Import', icon: 'M12 15V4m0 0L8 8m4-4l4 4M4 15v5h16v-5' },
+    { path: '/search', label: 'Search', icon: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4' },
+    { path: '/settings', label: 'Settings', icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4' },
   ];
   protected readonly links = computed(() => this.isAdmin()
-    ? [...this.allLinks, { path: '/admin', label: 'Admin', icon: '⚑' }]
+    ? [...this.allLinks, { path: '/admin', label: 'Admin', icon: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.5-1-8-4-8-9V6z' }]
     : this.allLinks);
 
   constructor() {

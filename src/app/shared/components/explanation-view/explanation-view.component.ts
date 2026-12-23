@@ -53,7 +53,7 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
     .ex p{margin:0}.ex ul,.ex ol{margin:0;padding:0;list-style:none}
     .ex-summary{padding:12px 14px;border-left:4px solid var(--accent);border-radius:0 8px 8px 0;background:#f2ca631a}.ex-summary b{display:block;margin-bottom:4px;color:var(--accent);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
     .ex-card{display:flex;flex-wrap:wrap;gap:6px 10px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--panel-raised)}.ex-card h4{flex:1 1 100%;margin:0}.ex-card p{flex:1 1 100%}
-    .ex-analogy{align-items:center;font-style:italic;background:#4b8cff14;border-color:#4b8cff44}.ex-analogy p,.ex-tip p{flex:1 1 0}.ex-icon{font-size:1.2rem}
+    .ex-analogy{align-items:center;font-style:italic;background:color-mix(in srgb,var(--primary) 8%,transparent);border-color:#4b8cff44}.ex-analogy p,.ex-tip p{flex:1 1 0}.ex-icon{font-size:1.2rem}
     .ex-points{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.ex-points li{display:flex;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel-raised)}
     .ex-tick{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#35be8426;color:var(--positive-text);font-size:.7rem;font-weight:700}
     .ex-steps{display:grid;gap:0}.ex-steps li{display:flex;gap:12px;position:relative;padding-bottom:12px}.ex-steps li:not(:last-child)::before{content:'';position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--border)}

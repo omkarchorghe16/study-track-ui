@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { LLM_API_KEY_VARIABLES, LLM_PROVIDER_LABELS, LlmConnectionTest, LlmProvider, LlmProviderInfo, LlmSettingsRequest } from '../../core/models/llm-settings.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { SettingsService } from '../../core/services/settings.service';
-import { THEME_MODES, ThemeService } from '../../core/services/theme.service';
+import { PALETTES, THEME_MODES, ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 
@@ -21,7 +21,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         <header class="page-header">
           <div>
             <h1>Settings</h1>
-            <p>Choose the LLM that reads your imported notes, and light or dark colours.</p>
+            <p>Choose the LLM that reads your imported notes, and how the app looks.</p>
           </div>
         </header>
 
@@ -74,10 +74,21 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
         <section class="card settings-card appearance" aria-labelledby="appearance-heading">
           <h2 id="appearance-heading">Appearance</h2>
           <fieldset class="theme-options">
-            <legend class="sr-only">Theme</legend>
+            <legend class="sr-only">Light or dark</legend>
             @for (option of themeModes; track option.value) {
               <label class="check"><input type="radio" name="theme" [value]="option.value" [checked]="themeService.mode() === option.value"
                                           (change)="themeService.changeMode(option.value)"> {{ option.label }}</label>
+            }
+          </fieldset>
+          <fieldset class="palettes">
+            <legend class="field-label">Theme</legend>
+            @for (option of palettes; track option.value) {
+              <label class="palette" [class.on]="themeService.palette() === option.value">
+                <input type="radio" name="palette" [value]="option.value" [checked]="themeService.palette() === option.value"
+                       (change)="themeService.changePalette(option.value)">
+                <span class="swatch" [attr.data-swatch]="option.value" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span><strong>{{ option.label }}</strong><small>{{ option.hint }}</small></span>
+              </label>
             }
           </fieldset>
           <p class="text-muted note">Saved in this browser.</p>
@@ -90,7 +101,13 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
     .key-status{margin:0 0 14px;font-size:.8rem;color:var(--positive-text)}.key-status.missing{color:var(--warning-text)}
     .check{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:.84rem}
     .test-ok{color:var(--positive-text);font-size:.82rem}.note{margin:0;font-size:.78rem}
-    .appearance{margin-top:18px}.theme-options{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 10px;padding:0;border:0}
+    .appearance{margin-top:18px}
+    .palettes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 12px;padding:0;border:0}
+    .palette{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;cursor:pointer}.palette.on{border-color:var(--primary)}
+    .palette small{display:block;color:var(--muted);font-size:.72rem}.palette strong{font-size:.85rem}
+    .swatch{display:flex;gap:3px;padding:6px;border-radius:6px;background:var(--bg);border:1px solid var(--border)}
+    .swatch i{width:10px;height:22px;border-radius:3px;background:var(--panel-raised)}.swatch i:nth-child(2){background:var(--primary)}.swatch i:nth-child(3){background:var(--accent)}
+.theme-options{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 10px;padding:0;border:0}
   `],
 })
 export class SettingsComponent {
@@ -98,6 +115,7 @@ export class SettingsComponent {
   private readonly toastService = inject(ToastService);
   protected readonly themeService = inject(ThemeService);
   protected readonly themeModes = THEME_MODES;
+  protected readonly palettes = PALETTES;
 
   protected readonly providerLabels = LLM_PROVIDER_LABELS;
   protected readonly apiKeyVariables = LLM_API_KEY_VARIABLES;
