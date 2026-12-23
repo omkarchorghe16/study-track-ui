@@ -3,15 +3,16 @@ import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { CatalogExplanationsComponent } from '../catalog/catalog-explanations.component';
 import { CatalogImportComponent } from '../catalog/catalog-import.component';
+import { QuestionDraftsComponent } from './question-drafts.component';
 import { CatalogVisibilityComponent } from './catalog-visibility.component';
 
-type AdminSection = 'visibility' | 'import' | 'explanations';
+type AdminSection = 'visibility' | 'drafts' | 'import' | 'explanations';
 
 /** Admin tools, chosen from a menu on the right. The API checks the admin right on every call. */
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [ShellComponent, CatalogVisibilityComponent, CatalogImportComponent, CatalogExplanationsComponent],
+  imports: [ShellComponent, CatalogVisibilityComponent, CatalogImportComponent, CatalogExplanationsComponent, QuestionDraftsComponent],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -23,6 +24,7 @@ type AdminSection = 'visibility' | 'import' | 'explanations';
             <div>
               @switch (section()) {
                 @case ('visibility') { <app-catalog-visibility></app-catalog-visibility> }
+                @case ('drafts') { <app-question-drafts></app-question-drafts> }
                 @case ('import') { <app-catalog-import></app-catalog-import> }
                 @case ('explanations') { <app-catalog-explanations></app-catalog-explanations> }
               }
@@ -49,6 +51,7 @@ type AdminSection = 'visibility' | 'import' | 'explanations';
 export class AdminComponent {
   protected readonly menu: readonly { id: AdminSection; label: string }[] = [
     { id: 'visibility', label: 'Catalog visibility' },
+    { id: 'drafts', label: 'Question drafts' },
     { id: 'import', label: 'Import CSV' },
     { id: 'explanations', label: 'AI explanations' },
   ];

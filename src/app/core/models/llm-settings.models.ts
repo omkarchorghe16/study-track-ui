@@ -1,10 +1,11 @@
-export type LlmProvider = 'ANTHROPIC' | 'OPENAI' | 'GROQ' | 'OLLAMA';
+export type LlmProvider = 'ANTHROPIC' | 'OPENAI' | 'GROQ' | 'OLLAMA' | 'GEMINI';
 
 export const LLM_PROVIDER_LABELS: Record<LlmProvider, string> = {
   ANTHROPIC: 'Anthropic (Claude)',
   OPENAI: 'OpenAI',
   GROQ: 'Groq (free tier)',
   OLLAMA: 'Ollama (local)',
+  GEMINI: 'Google Gemini',
 };
 
 /** Environment variable on the API that holds each provider's key (Ollama needs none). */
@@ -13,6 +14,7 @@ export const LLM_API_KEY_VARIABLES: Record<LlmProvider, string> = {
   OPENAI: 'OPENAI_API_KEY',
   GROQ: 'GROQ_API_KEY',
   OLLAMA: '—',
+  GEMINI: 'GEMINI_API_KEY',
 };
 
 /** A provider's defaults and whether its API key is set on the server. The key itself is never sent. */
