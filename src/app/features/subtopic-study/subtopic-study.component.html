@@ -7,6 +7,7 @@
       </nav>
       <header class="page-header">
         <h1>{{ current.name }}</h1>
+        <button type="button" class="btn" [attr.aria-expanded]="discussing() === 'subtopic'" (click)="toggleDiscussion('subtopic')">✨ Discuss this subtopic</button>
       </header>
     }
 
@@ -51,7 +52,15 @@
                 [disabled]="saving()" (click)="mark('LEARNING')">Still learning</button>
         <button type="button" class="btn btn-primary" [disabled]="index() + 1 >= questions().length" (click)="goTo(index() + 1)">Next →</button>
       </div>
+      <button type="button" class="btn btn-small" [attr.aria-expanded]="discussing() === 'question'" (click)="toggleDiscussion('question')">✨ Discuss this question</button>
       <p class="keys text-muted">Space: show answer · ← →: previous, next · D: done · L: learning · B: bookmark</p>
+    }
+
+    @if (discussing() === 'question' && current(); as question) {
+      <app-discussion-panel [itemId]="question.id" (notesSaved)="reloadNotes()"></app-discussion-panel>
+    }
+    @if (discussing() === 'subtopic' && subtopic(); as about) {
+      <app-discussion-panel [subtopicId]="about.id"></app-discussion-panel>
     }
   </section>
 </app-shell>

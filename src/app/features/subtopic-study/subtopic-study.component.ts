@@ -12,6 +12,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
+import { DiscussionPanelComponent } from './discussion-panel.component';
 
 /** The largest page the items API accepts. */
 const PAGE_SIZE = 100;
@@ -23,7 +24,7 @@ const PAGE_SIZE = 100;
 @Component({
   selector: 'app-subtopic-study',
   standalone: true,
-  imports: [ShellComponent, RouterLink, RichContentComponent, ExplanationPanelComponent],
+  imports: [ShellComponent, RouterLink, RichContentComponent, ExplanationPanelComponent, DiscussionPanelComponent],
   templateUrl: './subtopic-study.component.html',
   styleUrl: './subtopic-study.component.scss',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -49,6 +50,8 @@ export class SubtopicStudyComponent {
   protected readonly detailError = signal<string | null>(null);
   protected readonly revealed = signal(false);
   protected readonly saving = signal(false);
+  /** Which chat is open: about the current question, about the whole subtopic, or none. */
+  protected readonly discussing = signal<'question' | 'subtopic' | null>(null);
 
   private readonly currentId = signal<number | null>(null);
   protected readonly index = computed(() => this.questions().findIndex((each) => each.id === this.currentId()));
@@ -108,6 +111,25 @@ export class SubtopicStudyComponent {
     const itemId = this.currentId();
     if (itemId !== null) {
       this.loadDetail(itemId);
+    }
+  }
+
+  protected toggleDiscussion(about: 'question' | 'subtopic'): void {
+    this.discussing.update((open) => (open === about ? null : about));
+  }
+
+  /** Shows the notes just added, without hiding the answer. */
+  protected reloadNotes(): void {
+    const itemId = this.currentId();
+    if (itemId !== null) {
+      this.itemsService.getItem(itemId).subscribe({
+        next: (detail) => {
+          if (this.currentId() === detail.id) {
+            this.detail.set(detail);
+          }
+        },
+        error: () => undefined,
+      });
     }
   }
 
