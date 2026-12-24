@@ -7,6 +7,11 @@ applyTo: "**"
 Repository-specific rules. The shared rules in the other `.github/instructions/` files (managed by
 dev-standards) also apply; where this file is more specific, it wins. Edit this file here.
 
+## Database
+
+Local and dev (Docker, and Kubernetes namespace `dev`) use one database: `study_track` on the Mac's PostgreSQL.
+Never create another one in Docker or Kubernetes (no database service, StatefulSet or volume).
+
 ## Backend
 
 - `study-track-api` (8084) is the only backend. Services call relative `/api/v1/...` paths;

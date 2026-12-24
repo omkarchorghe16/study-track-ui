@@ -4,6 +4,11 @@
 question (`docs/code-map.md` maps screens and services to files). The build plan is in
 `../study-track-api/docs/BUILD_PLAN.md`. Work one phase at a time.
 
+## Database
+
+Local and dev (Docker, and Kubernetes namespace `dev`) use one database: `study_track` on the Mac's PostgreSQL.
+Never create another one in Docker or Kubernetes (no database service, StatefulSet or volume).
+
 ## Rules
 
 Before any code change, use the `angular-coding-standards` skill
