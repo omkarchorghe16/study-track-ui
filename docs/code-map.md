@@ -10,6 +10,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/dashboard` (also `/`) | `features/dashboard/` | stats (with study goal), progress |
 | `/start` | `features/start/` (role picker, also shown on an empty dashboard) | catalog |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
+| `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `flow-diagram.component.ts`) | users |
 | `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, catalog-drafts, explanations, users, toast |
 | `/topics` | `features/topics/` | topics, toast |
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |

@@ -193,6 +193,7 @@ export const SCREENS = [
   '/notes',
   '/catalog',
   '/admin',
+  '/admin/architecture',
   '/items/new?subtopicId=1',
   '/items/1/edit',
   '/items/1',

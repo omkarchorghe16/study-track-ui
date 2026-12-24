@@ -19,12 +19,6 @@ export interface CatalogTopic {
   copiedTopicId?: number;
 }
 
-export interface CatalogSubtopicNode {
-  id: number;
-  name: string;
-  children: CatalogSubtopicNode[];
-}
-
 /** Response of POST /api/v1/admin/catalog/import. */
 export interface CatalogImportResult {
   rowsRead: number;

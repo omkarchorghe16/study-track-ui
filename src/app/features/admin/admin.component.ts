@@ -2,6 +2,7 @@ import { ReportsComponent } from './reports.component';
 import { AiControlsComponent } from './ai-controls.component';
 import { CatalogContentComponent } from './catalog-content.component';
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { CatalogExplanationsComponent } from '../catalog/catalog-explanations.component';
@@ -26,6 +27,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     CatalogContentComponent,
     AiControlsComponent,
     ReportsComponent,
+    RouterLink,
   ],
   template: `
     <app-shell>
@@ -51,6 +53,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                 {{ item.label }}
               </button>
             }
+            <a class="btn" routerLink="/admin/architecture">Architecture</a>
           </nav>
           <div>
             @switch (section()) {

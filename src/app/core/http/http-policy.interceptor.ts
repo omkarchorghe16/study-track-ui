@@ -9,7 +9,7 @@ export const RETRY_DELAYS_MS = [300, 900];
 export const STABLE_READ_TTL_MS = 60_000;
 
 /** The shared catalog's tracks and subtopic trees. Its topic lists say what the person added, so they are not kept. */
-const STABLE_READS = [/\/api\/v1\/catalog\/tracks$/, /\/api\/v1\/catalog\/topics\/\d+\/subtopics$/];
+const STABLE_READS = [/\/api\/v1\/catalog\/tracks$/];
 
 const kept = new Map<string, { expires: number; response: HttpResponse<unknown> }>();
 const inFlight = new Map<string, Observable<HttpEvent<unknown>>>();

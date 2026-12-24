@@ -2,7 +2,7 @@ import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogSubtopicNode, CatalogTrack } from '../models/catalog.models';
+import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
 const CATALOG_URL = '/api/v1/catalog';
@@ -20,10 +20,6 @@ export class CatalogService {
 
   listTrackTopics(trackId: number): Observable<CatalogTopic[]> {
     return this.http.get<CatalogTopic[]>(`${CATALOG_URL}/tracks/${trackId}/topics`);
-  }
-
-  listTopicSubtopics(catalogTopicId: number): Observable<CatalogSubtopicNode[]> {
-    return this.http.get<CatalogSubtopicNode[]>(`${CATALOG_URL}/topics/${catalogTopicId}/subtopics`);
   }
 
   /** Copies the catalog topic and its whole subtopic tree into the user's topics. */

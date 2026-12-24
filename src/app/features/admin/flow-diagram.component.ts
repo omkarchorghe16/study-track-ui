@@ -1,0 +1,90 @@
+import { Component, input } from '@angular/core';
+
+export interface DiagramBox {
+  x: number;
+  y: number;
+  width: number;
+  title: string;
+  note: string;
+}
+
+export interface DiagramArrow {
+  /** SVG path, ending where the arrow head goes. */
+  path: string;
+  /** The same arrow in words, for screen readers. */
+  says: string;
+  label?: { x: number; y: number; text: string };
+}
+
+/** Boxes and arrows drawn as SVG in the theme's colours. */
+@Component({
+  selector: 'app-flow-diagram',
+  template: `
+    <div class="scroll" role="region" tabindex="0" [attr.aria-label]="name()">
+      <svg [attr.viewBox]="'0 0 960 ' + height()" aria-hidden="true">
+        <defs>
+          <marker [attr.id]="'head-' + name()" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0L10 5L0 10z" />
+          </marker>
+        </defs>
+        @for (arrow of arrows(); track arrow.path) {
+          <path class="line" [attr.d]="arrow.path" [attr.marker-end]="'url(#head-' + name() + ')'" />
+          @if (arrow.label; as label) {
+            <text class="note" [attr.x]="label.x" [attr.y]="label.y">{{ label.text }}</text>
+          }
+        }
+        @for (box of boxes(); track box.title) {
+          <rect [attr.x]="box.x" [attr.y]="box.y" [attr.width]="box.width" height="60" rx="10" />
+          <text class="title" [attr.x]="box.x + box.width / 2" [attr.y]="box.y + 26">{{ box.title }}</text>
+          <text class="note" [attr.x]="box.x + box.width / 2" [attr.y]="box.y + 45">{{ box.note }}</text>
+        }
+      </svg>
+    </div>
+    <ul class="sr-only">
+      @for (arrow of arrows(); track arrow.path) {
+        <li>{{ arrow.says }}</li>
+      }
+    </ul>
+  `,
+  styles: `
+    .scroll {
+      overflow-x: auto;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+    }
+    rect {
+      fill: var(--panel-raised);
+      stroke: var(--border);
+    }
+    .line {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 1.5;
+    }
+    marker path {
+      fill: var(--muted);
+    }
+    text {
+      text-anchor: middle;
+      fill: var(--text);
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .note {
+      font-size: 11.5px;
+      fill: var(--muted);
+    }
+  `,
+})
+export class FlowDiagramComponent {
+  /** Also used in the arrow head's id, so it has to be unique on the page and without spaces. */
+  readonly name = input.required<string>();
+  readonly height = input.required<number>();
+  readonly boxes = input.required<DiagramBox[]>();
+  readonly arrows = input.required<DiagramArrow[]>();
+}

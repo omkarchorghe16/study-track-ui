@@ -66,6 +66,11 @@ export const routes: Routes = [
     title: 'Admin · StudyTrack',
   },
   {
+    path: 'admin/architecture',
+    loadComponent: () => import('./features/admin/architecture.component').then((module) => module.ArchitectureComponent),
+    title: 'Architecture · StudyTrack',
+  },
+  {
     path: 'items/new',
     loadComponent: () => import('./features/item-editor/item-editor.component').then((module) => module.ItemEditorComponent),
     title: 'New item · StudyTrack',
