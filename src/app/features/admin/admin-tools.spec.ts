@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
 import { AiControlsComponent } from './ai-controls.component';
+import { ToastService } from '../../core/services/toast.service';
 import { CatalogContentComponent } from './catalog-content.component';
 import { CatalogVisibilityComponent } from './catalog-visibility.component';
 
@@ -81,7 +82,7 @@ describe('admin tools', () => {
     page.querySelector<HTMLButtonElement>('button[aria-label="Add questions to Basics"]')!.click();
     http.expectOne('/api/v1/admin/catalog/subtopics/3/drafts').flush([{ id: 8 }, { id: 9 }]);
     fixture.detectChanges();
-    expect(page.textContent).toContain('2 new questions added');
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Basics: 2 new questions added.');
     http
       .expectOne('/api/v1/admin/catalog/visibility')
       .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java' }] }]);

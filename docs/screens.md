@@ -30,3 +30,7 @@ Unknown paths redirect to `/dashboard`. There is no login; the API acts as user 
 - **Study timer** in the sidebar on wide screens: 25 minutes of focus, then a 5 minute break.
 - **Install:** `public/manifest.webmanifest` lets the browser install StudyTrack as an app. It still needs the API; there is no offline mode.
 - Settings → Appearance also has text size and reading width. The subtopic study page has a focus mode (F); Practice shows a score trend; the dashboard shows 12 weeks of reviews (`/api/v1/stats/activity`).
+
+Only an admin sees edit and delete controls for topics, subtopics and questions (`core/services/admin-access.service.ts`); a note stays
+its owner's. Subtopics the AI adds wait for Approve or Delete on Subtopics & questions, and stay hidden from learners until approved.
+A running AI write shows `write-progress`; how it ended is a short message.

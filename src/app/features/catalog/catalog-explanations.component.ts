@@ -19,11 +19,18 @@ const POLL_MS = 3000;
   template: `
     <section class="card panel" aria-labelledby="prefill-heading">
       <h2 id="prefill-heading"><span aria-hidden="true">✨</span> AI explanations for the catalog</h2>
-      <p class="text-muted">
-        Writes the detailed explanation of each catalog question once and saves it for everyone, so users read it from the database instead
-        of waiting for the AI. It runs in the background, one question at a time, and only writes the missing ones. It uses the provider and
-        model on the Settings page; with a free key it can stop at a rate or daily limit, then you simply start it again later.
-      </p>
+      <h3>What this page does</h3>
+      <ul class="text-muted">
+        <li>Each question has a short answer. Learners can also open a longer "AI explanation" of it.</li>
+        <li>
+          Normally that explanation is written the first time someone asks for it, so they wait for the AI. It is then saved for everyone.
+        </li>
+        <li>This button writes all the missing explanations now, so nobody has to wait later.</li>
+        <li>
+          It is optional. It uses AI calls (provider and model from Settings), works in the background, and with a free key may stop at a
+          limit; start it again later to continue.
+        </li>
+      </ul>
       @if (status(); as current) {
         <p role="status" class="state">
           <b>{{ current.questions - current.missing }}</b> of <b>{{ current.questions }}</b> catalog questions have a saved explanation.
@@ -66,7 +73,12 @@ const POLL_MS = 3000;
         margin: 0 0 6px;
         font-size: 1rem;
       }
-      .panel p {
+      .panel h3 {
+        font-size: 0.9rem;
+        margin: 0;
+      }
+      .panel p,
+      .panel ul {
         margin: 0 0 12px;
         font-size: 0.82rem;
       }

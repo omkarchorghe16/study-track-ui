@@ -1,8 +1,8 @@
 <section class="card panel">
   <h2>Add questions</h2>
   <p class="text-muted">
-    The AI first adds any subtopics the topic is missing, then writes 10 to 20 new questions for each subtopic, leaving out ones the topic
-    already has. They are published at once. AI answers can be wrong.
+    The AI first proposes any subtopics the topic is missing (approve them on Subtopics & questions), then writes 10 to 20 new questions for
+    each subtopic, leaving out ones the topic already has. They are published at once. AI answers can be wrong.
   </p>
   @if (error()) {
     <app-error-banner [message]="error()" />
@@ -12,7 +12,7 @@
     <div class="pickers">
       <label class="field"
         ><span>Role</span>
-        <select #role [disabled]="!!writer.job()?.running" (change)="selectRole(role.value)">
+        <select #role [disabled]="!!writer.job()" (change)="selectRole(role.value)">
           <option value="" [selected]="roleId() === null">Select role</option>
           @for (option of roles(); track option.id) {
             <option [value]="option.id" [selected]="option.id === roleId()">{{ option.name }}</option>
@@ -21,7 +21,7 @@
       </label>
       <label class="field"
         ><span>Topic</span>
-        <select #topic [disabled]="!selectedRole() || !!writer.job()?.running" (change)="selectTopic(topic.value)">
+        <select #topic [disabled]="!selectedRole() || !!writer.job()" (change)="selectTopic(topic.value)">
           <option value="" [selected]="topicId() === null">Select topic</option>
           @for (option of selectedRole()?.topics; track option.id) {
             <option [value]="option.id" [selected]="option.id === topicId()">{{ option.name }}</option>
@@ -36,30 +36,14 @@
         No topic picked: all {{ current.topics.length }} topics of {{ current.name }} will be done, which takes many AI calls.
       </p>
     }
-    <button type="button" class="btn btn-primary" [disabled]="!selectedRole() || !!writer.job()?.running" (click)="generate()">
-      Generate questions
+    <button type="button" class="btn btn-primary" [disabled]="!selectedRole() || !!writer.job()" (click)="generate()">
+      @if (writer.job()) {
+        <span class="spinner" aria-hidden="true"></span> Generating…
+      } @else {
+        Generate questions
+      }
     </button>
-    @if (writer.job(); as job) {
-      <div role="status">
-        @if (job.running) {
-          <p>
-            {{
-              job.total
-                ? job.label + ': ' + job.done + ' of ' + job.total + ' subtopics done, ' + job.added + ' questions added…'
-                : job.label + ': looking for missing subtopics…'
-            }}
-          </p>
-          <button type="button" class="btn btn-small btn-ghost" [disabled]="job.stopping" (click)="writer.stop()">
-            {{ job.stopping ? 'Stopping…' : 'Stop' }}
-          </button>
-        } @else {
-          <p>{{ job.label }}: {{ job.added }} new {{ job.added === 1 ? 'question' : 'questions' }} added.</p>
-        }
-        @for (failure of job.failures; track failure) {
-          <p class="failure">{{ failure }}</p>
-        }
-      </div>
-    }
+    <app-write-progress />
   } @else if (!error()) {
     <p class="skeleton" role="status">Loading…</p>
   }

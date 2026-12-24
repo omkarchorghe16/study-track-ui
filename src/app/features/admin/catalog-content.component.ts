@@ -1,22 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { map, of } from 'rxjs';
 import { ContentSubtopic } from '../../core/models/admin.models';
 import { AdminCatalogTrack } from '../../core/models/catalog.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
-import { QuestionWriterService, WriteTarget } from '../../core/services/question-writer.service';
+import { QuestionWriterService } from '../../core/services/question-writer.service';
+import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-function leaves(subtopics: ContentSubtopic[]): WriteTarget[] {
-  return subtopics.filter((each) => !subtopics.some((other) => other.path.startsWith(`${each.path} › `)));
-}
-
 @Component({
   selector: 'app-catalog-content',
-  imports: [ConfirmDialogComponent, ErrorBannerComponent],
+  imports: [ConfirmDialogComponent, ErrorBannerComponent, WriteProgressComponent],
   templateUrl: './catalog-content.component.html',
   styles: `
     .row {
@@ -42,9 +38,6 @@ function leaves(subtopics: ContentSubtopic[]): WriteTarget[] {
     select {
       width: 100%;
     }
-    .failure {
-      color: var(--negative-text);
-    }
     .off {
       color: var(--muted);
     }
@@ -56,6 +49,7 @@ export class CatalogContentComponent {
   private readonly catalogService = inject(CatalogService);
 
   protected readonly writer = inject(QuestionWriterService);
+  protected readonly topicName = computed(() => this.selectedRole()?.topics.find((topic) => topic.id === this.topicId())?.name ?? '');
 
   protected readonly tracks = signal<AdminCatalogTrack[]>([]);
   /** Roles without topics have nothing to pick. */
@@ -100,16 +94,18 @@ export class CatalogContentComponent {
   }
 
   protected addToSubtopic(subtopic: ContentSubtopic): void {
-    this.writer.start(subtopic.path, of([subtopic]));
+    this.writer.start(subtopic.path, [subtopic]);
   }
 
   protected addToSelectedTopic(): void {
-    const name = this.selectedRole()?.topics.find((topic) => topic.id === this.topicId())?.name ?? '';
-    this.writer.start(name, of(leaves(this.content() ?? [])));
+    const id = this.topicId();
+    if (id !== null) {
+      this.addToTopic(id, this.topicName());
+    }
   }
 
-  protected addToTopic(topicId: number, name: string): void {
-    this.writer.start(name, this.adminService.listContent(topicId).pipe(map(leaves)));
+  protected addToTopic(id: number, name: string): void {
+    this.writer.writeTopics(name, [{ id, name }]);
   }
 
   protected showSubtopic(subtopic: ContentSubtopic, visible: boolean): void {

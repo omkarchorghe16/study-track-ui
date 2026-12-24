@@ -18,6 +18,8 @@ export interface ContentSubtopic {
   catalogSubtopicId: number;
   path: string;
   visible: boolean;
+  /** Added by the AI and waiting for approval. */
+  pending?: boolean;
   questions: ContentQuestion[];
 }
 

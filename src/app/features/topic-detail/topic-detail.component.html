@@ -16,7 +16,9 @@
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
             <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
           }
-          <button type="button" class="btn btn-danger" (click)="askDeleteTopic()">Delete topic</button>
+          @if (access.isAdmin()) {
+            <button type="button" class="btn btn-danger" (click)="askDeleteTopic()">Delete topic</button>
+          }
         </div>
       }
     </header>
@@ -58,6 +60,7 @@
           </div>
         } @else {
           <app-subtopic-tree
+            [editable]="access.isAdmin()"
             [nodes]="tree()"
             [selectedId]="selectedSubtopic()?.id ?? null"
             (selected)="selectSubtopic($event)"
@@ -218,28 +221,30 @@
                         <span class="no-answer">No answer yet</span>
                       }
                     </span>
-                    <button
-                      type="button"
-                      class="icon-btn delete-btn"
-                      [attr.aria-label]="'Delete ' + item.title"
-                      [attr.title]="'Delete'"
-                      (click)="askDeleteItem(item)"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="16"
-                        height="16"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                        focusable="false"
+                    @if (access.isAdmin() || item.itemType === 'NOTE') {
+                      <button
+                        type="button"
+                        class="icon-btn delete-btn"
+                        [attr.aria-label]="'Delete ' + item.title"
+                        [attr.title]="'Delete'"
+                        (click)="askDeleteItem(item)"
                       >
-                        <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
-                      </svg>
-                    </button>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="16"
+                          height="16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    }
                   </div>
                   @if (expandedItemId() === item.id) {
                     <div class="answer" [id]="'answer-' + item.id">

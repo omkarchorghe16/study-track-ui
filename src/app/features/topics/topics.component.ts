@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Topic } from '../../core/models/topic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -62,22 +63,21 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done
                 </p>
                 <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-                <div class="actions-row">
-                  <a class="btn btn-small btn-primary" [routerLink]="['/topics', topic.id]" [attr.aria-label]="'Open ' + topic.name"
-                    >Open</a
-                  >
-                  <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-small btn-danger"
-                    [attr.aria-label]="'Delete ' + topic.name"
-                    (click)="askDelete(topic)"
-                  >
-                    Delete
-                  </button>
-                </div>
+                @if (access.isAdmin()) {
+                  <div class="actions-row">
+                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-small btn-danger"
+                      [attr.aria-label]="'Delete ' + topic.name"
+                      (click)="askDelete(topic)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                }
               </li>
             }
           </ul>
@@ -89,11 +89,13 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <a class="topic-link" [routerLink]="['/topics', topic.id]"
                     ><span class="topic-name">{{ topic.name }}</span></a
                   >
-                  <div class="actions-row">
-                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
-                      Edit
-                    </button>
-                  </div>
+                  @if (access.isAdmin()) {
+                    <div class="actions-row">
+                      <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
+                        Edit
+                      </button>
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -169,6 +171,19 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         color: var(--muted);
         font-size: 0.75rem;
       }
+      /* The whole card opens the topic; its buttons stay above the link. */
+      .topic-card {
+        position: relative;
+      }
+      .topic-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .actions-row {
+        position: relative;
+        z-index: 1;
+      }
       .archived-heading {
         font-size: 0.9rem;
         color: var(--muted);
@@ -186,6 +201,7 @@ export class TopicsComponent {
   protected readonly topics = signal<Topic[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly access = inject(AdminAccessService);
   protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
   protected readonly archivedTopics = computed(() => this.topics().filter((topic) => topic.archived));
 

@@ -45,7 +45,10 @@ describe('QuestionDraftsComponent', () => {
 
     press('Generate questions');
     http.expectOne('/api/v1/admin/catalog/topics/7/subtopics/missing').flush(['Maps']);
-    load([{ catalogSubtopicId: 9, path: 'Maps', published: 0, drafts: 0 }]);
+    // The list on screen and the writer both ask for the subtopics, now that one was added.
+    fixture.detectChanges();
+    const maps = [{ catalogSubtopicId: 9, path: 'Maps', published: 0, drafts: 0 }];
+    http.match('/api/v1/admin/catalog/topics/7/coverage').forEach((request) => request.flush(maps));
     http.expectOne('/api/v1/admin/catalog/subtopics/9/drafts').flush([draft]);
     // The effect that reloads the counts runs with the next change detection.
     fixture.detectChanges();

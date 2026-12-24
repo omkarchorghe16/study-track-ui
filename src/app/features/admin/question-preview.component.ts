@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
-import { BankImportResult, BankQuestion, PreviewRow } from '../../core/models/catalog-draft.models';
+import { BankQuestion, PreviewRow } from '../../core/models/catalog-draft.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
+import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const STATUS_LABELS: Record<PreviewRow['status'], string> = { NEW: 'New', DUPLICATE: 'Duplicate', INVALID: 'Needs a fix' };
@@ -61,11 +62,8 @@ const STATUS_LABELS: Record<PreviewRow['status'], string> = { NEW: 'New', DUPLIC
       <button type="button" class="btn btn-primary" [disabled]="busy() || !picked().length" (click)="send()">
         {{ busy() ? 'Working…' : 'Import ' + picked().length + (picked().length === 1 ? ' question' : ' questions') }}
       </button>
-      @if (result(); as done) {
-        <p role="status">Added {{ done.added }} of {{ done.received }}; {{ done.duplicates }} were already there.</p>
-        @for (reason of done.rejected.slice(0, 20); track $index) {
-          <p class="problem">{{ reason }}</p>
-        }
+      @for (reason of rejected().slice(0, 20); track $index) {
+        <p class="problem">{{ reason }}</p>
       }
     </section>
   `,
@@ -99,6 +97,7 @@ const STATUS_LABELS: Record<PreviewRow['status'], string> = { NEW: 'New', DUPLIC
 })
 export class QuestionPreviewComponent {
   private readonly draftsService = inject(CatalogDraftsService);
+  private readonly toastService = inject(ToastService);
 
   readonly questions = input.required<BankQuestion[]>();
   readonly paths = input<string[]>([]);
@@ -110,7 +109,7 @@ export class QuestionPreviewComponent {
   protected readonly checks = signal<PreviewRow[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly result = signal<BankImportResult | null>(null);
+  protected readonly rejected = signal<string[]>([]);
 
   protected readonly picked = computed(() => this.entries().filter((_, index) => this.isPicked(index)));
   protected readonly summary = computed(() => {
@@ -160,7 +159,8 @@ export class QuestionPreviewComponent {
     this.draftsService.importQuestions(this.picked()).subscribe({
       next: (result) => {
         this.busy.set(false);
-        this.result.set(result);
+        this.rejected.set(result.rejected);
+        this.toastService.showSuccess(`Added ${result.added} of ${result.received}; ${result.duplicates} were already there.`);
         this.imported.emit();
         this.check();
       },

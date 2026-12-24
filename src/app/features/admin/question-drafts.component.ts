@@ -1,18 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { SubtopicCoverage } from '../../core/models/catalog-draft.models';
-import { AdminCatalogTopic, AdminCatalogTrack } from '../../core/models/catalog.models';
+import { AdminCatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
 import { CatalogService } from '../../core/services/catalog.service';
-import { QuestionWriterService, WriteTarget } from '../../core/services/question-writer.service';
+import { QuestionWriterService } from '../../core/services/question-writer.service';
+import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { QuestionImportComponent } from './question-import.component';
 
 /** Add catalog questions, written by AI or imported from a file. They are published at once. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [ErrorBannerComponent, QuestionImportComponent],
+  imports: [ErrorBannerComponent, QuestionImportComponent, WriteProgressComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
   styles: `
@@ -30,9 +30,6 @@ import { QuestionImportComponent } from './question-import.component';
     }
     select {
       width: 100%;
-    }
-    .failure {
-      color: var(--negative-text);
     }
   `,
 })
@@ -82,12 +79,7 @@ export class QuestionDraftsComponent {
       return;
     }
     const topic = role.topics.find((each) => each.id === this.topicId());
-    const targets = from(topic ? [topic] : role.topics).pipe(
-      concatMap((each) => this.targetsOf(each)),
-      toArray(),
-      map((lists) => lists.flat()),
-    );
-    this.writer.start(topic?.name ?? role.name, targets);
+    this.writer.writeTopics(topic?.name ?? role.name, topic ? [topic] : role.topics);
   }
 
   protected refresh(): void {
@@ -99,19 +91,5 @@ export class QuestionDraftsComponent {
       next: (coverage) => this.topicId() === topicId && this.coverage.set(coverage),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the subtopics.')),
     });
-  }
-
-  /** Missing subtopics are added first, so they get questions too. If that fails, the existing ones still do. */
-  private targetsOf(topic: AdminCatalogTopic): Observable<WriteTarget[]> {
-    if (this.writer.job()?.stopping) {
-      return of([]);
-    }
-    return this.draftsService.addMissingSubtopics(topic.id).pipe(
-      catchError((error: unknown) => {
-        this.error.set(apiErrorMessage(error, `Could not look for missing subtopics of ${topic.name}.`));
-        return of([]);
-      }),
-      concatMap(() => this.draftsService.listCoverage(topic.id)),
-    );
   }
 }

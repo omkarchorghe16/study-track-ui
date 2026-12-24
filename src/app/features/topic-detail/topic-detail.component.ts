@@ -19,6 +19,7 @@ import { ImportJob } from '../../core/models/import.models';
 import { Topic } from '../../core/models/topic.models';
 import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { ItemsService } from '../../core/services/items.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { SpeechService } from '../../core/services/speech.service';
@@ -71,6 +72,7 @@ const PAGE_SIZE = 20;
   styleUrl: './topic-detail.component.scss',
 })
 export class TopicDetailComponent {
+  protected readonly access = inject(AdminAccessService);
   private readonly topicsService = inject(TopicsService);
   private readonly subtopicsService = inject(SubtopicsService);
   private readonly toastService = inject(ToastService);

@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { ItemProgress, StudyItem, difficultyLabel, itemTypeLabel } from '../../core/models/item.models';
 import { flattenSubtopics } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { ItemsService } from '../../core/services/items.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProgressService } from '../../core/services/progress.service';
@@ -58,8 +59,10 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
               </div>
             </div>
             <div class="actions-row">
-              <a class="btn" [routerLink]="['/items', item.id, 'edit']">Edit</a>
-              <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">Delete</button>
+              @if (access.isAdmin() || item.itemType === 'NOTE') {
+                <a class="btn" [routerLink]="['/items', item.id, 'edit']">Edit</a>
+                <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">Delete</button>
+              }
             </div>
           </header>
 
@@ -154,6 +157,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   ],
 })
 export class ItemViewComponent {
+  protected readonly access = inject(AdminAccessService);
   private readonly itemsService = inject(ItemsService);
   private readonly toastService = inject(ToastService);
   private readonly progressService = inject(ProgressService);

@@ -55,8 +55,10 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
                 <button type="button" class="icon-btn" [attr.aria-label]="'Add subtopic to ' + node.name" (click)="addChild.emit(node)">
                   ＋
                 </button>
-                <button type="button" class="icon-btn" [attr.aria-label]="'Edit ' + node.name" (click)="edit.emit(node)">✎</button>
-                <button type="button" class="icon-btn" [attr.aria-label]="'Delete ' + node.name" (click)="remove.emit(node)">🗑</button>
+                @if (editable()) {
+                  <button type="button" class="icon-btn" [attr.aria-label]="'Edit ' + node.name" (click)="edit.emit(node)">✎</button>
+                  <button type="button" class="icon-btn" [attr.aria-label]="'Delete ' + node.name" (click)="remove.emit(node)">🗑</button>
+                }
               </span>
             </div>
             @if (node.children.length && !isCollapsed(node.id)) {
@@ -150,6 +152,8 @@ export class SubtopicTreeComponent {
   readonly selectedId = input<number | null>(null);
   readonly selected = output<number>();
   readonly addChild = output<SubtopicNode>();
+  /** Whether subtopics can be edited and deleted. */
+  readonly editable = input(false);
   readonly edit = output<SubtopicNode>();
   readonly remove = output<SubtopicNode>();
 
