@@ -115,25 +115,31 @@ describe('admin tools', () => {
     expect(approve()).toBeNull();
   });
 
-  it('asks for roles when the dialog opens and adds the picked ones', () => {
+  it('lists roles by department when the dialog opens and adds the picked ones', () => {
     const fixture = TestBed.createComponent(AddRolesDialogComponent);
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
     fixture.detectChanges();
-    http.expectNone('/api/v1/admin/catalog/roles/suggestions');
+    http.expectNone('/api/v1/admin/catalog/roles');
 
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    const role = { name: 'Data Scientist', description: 'Models data.' };
-    http.expectOne('/api/v1/admin/catalog/roles/suggestions').flush([role, { name: 'UX Designer', description: '' }]);
+    http.expectOne('/api/v1/admin/catalog/roles').flush([
+      { name: 'Data Scientist', department: 'Data and AI' },
+      { name: 'UX Designer', department: 'Product, design and delivery' },
+    ]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
+    expect(Array.from(page.querySelectorAll('legend'), (legend) => legend.textContent)).toEqual([
+      'Data and AI',
+      'Product, design and delivery',
+    ]);
     page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     fixture.detectChanges();
     [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === 'Add 1 role')!.click();
 
     const add = http.expectOne('/api/v1/admin/catalog/roles');
-    expect(add.request.body).toEqual(role);
+    expect(add.request.body).toEqual({ name: 'Data Scientist' });
     add.flush(null);
     expect(closed).toHaveBeenCalled();
   });

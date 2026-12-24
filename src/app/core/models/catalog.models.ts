@@ -41,12 +41,14 @@ export interface AdminCatalogTopic {
 export interface AdminCatalogTrack {
   id: number;
   name: string;
+  /** Missing for a role that is not in the API's list. */
+  department?: string;
   visible: boolean;
   topics: AdminCatalogTopic[];
 }
 
-/** A role the AI suggests adding to the catalog. */
-export interface RoleSuggestion {
+/** A listed role that is not in the catalog yet. */
+export interface CatalogRole {
   name: string;
-  description: string;
+  department: string;
 }

@@ -45,6 +45,9 @@ import { AddRolesDialogComponent } from './add-roles-dialog.component';
           >
             <span aria-hidden="true">{{ open().has(track.id) ? '▾' : '▸' }}</span>
             <strong>{{ track.name }}</strong>
+            @if (track.department) {
+              <span class="department">{{ track.department }}</span>
+            }
             <span class="text-muted">{{
               track.visible
                 ? approved(track) + ' of ' + track.topics.length + ' topics approved'
@@ -94,6 +97,12 @@ import { AddRolesDialogComponent } from './add-roles-dialog.component';
     `
       h2 {
         font-size: 1rem;
+      }
+      .department {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0 8px;
+        font-size: 0.72rem;
       }
       .title {
         display: flex;
