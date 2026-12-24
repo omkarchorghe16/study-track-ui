@@ -21,7 +21,7 @@ export const SYSTEM_ARROWS: DiagramArrow[] = [
 export const FLOW_BOXES: DiagramBox[] = [
   { x: 10, y: 20, width: 190, title: 'Admin: import CSV', note: 'roles, topics, subtopics' },
   { x: 10, y: 120, width: 190, title: 'Admin: add questions', note: 'AI, or pasted from a chat' },
-  { x: 270, y: 20, width: 200, title: 'Admin: approve', note: 'new roles and topics' },
+  { x: 270, y: 20, width: 200, title: 'Admin: add, approve', note: 'roles (AI), topics' },
   { x: 270, y: 120, width: 200, title: 'Shared catalog', note: 'role › topic › subtopic › question' },
   { x: 540, y: 120, width: 180, title: 'Dashboard, Catalog', note: 'pick a role, or + a topic' },
   { x: 790, y: 120, width: 160, title: 'My topics', note: 'your own copy' },
@@ -64,7 +64,7 @@ export const ENVIRONMENTS = [
 ];
 
 export const RULES = [
-  { rule: 'New roles and topics', today: 'Hidden until an admin approves them.' },
+  { rule: 'New roles and topics', today: 'From a CSV import or “Add roles” (AI). Hidden until an admin approves them.' },
   { rule: 'New questions', today: 'Published at once, with no review. They can be wrong.' },
   { rule: 'Adding a topic', today: 'Makes your own copy. Later catalog changes and deletions do not alter it.' },
   { rule: 'Questions added later', today: 'Fetched with “Get new questions” on the Catalog page.' },

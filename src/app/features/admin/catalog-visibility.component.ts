@@ -1,20 +1,26 @@
 import { Component, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { AdminCatalogTopic, AdminCatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { AddRolesDialogComponent } from './add-roles-dialog.component';
 
-/** Approve (show) or reject (hide) catalog tracks and topics. A change is saved at once. */
+/** Approve (show) or hide catalog roles and topics, newest role first, and add roles with AI. */
 @Component({
   selector: 'app-catalog-visibility',
-  imports: [ErrorBannerComponent],
+  imports: [AddRolesDialogComponent, ErrorBannerComponent],
   standalone: true,
   template: `
-    <h2>Approve roles and topics</h2>
+    <div class="title">
+      <h2>Approve roles and topics</h2>
+      <button type="button" class="btn btn-small btn-primary" (click)="addingRoles.set(true)">Add roles</button>
+    </div>
+    <app-add-roles-dialog [open]="addingRoles()" (closed)="addingRoles.set(false)" (added)="load()" />
     <p class="text-muted">
-      New roles and topics arrive unticked. Tick one to approve it; leave it unticked to reject it. Unticked ones are hidden from the
-      catalog; topics people already added stay.
+      New roles and topics arrive unticked, newest first. Tick one and press Approve. Unticked ones are hidden from the catalog; unticking
+      hides at once, and topics people already added stay.
     </p>
     @if (loadError()) {
       <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load()" />
@@ -28,7 +34,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <input
             type="checkbox"
             [attr.aria-label]="'Approve ' + track.name"
-            [checked]="track.visible"
+            [checked]="track.visible || ticked().has('track-' + track.id)"
             (change)="toggleTrack(track, $event)"
           />
           <button
@@ -39,16 +45,45 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           >
             <span aria-hidden="true">{{ open().has(track.id) ? '▾' : '▸' }}</span>
             <strong>{{ track.name }}</strong>
-            <span class="text-muted">{{ approved(track) }} of {{ track.topics.length }} topics approved</span>
+            <span class="text-muted">{{
+              track.visible
+                ? approved(track) + ' of ' + track.topics.length + ' topics approved'
+                : 'waiting for approval · ' + track.topics.length + (track.topics.length === 1 ? ' topic' : ' topics')
+            }}</span>
           </button>
+          @if (ticked().has('track-' + track.id)) {
+            <button
+              type="button"
+              class="btn btn-small btn-primary"
+              [attr.aria-label]="'Approve role ' + track.name"
+              (click)="approveTrack(track)"
+            >
+              Approve
+            </button>
+          }
         </div>
         <ul [id]="'role-' + track.id" [hidden]="!open().has(track.id)">
           @for (topic of track.topics; track topic.id) {
             <li>
               <label
-                ><input type="checkbox" [checked]="topic.visible" [disabled]="!track.visible" (change)="toggleTopic(topic, $event)" />
+                ><input
+                  type="checkbox"
+                  [checked]="topic.visible || ticked().has('topic-' + topic.id)"
+                  [disabled]="!track.visible"
+                  (change)="toggleTopic(topic, $event)"
+                />
                 {{ topic.name }} <span class="text-muted">({{ topic.questionCount }} questions)</span></label
               >
+              @if (ticked().has('topic-' + topic.id)) {
+                <button
+                  type="button"
+                  class="btn btn-small btn-primary"
+                  [attr.aria-label]="'Approve topic ' + topic.name"
+                  (click)="approveTopic(topic)"
+                >
+                  Approve
+                </button>
+              }
             </li>
           }
         </ul>
@@ -59,6 +94,18 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     `
       h2 {
         font-size: 1rem;
+      }
+      .title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+      li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
       }
       .role {
         margin-bottom: 10px;
@@ -71,7 +118,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         align-items: center;
         cursor: pointer;
       }
-      button {
+      .head button[aria-expanded] {
         flex: 1;
         display: flex;
         flex-wrap: wrap;
@@ -106,6 +153,9 @@ export class CatalogVisibilityComponent {
   protected readonly tracks = signal<AdminCatalogTrack[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly addingRoles = signal(false);
+  /** Ticked but not approved yet, as "track-3" or "topic-7". */
+  protected readonly ticked = signal<ReadonlySet<string>>(new Set());
   /** Expanded roles: at first those with something left to approve. */
   protected readonly open = signal<ReadonlySet<number>>(new Set());
 
@@ -118,8 +168,10 @@ export class CatalogVisibilityComponent {
     this.loadError.set(null);
     this.catalogService.listCatalogVisibility().subscribe({
       next: (tracks) => {
-        this.expandUnapproved(tracks);
-        this.tracks.set(tracks);
+        // Newest first, so a role that was just added is at the top.
+        const newestFirst = [...tracks].sort((a, b) => b.id - a.id);
+        this.expandUnapproved(newestFirst);
+        this.tracks.set(newestFirst);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -157,17 +209,57 @@ export class CatalogVisibilityComponent {
   }
 
   protected toggleTrack(track: AdminCatalogTrack, event: Event): void {
-    const visible = (event.target as HTMLInputElement).checked;
-    this.catalogService.setTrackVisible(track.id, visible).subscribe({
-      next: () => this.saved(track.name, visible),
-      error: (error: unknown) => this.failed(error),
-    });
+    const checked = (event.target as HTMLInputElement).checked;
+    this.toggled(`track-${track.id}`, checked, track.visible, () =>
+      this.hide(track.name, this.catalogService.setTrackVisible(track.id, false)),
+    );
   }
 
   protected toggleTopic(topic: AdminCatalogTopic, event: Event): void {
-    const visible = (event.target as HTMLInputElement).checked;
-    this.catalogService.setTopicVisible(topic.id, visible).subscribe({
-      next: () => this.saved(topic.name, visible),
+    const checked = (event.target as HTMLInputElement).checked;
+    this.toggled(`topic-${topic.id}`, checked, topic.visible, () =>
+      this.hide(topic.name, this.catalogService.setTopicVisible(topic.id, false)),
+    );
+  }
+
+  protected approveTrack(track: AdminCatalogTrack): void {
+    this.save(`track-${track.id}`, track.name, true, this.catalogService.setTrackVisible(track.id, true));
+  }
+
+  protected approveTopic(topic: AdminCatalogTopic): void {
+    this.save(`topic-${topic.id}`, topic.name, true, this.catalogService.setTopicVisible(topic.id, true));
+  }
+
+  /** Ticking only offers Approve; unticking something approved hides it at once. */
+  private toggled(key: string, checked: boolean, visible: boolean, hide: () => void): void {
+    this.tick(key, checked && !visible);
+    if (!checked && visible) {
+      hide();
+    }
+  }
+
+  private hide(name: string, request: Observable<void>): void {
+    this.save(null, name, false, request);
+  }
+
+  private tick(key: string, on: boolean): void {
+    const next = new Set(this.ticked());
+    if (on) {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    this.ticked.set(next);
+  }
+
+  private save(key: string | null, name: string, visible: boolean, request: Observable<void>): void {
+    request.subscribe({
+      next: () => {
+        if (key) {
+          this.tick(key, false);
+        }
+        this.saved(name, visible);
+      },
       error: (error: unknown) => this.failed(error),
     });
   }

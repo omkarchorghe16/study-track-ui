@@ -44,3 +44,9 @@ export interface AdminCatalogTrack {
   visible: boolean;
   topics: AdminCatalogTopic[];
 }
+
+/** A role the AI suggests adding to the catalog. */
+export interface RoleSuggestion {
+  name: string;
+  description: string;
+}

@@ -2,7 +2,7 @@ import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack } from '../models/catalog.models';
+import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack, RoleSuggestion } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
 const CATALOG_URL = '/api/v1/catalog';
@@ -46,6 +46,16 @@ export class CatalogService {
   /** Admin only: every track and topic, hidden ones included. */
   listCatalogVisibility(): Observable<AdminCatalogTrack[]> {
     return this.http.get<AdminCatalogTrack[]>('/api/v1/admin/catalog/visibility');
+  }
+
+  /** Admin only: asks the AI for roles the catalog does not have. */
+  suggestRoles(): Observable<RoleSuggestion[]> {
+    return this.http.post<RoleSuggestion[]>('/api/v1/admin/catalog/roles/suggestions', null);
+  }
+
+  /** Admin only: the AI writes the role's topics and subtopics; it stays hidden until approved. Can take a minute. */
+  addRole(role: RoleSuggestion): Observable<void> {
+    return this.http.post<void>('/api/v1/admin/catalog/roles', role);
   }
 
   setTrackVisible(trackId: number, visible: boolean): Observable<void> {

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { AddRolesDialogComponent } from './add-roles-dialog.component';
 import { AiControlsComponent } from './ai-controls.component';
 import { CatalogContentComponent } from './catalog-content.component';
 import { CatalogVisibilityComponent } from './catalog-visibility.component';
@@ -89,9 +90,51 @@ describe('admin tools', () => {
 
     const page = fixture.nativeElement as HTMLElement;
     const roles = () => Array.from(page.querySelectorAll('button[aria-expanded]'), (button) => button.getAttribute('aria-expanded'));
-    expect(roles()).toEqual(['false', 'true']);
-    page.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+    expect(roles()).toEqual(['true', 'false']);
+    page.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')[1].click();
     fixture.detectChanges();
     expect(roles()).toEqual(['true', 'true']);
+  });
+
+  it('saves an approval only when Approve is pressed', () => {
+    const fixture = TestBed.createComponent(CatalogVisibilityComponent);
+    const tracks = (visible: boolean) => [{ id: 1, name: 'New role', visible, topics: [] }];
+    http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(false));
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const approve = () => page.querySelector<HTMLButtonElement>('button[aria-label="Approve role New role"]');
+
+    expect(approve()).toBeNull();
+    page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    http.expectNone('/api/v1/admin/catalog/tracks/1');
+    approve()!.click();
+    http.expectOne('/api/v1/admin/catalog/tracks/1').flush(null);
+    http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(true));
+    fixture.detectChanges();
+    expect(approve()).toBeNull();
+  });
+
+  it('asks for roles when the dialog opens and adds the picked ones', () => {
+    const fixture = TestBed.createComponent(AddRolesDialogComponent);
+    const closed = vi.fn();
+    fixture.componentInstance.closed.subscribe(closed);
+    fixture.detectChanges();
+    http.expectNone('/api/v1/admin/catalog/roles/suggestions');
+
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    const role = { name: 'Data Scientist', description: 'Models data.' };
+    http.expectOne('/api/v1/admin/catalog/roles/suggestions').flush([role, { name: 'UX Designer', description: '' }]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === 'Add 1 role')!.click();
+
+    const add = http.expectOne('/api/v1/admin/catalog/roles');
+    expect(add.request.body).toEqual(role);
+    add.flush(null);
+    expect(closed).toHaveBeenCalled();
   });
 });
