@@ -11,13 +11,13 @@ const ITEMS_URL = '/api/v1/items';
 export class ItemsService {
   private readonly http = inject(HttpClient);
 
-  /** The subtopic's items; with `includeSubtopics` also those of all its subtopics, ordered by subtopic, then item. */
+  /** The subtopic's items; with `includeSubtopics` also those of all its subtopics, easy first, then medium and hard. */
   listSubtopicItems(subtopicId: number, filters: ItemFilters = {}, includeSubtopics = false): Observable<ItemPage> {
     const params = filterParams(filters).set('includeSubtopics', includeSubtopics);
     return this.http.get<ItemPage>(`/api/v1/subtopics/${subtopicId}/items`, { params });
   }
 
-  /** Items of every subtopic of the topic, ordered by subtopic, then item. */
+  /** Items of every subtopic of the topic, easy first, then medium and hard. */
   listTopicItems(topicId: number, filters: ItemFilters = {}): Observable<ItemPage> {
     return this.http.get<ItemPage>(`/api/v1/topics/${topicId}/items`, { params: filterParams(filters) });
   }
@@ -73,6 +73,9 @@ function filterParams(filters: ItemFilters): HttpParams {
   }
   if (filters.tag?.trim()) {
     params = params.set('tag', filters.tag.trim());
+  }
+  if (filters.multipleChoice !== undefined) {
+    params = params.set('multipleChoice', filters.multipleChoice);
   }
   return params;
 }

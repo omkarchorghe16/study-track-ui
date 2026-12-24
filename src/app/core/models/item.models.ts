@@ -89,6 +89,8 @@ export interface ItemFilters {
   status?: ItemStatus | null;
   difficulty?: Difficulty | null;
   tag?: string | null;
+  /** true: only multiple choice questions; false: only the others. */
+  multipleChoice?: boolean;
   page?: number;
   size?: number;
 }

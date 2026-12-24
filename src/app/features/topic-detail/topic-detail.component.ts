@@ -108,6 +108,8 @@ export class TopicDetailComponent {
   protected statusFilter: ItemStatus | null = null;
   protected difficultyFilter: Difficulty | null = null;
   protected tagFilter = '';
+  /** Multiple choice questions and written ones are studied separately; written ones first. */
+  protected readonly multipleChoice = signal(false);
   protected readonly page = signal(0);
   /** Ignores answers of item requests that a later request replaced (subtopic switched mid-load). */
   private itemsRequestId = 0;
@@ -180,6 +182,15 @@ export class TopicDetailComponent {
     this.loadItems(this.subtopic() ?? null);
   }
 
+  protected showKind(multipleChoice: boolean): void {
+    if (this.multipleChoice() === multipleChoice) {
+      return;
+    }
+    this.speechService.stop();
+    this.multipleChoice.set(multipleChoice);
+    this.openWhereLeftOff(this.id(), this.subtopic() ?? null);
+  }
+
   protected clearFilters(): void {
     this.statusFilter = null;
     this.difficultyFilter = null;
@@ -212,7 +223,7 @@ export class TopicDetailComponent {
       this.page.set(Math.floor(position / PAGE_SIZE));
       this.loadItems(subtopicId);
     };
-    this.progressService.findNextItem(topicId, subtopicId).subscribe({
+    this.progressService.findNextItem(topicId, subtopicId, this.multipleChoice()).subscribe({
       next: (next) => {
         this.nextItemId.set(next.itemId);
         this.scrollToNext = next.itemId !== null && (next.position ?? 0) > 0;
@@ -466,6 +477,7 @@ export class TopicDetailComponent {
       status: this.statusFilter,
       difficulty: this.difficultyFilter,
       tag: this.tagFilter,
+      multipleChoice: this.multipleChoice(),
       page: this.page(),
       size: PAGE_SIZE,
     };

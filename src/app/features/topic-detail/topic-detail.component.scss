@@ -247,3 +247,16 @@
   margin-top: 10px;
   font-size: 0.8rem;
 }
+.kind {
+  display: flex;
+  padding-bottom: 2px;
+}
+.kind .btn {
+  border-radius: 0;
+}
+.kind .btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.kind .btn:last-child {
+  border-radius: 0 6px 6px 0;
+}

@@ -49,3 +49,6 @@ Approve, Delete and Approve all.
 A topic's page is filters and questions. Each question can be read aloud. Opening a multiple choice question and picking an option, or marking
 a written answer Correct or Wrong, is kept (`POST /api/v1/items/{id}/answers`). Coming back opens the page with the first question not yet
 answered, marked "Continue here".
+
+Questions come easy first, then medium and hard. A switch by the filters shows written "Question & answer" (the default) or MCQ; the
+selected subtopic is highlighted in the tree and named in the breadcrumb.

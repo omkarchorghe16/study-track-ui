@@ -2,6 +2,9 @@
   <section class="page-shell">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/topics">Topics</a><span aria-hidden="true">›</span><span>{{ topic()?.name ?? '…' }}</span>
+      @if (selectedSubtopic(); as subtopic) {
+        <span aria-hidden="true">›</span><strong>{{ subtopic.name }}</strong>
+      }
     </nav>
     <header class="page-header">
       <div>
@@ -102,6 +105,26 @@
             ><span>Tag</span>
             <input name="tag" [(ngModel)]="tagFilter" placeholder="e.g. jvm" autocomplete="off" />
           </label>
+          <div class="kind" role="group" aria-label="Question type">
+            <button
+              type="button"
+              class="btn btn-small"
+              [class.btn-primary]="!multipleChoice()"
+              [attr.aria-pressed]="!multipleChoice()"
+              (click)="showKind(false)"
+            >
+              Question &amp; answer
+            </button>
+            <button
+              type="button"
+              class="btn btn-small"
+              [class.btn-primary]="multipleChoice()"
+              [attr.aria-pressed]="multipleChoice()"
+              (click)="showKind(true)"
+            >
+              MCQ
+            </button>
+          </div>
           <div class="filter-actions">
             <button type="submit" class="btn btn-small">Apply</button>
             @if (statusFilter || difficultyFilter || tagFilter) {
@@ -138,9 +161,11 @@
                 {{
                   statusFilter || difficultyFilter || tagFilter
                     ? 'No items match these filters.'
-                    : selectedSubtopic()
-                      ? 'No questions in this subtopic or its subtopics yet.'
-                      : 'No questions in this topic yet.'
+                    : multipleChoice()
+                      ? 'No MCQ questions here yet.'
+                      : selectedSubtopic()
+                        ? 'No questions in this subtopic or its subtopics yet.'
+                        : 'No questions in this topic yet.'
                 }}
               </p>
               @if (!statusFilter && !difficultyFilter && !tagFilter) {

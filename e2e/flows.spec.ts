@@ -173,3 +173,12 @@ test('an answer is marked and saved, and the question can be read aloud', async 
   expect((await saved).postDataJSON()).toEqual({ correct: true });
   await expect(page.locator('.answered')).toHaveText('✓ Correct');
 });
+
+test('written questions show first and MCQ is a switch away', async ({ page }) => {
+  await page.goto('/topics/1');
+  await expect(page.getByRole('button', { name: 'Question & answer' })).toHaveAttribute('aria-pressed', 'true');
+  const asked = page.waitForRequest((request) => /topics\/1\/items\?.*multipleChoice=true/.test(request.url()));
+  await page.getByRole('button', { name: 'MCQ' }).click();
+  await asked;
+  await expect(page.getByRole('button', { name: 'MCQ' })).toHaveAttribute('aria-pressed', 'true');
+});

@@ -74,12 +74,16 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
         gap: 2px;
         border-radius: 7px;
       }
-      .tree-row:hover,
-      .tree-row.selected {
+      .tree-row:hover {
         background: var(--overlay-1);
       }
+      /* Where the user is now. */
+      .tree-row.selected {
+        background: color-mix(in srgb, var(--primary) 28%, transparent);
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
       .tree-row.selected .subtopic-name {
-        color: var(--accent);
+        font-weight: 700;
       }
       .toggle-spacer {
         width: 28px;

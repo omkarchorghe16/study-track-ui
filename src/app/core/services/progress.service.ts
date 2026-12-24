@@ -17,8 +17,11 @@ export class ProgressService {
     return this.http.post<SubmittedAnswer>(`/api/v1/items/${itemId}/answers`, answer);
   }
 
-  findNextItem(topicId: number, subtopicId: number | null): Observable<NextItem> {
-    const params = subtopicId === null ? undefined : new HttpParams().set('subtopicId', subtopicId);
+  findNextItem(topicId: number, subtopicId: number | null, multipleChoice: boolean): Observable<NextItem> {
+    let params = new HttpParams().set('multipleChoice', multipleChoice);
+    if (subtopicId !== null) {
+      params = params.set('subtopicId', subtopicId);
+    }
     return this.http.get<NextItem>(`/api/v1/topics/${topicId}/items/next`, { params });
   }
 
