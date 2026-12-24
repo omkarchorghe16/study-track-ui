@@ -1,3 +1,4 @@
+<app-pending-subtopics (changed)="refresh()" />
 <h2>Subtopics and questions</h2>
 <p class="text-muted">
   Pick a role to see its topics, then a topic to see its subtopics. "Add questions" has the AI write new ones that the topic does not have
@@ -111,7 +112,7 @@
             }
             <button
               type="button"
-              class="btn btn-small btn-ghost"
+              class="btn btn-small btn-danger"
               [attr.aria-label]="'Delete subtopic ' + subtopic.path"
               (click)="doomed.set(subtopic)"
             >

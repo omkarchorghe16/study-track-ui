@@ -50,6 +50,7 @@ describe('admin tools', () => {
 
   it('shows nothing until a role and topic are picked, then adds questions and asks before deleting', () => {
     const fixture = TestBed.createComponent(CatalogContentComponent);
+    http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
     http
       .expectOne('/api/v1/admin/catalog/visibility')
       .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java', questionCount: 1 }] }]);
@@ -82,6 +83,7 @@ describe('admin tools', () => {
     page.querySelector<HTMLButtonElement>('button[aria-label="Add questions to Basics"]')!.click();
     http.expectOne('/api/v1/admin/catalog/subtopics/3/drafts').flush([{ id: 8 }, { id: 9 }]);
     fixture.detectChanges();
+    http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Basics: 2 new questions added.');
     http
       .expectOne('/api/v1/admin/catalog/visibility')
@@ -101,6 +103,7 @@ describe('admin tools', () => {
       .click();
     http.expectOne({ method: 'DELETE', url: '/api/v1/admin/catalog/subtopics/3' }).flush(null);
     http.expectOne('/api/v1/admin/catalog/topics/9/content').flush([]);
+    http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
   });
 
   it('expands only the roles with something left to approve', () => {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FocusTimerService } from '../../../core/services/focus-timer.service';
+import { LayoutPreferencesService } from '../../../core/services/layout-preferences.service';
 import { UsersService } from '../../../core/services/users.service';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
@@ -20,11 +21,23 @@ interface NavLink {
   host: { '[class.focus]': 'focus()' },
   template: `
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="layout">
+    <div class="layout" [class.minimised]="layout.navMinimised()">
       <aside class="sidebar">
         <a class="brand" routerLink="/dashboard" aria-label="StudyTrack dashboard"
           ><span class="brand-mark" aria-hidden="true">✓</span><span class="name">Study<b>Track</b></span></a
         >
+        <button
+          type="button"
+          class="jump minimise"
+          [attr.aria-expanded]="!layout.navMinimised()"
+          [attr.aria-label]="layout.navMinimised() ? 'Maximise main menu' : 'Minimise main menu'"
+          [title]="layout.navMinimised() ? 'Maximise menu' : 'Minimise menu'"
+          (click)="layout.toggleNav()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="layout.navMinimised() ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'" /></svg
+          ><span>Minimise</span>
+        </button>
         <button type="button" class="jump" aria-label="Search… ⌘K" (click)="palette.open()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Search…</span
           ><kbd>⌘K</kbd>
@@ -188,7 +201,30 @@ interface NavLink {
         padding: 28px clamp(18px, 3.5vw, 56px);
         outline: none;
       }
+      .layout.minimised {
+        grid-template-columns: 64px minmax(0, 1fr);
+      }
+      .minimised .sidebar {
+        padding: 14px 8px;
+      }
+      .minimised .brand,
+      .minimised nav a,
+      .minimised .jump {
+        justify-content: center;
+        padding-inline: 0;
+      }
+      .minimised .name,
+      .minimised nav span,
+      .minimised .jump span,
+      .minimised kbd,
+      .minimised .timer {
+        display: none;
+      }
       @media (max-width: 900px) {
+        /* Narrow screens are always compact. */
+        .minimise {
+          display: none;
+        }
         .layout {
           grid-template-columns: 64px minmax(0, 1fr);
         }
@@ -212,6 +248,7 @@ interface NavLink {
         }
       }
       @media (max-width: 620px) {
+        .layout.minimised,
         .layout {
           display: block;
         }
@@ -239,6 +276,7 @@ export class ShellComponent {
   /** Focus mode: the page without the sidebar. */
   readonly focus = input(false);
   protected readonly timer = inject(FocusTimerService);
+  protected readonly layout = inject(LayoutPreferencesService);
   private readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },

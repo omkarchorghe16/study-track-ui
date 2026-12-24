@@ -35,24 +35,6 @@ export interface Subtopic {
   updatedAt: string;
 }
 
-export interface CreateSubtopicRequest {
-  topicId: number;
-  parentId: number | null;
-  name: string;
-  descriptionHtml?: string | null;
-}
-
-export interface ReplaceSubtopicRequest {
-  name: string;
-  descriptionHtml?: string | null;
-  sortOrder?: number | null;
-}
-
-export interface MoveSubtopicRequest {
-  parentId: number | null;
-  sortOrder: number;
-}
-
 /** A subtopic flattened out of the tree, with its depth, for pickers. */
 export interface SubtopicOption {
   id: number;

@@ -45,3 +45,12 @@ export interface AnswerReport {
   note: string;
   createdAt: string;
 }
+
+/** A subtopic the AI added that waits for approval. */
+export interface PendingSubtopic {
+  catalogSubtopicId: number;
+  role: string;
+  topic: string;
+  name: string;
+  questions: number;
+}

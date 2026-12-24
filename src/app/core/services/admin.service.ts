@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiControls, AnswerReport, ContentSubtopic } from '../models/admin.models';
+import { AiControls, AnswerReport, ContentSubtopic, PendingSubtopic } from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
 const AI_URL = '/api/v1/admin/ai';
@@ -14,6 +14,15 @@ export class AdminService {
 
   listContent(catalogTopicId: number): Observable<ContentSubtopic[]> {
     return this.http.get<ContentSubtopic[]>(`${CATALOG_URL}/topics/${catalogTopicId}/content`);
+  }
+
+  /** Every subtopic waiting for approval, whatever its role and topic. */
+  listPendingSubtopics(): Observable<PendingSubtopic[]> {
+    return this.http.get<PendingSubtopic[]>('/api/v1/admin/catalog/subtopics/pending');
+  }
+
+  approveSubtopics(ids: number[]): Observable<void> {
+    return this.http.post<void>('/api/v1/admin/catalog/subtopics/approve', { ids });
   }
 
   setSubtopicVisible(id: number, visible: boolean): Observable<void> {

@@ -60,7 +60,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
             </div>
             <div class="actions-row">
               @if (access.isAdmin() || item.itemType === 'NOTE') {
-                <a class="btn" [routerLink]="['/items', item.id, 'edit']">Edit</a>
+                <a class="btn btn-edit" [routerLink]="['/items', item.id, 'edit']">Edit</a>
                 <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">Delete</button>
               }
             </div>

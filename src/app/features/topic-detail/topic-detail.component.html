@@ -36,94 +36,49 @@
       <app-error-banner [message]="loadError()" />
     }
 
-    <div class="two-pane">
+    <div class="two-pane" [class.minimised]="layout.subtopicsMinimised()">
       <aside class="card tree-pane" aria-labelledby="subtopics-heading">
         <div class="pane-header">
           <h2 id="subtopics-heading">Subtopics</h2>
-          <button type="button" class="btn btn-small" (click)="openNewSubtopic(null)">＋ Subtopic</button>
+          <button
+            type="button"
+            class="icon-btn"
+            [attr.aria-expanded]="!layout.subtopicsMinimised()"
+            [attr.aria-label]="layout.subtopicsMinimised() ? 'Maximise subtopics menu' : 'Minimise subtopics menu'"
+            [title]="layout.subtopicsMinimised() ? 'Show subtopics' : 'Hide subtopics'"
+            (click)="layout.toggleSubtopics()"
+          >
+            {{ layout.subtopicsMinimised() ? '»' : '«' }}
+          </button>
         </div>
-        <button
-          type="button"
-          class="all-items"
-          [class.selected]="!selectedSubtopic()"
-          [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
-          (click)="showAllItems()"
-        >
-          All questions · {{ topic()?.itemCount ?? 0 }}
-        </button>
-        @if (loadingTree() && tree().length === 0) {
-          <p class="skeleton" role="status">Loading subtopics…</p>
-        } @else if (tree().length === 0) {
-          <div class="empty-state">
-            <p>No subtopics yet.</p>
-            <button type="button" class="btn btn-primary btn-small" (click)="openNewSubtopic(null)">Add the first subtopic</button>
-          </div>
-        } @else {
-          <app-subtopic-tree
-            [editable]="access.isAdmin()"
-            [nodes]="tree()"
-            [selectedId]="selectedSubtopic()?.id ?? null"
-            (selected)="selectSubtopic($event)"
-            (addChild)="openNewSubtopic($event.id)"
-            (edit)="openEditSubtopic($event)"
-            (remove)="askDeleteSubtopic($event)"
-          ></app-subtopic-tree>
+        @if (!layout.subtopicsMinimised()) {
+          <button
+            type="button"
+            class="all-items"
+            [class.selected]="!selectedSubtopic()"
+            [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
+            (click)="showAllItems()"
+          >
+            All questions · {{ topic()?.itemCount ?? 0 }}
+          </button>
+          @if (loadingTree() && tree().length === 0) {
+            <p class="skeleton" role="status">Loading subtopics…</p>
+          } @else if (tree().length === 0) {
+            <div class="empty-state">
+              <p>No subtopics yet.</p>
+            </div>
+          } @else {
+            <app-subtopic-tree
+              [nodes]="tree()"
+              [selectedId]="selectedSubtopic()?.id ?? null"
+              (selected)="selectSubtopic($event)"
+            ></app-subtopic-tree>
+          }
         }
       </aside>
 
       <section class="card items-pane" aria-labelledby="items-heading">
-        @if (selectedSubtopic(); as subtopic) {
-          <div class="pane-header">
-            <h2 id="items-heading">
-              {{ subtopic.name }}
-              @if (subtopic.children.length) {
-                <span class="with-sub">· with subtopics</span>
-              }
-            </h2>
-            <div class="actions-row">
-              <button
-                type="button"
-                class="btn btn-small"
-                [class.btn-success]="subtopic.completed"
-                [attr.aria-pressed]="subtopic.completed"
-                [disabled]="completionBusy()"
-                (click)="toggleSubtopicComplete(subtopic)"
-              >
-                {{ subtopic.completed ? '✓ Completed' : 'Mark subtopic complete' }}
-              </button>
-              <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ subtopicId: subtopic.id }">＋ New item</a>
-              @if (subtopic.totalItemCount) {
-                <a class="btn btn-primary btn-small" [routerLink]="['/subtopics', subtopic.id, 'study']">Study</a>
-              }
-            </div>
-          </div>
-          @if (subtopic.totalItemCount) {
-            <div class="subtopic-progress">
-              <app-progress-bar [value]="subtopic.percentDone" [label]="subtopic.name + ' progress'"></app-progress-bar>
-              <span class="text-muted"
-                >{{ subtopic.totalDoneCount }} of {{ subtopic.totalItemCount }} done{{
-                  subtopic.children.length ? ' (with subtopics)' : ''
-                }}
-                @if (subtopic.allItemsDone && !subtopic.completed) {
-                  · every item is done, you can mark the subtopic complete
-                }
-              </span>
-            </div>
-          }
-          @if (subtopic.children.length) {
-            <app-subtopic-overview [subtopics]="subtopic.children" (opened)="openSubtopic($event)"></app-subtopic-overview>
-          }
-        } @else {
-          @if (tree().length) {
-            <div class="pane-header"><h2>Subtopics</h2></div>
-            <app-subtopic-overview [subtopics]="tree()" (opened)="openSubtopic($event)"></app-subtopic-overview>
-          }
-          <div class="pane-header">
-            <h2 id="items-heading">All questions</h2>
-            <a class="btn btn-small" routerLink="/import">Import notes</a>
-          </div>
-        }
-
+        <h2 id="items-heading" class="sr-only">{{ selectedSubtopic()?.name ?? 'All questions' }}</h2>
         <form class="filters" (ngSubmit)="applyFilters()" aria-label="Filter items">
           <label class="field"
             ><span>Status</span>
@@ -153,6 +108,23 @@
               <button type="button" class="btn btn-small btn-ghost" (click)="clearFilters()">Clear</button>
             }
           </div>
+          @if (selectedSubtopic(); as subtopic) {
+            <div class="subtopic-actions">
+              <button
+                type="button"
+                class="btn btn-small"
+                [class.btn-success]="subtopic.completed"
+                [attr.aria-pressed]="subtopic.completed"
+                [disabled]="completionBusy()"
+                (click)="toggleSubtopicComplete(subtopic)"
+              >
+                {{ subtopic.completed ? '✓ Completed' : 'Mark subtopic complete' }}
+              </button>
+              @if (subtopic.totalItemCount) {
+                <a class="btn btn-primary btn-small" [routerLink]="['/subtopics', subtopic.id, 'study']">Study</a>
+              }
+            </div>
+          }
         </form>
 
         @if (itemsError()) {
@@ -183,7 +155,7 @@
           } @else {
             <ul class="item-list" [attr.aria-busy]="itemsLoading()">
               @for (item of page.items; track item.id) {
-                <li class="item-row">
+                <li class="item-row" [class.up-next]="item.id === nextItemId()" [id]="'item-' + item.id">
                   <div class="item-top">
                     <input
                       type="checkbox"
@@ -206,7 +178,30 @@
                       }
                       {{ item.title }}
                     </button>
+                    @if (speechService.supported) {
+                      <button
+                        type="button"
+                        class="icon-btn read-btn"
+                        [class.playing]="speechService.speakingKey() === 'question-' + item.id"
+                        [attr.aria-pressed]="speechService.speakingKey() === 'question-' + item.id"
+                        [attr.aria-label]="'Read the question aloud: ' + item.title"
+                        title="Read the question"
+                        (click)="toggleReadQuestion(item)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+                        </svg>
+                      </button>
+                    }
                     <span class="item-badges">
+                      @if (item.lastAnswerCorrect === true) {
+                        <span class="answered right">✓ Correct</span>
+                      } @else if (item.lastAnswerCorrect === false) {
+                        <span class="answered wrong">✗ Wrong</span>
+                      }
+                      @if (item.id === nextItemId()) {
+                        <span class="next-up">Continue here</span>
+                      }
                       @if (item.status !== 'NOT_STARTED' || item.itemType !== 'QUESTION') {
                         <span [class]="'status-pill ' + item.status.toLowerCase()">{{ itemStatusLabel(item.status) }}</span>
                       }
@@ -221,7 +216,7 @@
                         <span class="no-answer">No answer yet</span>
                       }
                     </span>
-                    @if (access.isAdmin() || item.itemType === 'NOTE') {
+                    @if (access.isAdmin()) {
                       <button
                         type="button"
                         class="icon-btn delete-btn"
@@ -284,21 +279,53 @@
                           </button>
                         }
                         @if (detail.choices?.length) {
-                          <app-choice-list [choices]="detail.choices!" [correct]="detail.correctOption" [revealed]="true"></app-choice-list>
+                          <app-choice-list
+                            [choices]="detail.choices!"
+                            [correct]="detail.correctOption"
+                            [revealed]="isAnswered(item)"
+                            (pickedIndex)="submitAnswer(item, { chosenOption: $event })"
+                          ></app-choice-list>
                         }
-                        <app-rich-content [html]="detail.answerHtml"></app-rich-content>
-                        <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
-                          <summary>Explain more</summary>
-                          @if (detail.explanationHtml) {
-                            <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
-                          }
-                          @if (more.dataset['seen']) {
-                            <app-explanation-panel
-                              [itemId]="item.id"
-                              (loaded)="onExplanationLoaded(item.id, $event)"
-                            ></app-explanation-panel>
-                          }
-                        </details>
+                        @if (!detail.choices?.length || isAnswered(item)) {
+                          <app-rich-content [html]="detail.answerHtml"></app-rich-content>
+                          <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
+                            <summary>Explain more</summary>
+                            @if (detail.explanationHtml) {
+                              <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
+                            }
+                            @if (more.dataset['seen']) {
+                              <app-explanation-panel
+                                [itemId]="item.id"
+                                (loaded)="onExplanationLoaded(item.id, $event)"
+                              ></app-explanation-panel>
+                            }
+                          </details>
+                        }
+                        @if (!detail.choices?.length && item.itemType === 'QUESTION') {
+                          <div class="mark-answer" role="group" [attr.aria-label]="'Your answer to ' + item.title">
+                            <span>Did you get it right?</span>
+                            <button
+                              type="button"
+                              class="btn btn-small"
+                              [class.btn-success]="item.lastAnswerCorrect === true"
+                              [attr.aria-pressed]="item.lastAnswerCorrect === true"
+                              [disabled]="savingCompletion().has(item.id)"
+                              (click)="submitAnswer(item, { correct: true })"
+                            >
+                              ✓ Correct
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-small"
+                              [class.btn-danger]="item.lastAnswerCorrect === false"
+                              [attr.aria-pressed]="item.lastAnswerCorrect === false"
+                              [disabled]="savingCompletion().has(item.id)"
+                              (click)="submitAnswer(item, { correct: false })"
+                            >
+                              ✗ Wrong
+                            </button>
+                          </div>
+                        }
                         @if (detail.notesHtml) {
                           <h3>Notes</h3>
                           <app-rich-content [html]="detail.notesHtml"></app-rich-content>
@@ -341,24 +368,6 @@
     (imported)="onQuestionsImported($event)"
     (closed)="csvDialogOpen.set(false)"
   ></app-questions-csv-dialog>
-  <app-subtopic-dialog
-    [open]="subtopicDialogOpen()"
-    [topicId]="id()"
-    [tree]="tree()"
-    [subtopic]="editingSubtopic()"
-    [initialParentId]="newSubtopicParentId()"
-    (saved)="onSubtopicSaved($event.id)"
-    (closed)="subtopicDialogOpen.set(false)"
-  ></app-subtopic-dialog>
-  <app-confirm-dialog
-    [open]="!!deletingSubtopic()"
-    heading="Delete subtopic?"
-    [message]="deleteSubtopicMessage()"
-    [busy]="deleteBusy()"
-    [error]="deleteError()"
-    (confirmed)="confirmDeleteSubtopic()"
-    (cancelled)="deletingSubtopic.set(null)"
-  ></app-confirm-dialog>
   <app-confirm-dialog
     [open]="!!deletingItem()"
     heading="Delete question?"

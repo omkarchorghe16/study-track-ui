@@ -72,6 +72,8 @@ export interface ItemSummary {
   status: ItemStatus;
   bookmarked: boolean;
   updatedAt: string;
+  /** Whether the latest submitted answer was right; null or missing when never answered. */
+  lastAnswerCorrect?: boolean | null;
 }
 
 export interface ItemPage {
@@ -169,4 +171,15 @@ export interface SavedPage {
   size: number;
   totalItems: number;
   totalPages: number;
+}
+
+export interface SubmittedAnswer {
+  correct: boolean;
+  status: ItemStatus;
+}
+
+/** Where to carry on: the first question not answered or done. */
+export interface NextItem {
+  itemId: number | null;
+  position: number | null;
 }

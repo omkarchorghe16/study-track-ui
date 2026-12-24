@@ -6,13 +6,14 @@ import { CatalogDraftsService } from '../../core/services/catalog-drafts.service
 import { CatalogService } from '../../core/services/catalog.service';
 import { QuestionWriterService } from '../../core/services/question-writer.service';
 import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
+import { PendingSubtopicsComponent } from './pending-subtopics.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { QuestionImportComponent } from './question-import.component';
 
 /** Add catalog questions, written by AI or imported from a file. They are published at once. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [ErrorBannerComponent, QuestionImportComponent, WriteProgressComponent],
+  imports: [ErrorBannerComponent, PendingSubtopicsComponent, QuestionImportComponent, WriteProgressComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
   styles: `

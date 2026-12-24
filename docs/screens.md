@@ -38,3 +38,14 @@ A running AI write shows `write-progress`; how it ended is a short message.
 A user's topics come from the Catalog: `+` adds, `−` removes (progress kept; the Topics page lists removed ones with Add back). Only an admin
 sees Add topic beside the role dropdown; such a topic needs no approval (`POST /admin/catalog/tracks/{id}/topics`). There is no
 New topic button on the Topics page.
+
+The main menu (`shell`) and the topic page's subtopics menu can be minimised; the choice is kept in the browser
+(`core/services/layout-preferences.service.ts`). The topic page is for studying: its subtopic tree has no add, edit or delete. Edit buttons use
+`btn-edit`, delete buttons `btn-danger` (icon buttons `delete-btn`).
+
+Subtopics & questions and Add questions both start with everything waiting for approval (`pending-subtopics`), whatever is picked, with
+Approve, Delete and Approve all.
+
+A topic's page is filters and questions. Each question can be read aloud. Opening a multiple choice question and picking an option, or marking
+a written answer Correct or Wrong, is kept (`POST /api/v1/items/{id}/answers`). Coming back opens the page with the first question not yet
+answered, marked "Continue here".

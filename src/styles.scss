@@ -307,6 +307,15 @@ tbody tr:hover {
   border-color: var(--negative);
   background: #eb707b26;
 }
+.btn-edit {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: color-mix(in srgb, var(--primary) 55%, var(--text));
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.btn-edit:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
 .btn-ghost {
   border-color: transparent;
   background: transparent;
@@ -330,6 +339,12 @@ tbody tr:hover {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
+}
+.icon-btn.delete-btn {
+  color: var(--negative-text);
+}
+.icon-btn.delete-btn:hover {
+  background: #eb707b26;
 }
 .icon-btn:hover {
   color: var(--text);

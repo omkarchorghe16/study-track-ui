@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ContentSubtopic } from '../../core/models/admin.models';
 import { AdminCatalogTrack } from '../../core/models/catalog.models';
 import { AdminService } from '../../core/services/admin.service';
@@ -8,11 +8,12 @@ import { QuestionWriterService } from '../../core/services/question-writer.servi
 import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { PendingSubtopicsComponent } from './pending-subtopics.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 @Component({
   selector: 'app-catalog-content',
-  imports: [ConfirmDialogComponent, ErrorBannerComponent, WriteProgressComponent],
+  imports: [ConfirmDialogComponent, ErrorBannerComponent, PendingSubtopicsComponent, WriteProgressComponent],
   templateUrl: './catalog-content.component.html',
   styles: `
     .row {
@@ -49,6 +50,7 @@ export class CatalogContentComponent {
   private readonly catalogService = inject(CatalogService);
 
   protected readonly writer = inject(QuestionWriterService);
+  private readonly waiting = viewChild(PendingSubtopicsComponent);
   protected readonly topicName = computed(() => this.selectedRole()?.topics.find((topic) => topic.id === this.topicId())?.name ?? '');
 
   protected readonly tracks = signal<AdminCatalogTrack[]>([]);
@@ -133,7 +135,10 @@ export class CatalogContentComponent {
 
   private apply(change: ReturnType<AdminService['deleteSubtopic']>): void {
     change.subscribe({
-      next: () => this.refresh(),
+      next: () => {
+        this.refresh();
+        this.waiting()?.reload();
+      },
       error: (error: unknown) => {
         this.toastService.showError(apiErrorMessage(error, 'Could not save the change.'));
         this.refresh();
@@ -148,7 +153,7 @@ export class CatalogContentComponent {
     });
   }
 
-  private refresh(): void {
+  protected refresh(): void {
     const topicId = this.topicId();
     if (topicId === null) {
       return;

@@ -20,6 +20,7 @@ import { Topic } from '../../core/models/topic.models';
 import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { AdminAccessService } from '../../core/services/admin-access.service';
+import { LayoutPreferencesService } from '../../core/services/layout-preferences.service';
 import { ItemsService } from '../../core/services/items.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { SpeechService } from '../../core/services/speech.service';
@@ -35,8 +36,6 @@ import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/sub
 import { ExplanationPanelComponent } from './explanation-panel.component';
 import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { QuickQuestionDialogComponent } from './quick-question-dialog.component';
-import { SubtopicDialogComponent } from './subtopic-dialog.component';
-import { SubtopicOverviewComponent } from './subtopic-overview.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const PAGE_SIZE = 20;
@@ -59,20 +58,19 @@ const PAGE_SIZE = 20;
     RouterLink,
     FormsModule,
     SubtopicTreeComponent,
-    SubtopicDialogComponent,
     ConfirmDialogComponent,
     ProgressBarComponent,
     RichContentComponent,
     QuickQuestionDialogComponent,
     QuestionsCsvDialogComponent,
     ExplanationPanelComponent,
-    SubtopicOverviewComponent,
   ],
   templateUrl: './topic-detail.component.html',
   styleUrl: './topic-detail.component.scss',
 })
 export class TopicDetailComponent {
   protected readonly access = inject(AdminAccessService);
+  protected readonly layout = inject(LayoutPreferencesService);
   private readonly topicsService = inject(TopicsService);
   private readonly subtopicsService = inject(SubtopicsService);
   private readonly toastService = inject(ToastService);
@@ -113,6 +111,9 @@ export class TopicDetailComponent {
   protected readonly page = signal(0);
   /** Ignores answers of item requests that a later request replaced (subtopic switched mid-load). */
   private itemsRequestId = 0;
+  /** The question to carry on with, marked in the list. */
+  protected readonly nextItemId = signal<number | null>(null);
+  private scrollToNext = false;
 
   protected readonly completionBusy = signal(false);
 
@@ -131,10 +132,6 @@ export class TopicDetailComponent {
   private readonly explanationContents = new Map<number, ExplanationContent>();
   protected readonly quickQuestionOpen = signal(false);
   protected readonly csvDialogOpen = signal(false);
-  protected readonly subtopicDialogOpen = signal(false);
-  protected readonly editingSubtopic = signal<SubtopicNode | null>(null);
-  protected readonly newSubtopicParentId = signal<number | null>(null);
-  protected readonly deletingSubtopic = signal<SubtopicNode | null>(null);
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
@@ -146,12 +143,11 @@ export class TopicDetailComponent {
       const topicId = this.id();
       untracked(() => this.loadTopic(topicId));
     });
+    // By the id in the URL, so that reloading the tree does not throw the user back to another page.
     effect(() => {
-      const subtopic = this.selectedSubtopic();
-      untracked(() => {
-        this.page.set(0);
-        this.loadItems(subtopic);
-      });
+      const topicId = this.id();
+      const subtopicId = this.subtopic() ?? null;
+      untracked(() => this.openWhereLeftOff(topicId, subtopicId));
     });
   }
 
@@ -159,13 +155,6 @@ export class TopicDetailComponent {
     this.router.navigate([], { queryParams: { subtopic: subtopicId }, replaceUrl: true });
     // Best effort: a failed save only means "Continue" points at the previous place.
     this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
-  }
-
-  /** Like selecting in the tree, but Back returns to the subtopic cards the user came from. */
-  protected openSubtopic(subtopicId: number): void {
-    this.router.navigate([], { queryParams: { subtopic: subtopicId } });
-    this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
-    window.scrollTo({ top: 0 });
   }
 
   protected toggleSubtopicComplete(subtopic: SubtopicNode): void {
@@ -188,7 +177,7 @@ export class TopicDetailComponent {
 
   protected applyFilters(): void {
     this.page.set(0);
-    this.loadItems(this.selectedSubtopic());
+    this.loadItems(this.subtopic() ?? null);
   }
 
   protected clearFilters(): void {
@@ -200,7 +189,7 @@ export class TopicDetailComponent {
 
   protected goToPage(page: number): void {
     this.page.set(page);
-    this.loadItems(this.selectedSubtopic());
+    this.loadItems(this.subtopic() ?? null);
   }
 
   protected showAllItems(): void {
@@ -208,6 +197,74 @@ export class TopicDetailComponent {
   }
 
   // ---- Question and answer in place ----
+
+  /** Shows the page holding the first question not yet answered, and marks it. */
+  private openWhereLeftOff(topicId: number, subtopicId: number | null): void {
+    this.nextItemId.set(null);
+    this.expandedItemId.set(null);
+    this.page.set(0);
+    const requestId = ++this.itemsRequestId;
+    this.itemsLoading.set(true);
+    const open = (position: number) => {
+      if (requestId !== this.itemsRequestId) {
+        return;
+      }
+      this.page.set(Math.floor(position / PAGE_SIZE));
+      this.loadItems(subtopicId);
+    };
+    this.progressService.findNextItem(topicId, subtopicId).subscribe({
+      next: (next) => {
+        this.nextItemId.set(next.itemId);
+        this.scrollToNext = next.itemId !== null && (next.position ?? 0) > 0;
+        open(next.position ?? 0);
+      },
+      // Not knowing where to carry on only means starting at the top.
+      error: () => open(0),
+    });
+  }
+
+  protected isAnswered(item: ItemSummary): boolean {
+    return item.lastAnswerCorrect === true || item.lastAnswerCorrect === false;
+  }
+
+  protected submitAnswer(item: ItemSummary, answer: { correct?: boolean; chosenOption?: number }): void {
+    this.savingCompletion.update((ids) => new Set(ids).add(item.id));
+    const finish = () =>
+      this.savingCompletion.update((ids) => {
+        const next = new Set(ids);
+        next.delete(item.id);
+        return next;
+      });
+    this.progressService.submitAnswer(item.id, answer).subscribe({
+      next: ({ correct, status }) => {
+        finish();
+        this.items.update(
+          (page) =>
+            page && {
+              ...page,
+              items: page.items.map((each) => (each.id === item.id ? { ...each, status, lastAnswerCorrect: correct } : each)),
+            },
+        );
+        if (this.nextItemId() === item.id) {
+          this.nextItemId.set(null);
+        }
+        this.loadTopic(this.id());
+      },
+      error: (error: unknown) => {
+        finish();
+        this.toastService.showError(apiErrorMessage(error, 'Could not save your answer.'));
+      },
+    });
+  }
+
+  protected toggleReadQuestion(item: ItemSummary): void {
+    const key = `question-${item.id}`;
+    if (this.speechService.speakingKey() === key) {
+      this.speechService.stop();
+    } else {
+      this.speechService.speakText(key, item.title);
+    }
+  }
 
   protected toggleItem(item: ItemSummary): void {
     this.speechService.stop();
@@ -305,7 +362,7 @@ export class TopicDetailComponent {
         }
         this.toastService.showSuccess(`“${item.title}” deleted.`);
         this.loadTopic(this.id());
-        this.loadItems(this.selectedSubtopic());
+        this.loadItems(this.subtopic() ?? null);
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);
@@ -370,63 +427,7 @@ export class TopicDetailComponent {
   private refreshAfterNewQuestions(): void {
     this.reloadTree();
     this.loadTopic(this.id(), false);
-    this.loadItems(this.selectedSubtopic());
-  }
-
-  // ---- Subtopic dialog ----
-
-  protected openNewSubtopic(parentId: number | null): void {
-    this.editingSubtopic.set(null);
-    this.newSubtopicParentId.set(parentId);
-    this.subtopicDialogOpen.set(true);
-  }
-
-  protected openEditSubtopic(subtopic: SubtopicNode): void {
-    this.editingSubtopic.set(subtopic);
-    this.subtopicDialogOpen.set(true);
-  }
-
-  protected onSubtopicSaved(subtopicId: number): void {
-    this.toastService.showSuccess(this.editingSubtopic() ? 'Subtopic saved.' : 'Subtopic created.');
-    this.subtopicDialogOpen.set(false);
-    this.reloadTree(() => this.selectSubtopic(subtopicId));
-  }
-
-  protected askDeleteSubtopic(subtopic: SubtopicNode): void {
-    this.deleteError.set(null);
-    this.deletingSubtopic.set(subtopic);
-  }
-
-  protected confirmDeleteSubtopic(): void {
-    const subtopic = this.deletingSubtopic();
-    if (!subtopic) {
-      return;
-    }
-    this.deleteBusy.set(true);
-    this.subtopicsService.deleteSubtopic(subtopic.id).subscribe({
-      next: () => {
-        this.deleteBusy.set(false);
-        this.deletingSubtopic.set(null);
-        this.toastService.showSuccess(`Subtopic “${subtopic.name}” deleted.`);
-        this.reloadTree(() => {
-          if (!this.selectedSubtopic()) {
-            this.router.navigate([], { queryParams: { subtopic: null }, replaceUrl: true });
-          }
-        });
-      },
-      error: (error: unknown) => {
-        this.deleteBusy.set(false);
-        this.deleteError.set(apiErrorMessage(error, 'Could not delete the subtopic.'));
-      },
-    });
-  }
-
-  protected deleteSubtopicMessage(): string {
-    const subtopic = this.deletingSubtopic();
-    if (!subtopic) {
-      return '';
-    }
-    return `“${subtopic.name}”, its subtopics and their ${subtopic.totalItemCount} items will be deleted. This cannot be undone.`;
+    this.loadItems(this.subtopic() ?? null);
   }
 
   // ---- Loading ----
@@ -458,7 +459,7 @@ export class TopicDetailComponent {
   }
 
   /** The selected subtopic's items, or every item of the topic when no subtopic is selected. */
-  private loadItems(subtopic: SubtopicNode | null): void {
+  private loadItems(subtopicId: number | null): void {
     this.itemsError.set(null);
     this.itemsLoading.set(true);
     const filters = {
@@ -468,9 +469,10 @@ export class TopicDetailComponent {
       page: this.page(),
       size: PAGE_SIZE,
     };
-    const request = subtopic
-      ? this.itemsService.listSubtopicItems(subtopic.id, filters, true)
-      : this.itemsService.listTopicItems(this.id(), filters);
+    const request =
+      subtopicId !== null
+        ? this.itemsService.listSubtopicItems(subtopicId, filters, true)
+        : this.itemsService.listTopicItems(this.id(), filters);
     const requestId = ++this.itemsRequestId;
     request.subscribe({
       next: (page) => {
@@ -479,6 +481,11 @@ export class TopicDetailComponent {
         }
         this.items.set(page);
         this.itemsLoading.set(false);
+        if (this.scrollToNext) {
+          this.scrollToNext = false;
+          // After the list is on screen.
+          setTimeout(() => document.getElementById(`item-${this.nextItemId()}`)?.scrollIntoView?.({ block: 'center' }));
+        }
       },
       error: (error: unknown) => {
         if (requestId !== this.itemsRequestId) {

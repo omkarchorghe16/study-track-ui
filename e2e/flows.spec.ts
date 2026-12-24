@@ -133,3 +133,43 @@ test('a topic is opened by its card, removed and added back', async ({ page }) =
   await page.mouse.click(card.x + card.width - 20, card.y + 20);
   await expect(page).toHaveURL(/\/topics\/1/);
 });
+
+test('both side menus can be minimised, and stay so after a reload', async ({ page }) => {
+  await page.goto('/topics/1');
+  const width = async () => (await page.locator('.items-pane').boundingBox())!.width;
+  await expect(page.locator('.items-pane')).toBeVisible();
+  const before = await width();
+
+  await page.getByRole('button', { name: 'Minimise main menu' }).click();
+  await page.getByRole('button', { name: 'Minimise subtopics menu' }).click();
+  await expect.poll(width).toBeGreaterThan(before + 300);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Maximise main menu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Maximise subtopics menu' }).click();
+  await expect(page.getByRole('button', { name: 'Minimise subtopics menu' })).toBeVisible();
+});
+
+test('what waits for approval is shown first on both admin pages', async ({ page }) => {
+  await page.goto('/admin');
+  for (const section of ['Subtopics & questions', 'Add questions']) {
+    await page.getByRole('button', { name: section, exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Waiting for approval (1)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Approve all' })).toBeVisible();
+  }
+});
+
+test('an answer is marked and saved, and the question can be read aloud', async ({ page }) => {
+  await page.goto('/topics/1');
+  await expect(page.getByText('Continue here')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Read the question aloud/ })).toBeVisible();
+  await page.getByRole('button', { name: 'What is a sample?', exact: false }).first().click();
+  const saved = page.waitForRequest((request) => request.url().endsWith('/items/1/answers'));
+  await page.route('**/api/v1/items/1/answers', (route) => route.fulfill({ json: { correct: true, status: 'DONE' } }));
+  await page
+    .getByRole('group', { name: /^Your answer/ })
+    .getByRole('button', { name: '✓ Correct' })
+    .click();
+  expect((await saved).postDataJSON()).toEqual({ correct: true });
+  await expect(page.locator('.answered')).toHaveText('✓ Correct');
+});

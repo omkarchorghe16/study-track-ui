@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { ItemProgress } from '../models/item.models';
+import { ItemProgress, NextItem, SubmittedAnswer } from '../models/item.models';
 import { DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, SubtopicCompletion } from '../models/progress.models';
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +10,16 @@ export class ProgressService {
 
   updateItemProgress(itemId: number, update: ItemProgressUpdate): Observable<ItemProgress> {
     return this.http.patch<ItemProgress>(`/api/v1/items/${itemId}/progress`, update);
+  }
+
+  /** A multiple choice question sends the option picked; any other says whether the user got it right. */
+  submitAnswer(itemId: number, answer: { correct?: boolean; chosenOption?: number }): Observable<SubmittedAnswer> {
+    return this.http.post<SubmittedAnswer>(`/api/v1/items/${itemId}/answers`, answer);
+  }
+
+  findNextItem(topicId: number, subtopicId: number | null): Observable<NextItem> {
+    const params = subtopicId === null ? undefined : new HttpParams().set('subtopicId', subtopicId);
+    return this.http.get<NextItem>(`/api/v1/topics/${topicId}/items/next`, { params });
   }
 
   setSubtopicCompleted(subtopicId: number, completed: boolean): Observable<SubtopicCompletion> {

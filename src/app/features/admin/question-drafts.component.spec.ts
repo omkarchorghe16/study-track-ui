@@ -8,6 +8,7 @@ describe('QuestionDraftsComponent', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(QuestionDraftsComponent);
+    http.match('/api/v1/admin/catalog/subtopics/pending').forEach((request) => request.flush([]));
     const page = fixture.nativeElement as HTMLElement;
     const press = (label: string) => {
       [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === label)!.click();

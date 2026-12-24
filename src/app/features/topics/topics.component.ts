@@ -56,7 +56,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <span class="topic-icon" aria-hidden="true">{{ topic.icon || '📘' }}</span>
                   <span class="topic-name">{{ topic.name }}</span>
                 </a>
-                <p class="topic-description">{{ topic.description || '—' }}</p>
+                @if (topic.description) {
+                  <p class="topic-description">{{ topic.description }}</p>
+                }
                 <p class="topic-counts">
                   {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done
                 </p>
@@ -66,7 +68,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     − Remove
                   </button>
                   @if (access.isAdmin()) {
-                    <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
+                    <button type="button" class="btn btn-small btn-edit" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
                       Edit
                     </button>
                     <button
@@ -126,15 +128,15 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         margin: 0 0 24px;
         padding: 0;
         display: grid;
-        gap: 16px;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       }
       .topic-card {
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding: 18px;
+        gap: 6px;
+        padding: 12px 14px;
         cursor: pointer;
       }
       .topic-card:hover {
@@ -167,8 +169,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       .topic-description {
         margin: 0;
         color: var(--muted);
-        font-size: 0.82rem;
-        flex: 1;
+        font-size: 0.78rem;
       }
       .topic-counts {
         margin: 0;

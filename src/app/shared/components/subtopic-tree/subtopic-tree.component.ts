@@ -2,10 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output, signal } from '@angular/core';
 import { SubtopicNode } from '../../../core/models/subtopic.models';
 
-/**
- * A topic's subtopic tree as nested lists. Selecting a subtopic, and the add/edit/delete actions on each
- * row, are reported to the parent page, which owns the data.
- */
+/** A topic's subtopic tree as nested lists, for reading. The parent page is told which one is selected. */
 @Component({
   selector: 'app-subtopic-tree',
   standalone: true,
@@ -51,15 +48,6 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
                   {{ node.totalItemCount }}
                 </span>
               </button>
-              <span class="row-actions">
-                <button type="button" class="icon-btn" [attr.aria-label]="'Add subtopic to ' + node.name" (click)="addChild.emit(node)">
-                  ＋
-                </button>
-                @if (editable()) {
-                  <button type="button" class="icon-btn" [attr.aria-label]="'Edit ' + node.name" (click)="edit.emit(node)">✎</button>
-                  <button type="button" class="icon-btn" [attr.aria-label]="'Delete ' + node.name" (click)="remove.emit(node)">🗑</button>
-                }
-              </span>
             </div>
             @if (node.children.length && !isCollapsed(node.id)) {
               <ng-container *ngTemplateOutlet="branch; context: { $implicit: node.children }"></ng-container>
@@ -131,19 +119,6 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
         color: var(--muted);
         font-size: 0.72rem;
       }
-      .row-actions {
-        display: flex;
-        opacity: 0.35;
-      }
-      .tree-row:hover .row-actions,
-      .tree-row:focus-within .row-actions {
-        opacity: 1;
-      }
-      .row-actions .icon-btn {
-        width: 24px;
-        height: 24px;
-        font-size: 0.78rem;
-      }
     `,
   ],
 })
@@ -151,11 +126,6 @@ export class SubtopicTreeComponent {
   readonly nodes = input.required<SubtopicNode[]>();
   readonly selectedId = input<number | null>(null);
   readonly selected = output<number>();
-  readonly addChild = output<SubtopicNode>();
-  /** Whether subtopics can be edited and deleted. */
-  readonly editable = input(false);
-  readonly edit = output<SubtopicNode>();
-  readonly remove = output<SubtopicNode>();
 
   private readonly collapsedIds = signal<ReadonlySet<number>>(new Set());
 

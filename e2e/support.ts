@@ -58,6 +58,7 @@ const READS: [RegExp, unknown][] = [
   [/\/topics\/1$/, topic],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
   [/\/topics\/1\/items$/, page([summary])],
+  [/\/topics\/1\/items\/next$/, { itemId: 1, position: 0 }],
   [/\/subtopics\/1$/, { id: 1, topicId: 1, name: 'Sample subtopic', sortOrder: 0, createdAt: AT, updatedAt: AT }],
   [/\/subtopics\/1\/items$/, page([summary])],
   [
@@ -74,6 +75,10 @@ const READS: [RegExp, unknown][] = [
   [/\/catalog\/tracks\/1\/topics$/, [{ id: 1, trackId: 1, name: 'Sample catalog topic', subtopicCount: 1, questionCount: 1 }]],
   [/\/admin\/catalog\/visibility$/, [{ id: 1, name: 'Sample track', visible: true, topics: [] }]],
   [/\/admin\/catalog\/roles\/progress$/, []],
+  [
+    /\/admin\/catalog\/subtopics\/pending$/,
+    [{ catalogSubtopicId: 2, role: 'Sample track', topic: 'Sample topic', name: 'New part', questions: 0 }],
+  ],
   [/\/admin\/catalog\/explanations\/status$/, { state: 'IDLE', total: 0, completed: 0, failed: 0, missing: 0, questions: 1 }],
   [/\/admin\/catalog\/topics\/\d+\/coverage$/, []],
   [
