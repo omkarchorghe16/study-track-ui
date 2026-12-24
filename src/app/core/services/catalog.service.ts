@@ -74,8 +74,13 @@ export class CatalogService {
   }
 
   /** Admin only: the AI writes the role's topics and subtopics; it stays hidden until approved. Can take a minute. */
-  addRole(name: string): Observable<void> {
-    return this.http.post<void>('/api/v1/admin/catalog/roles', { name });
+  addRole(name: string, department: string): Observable<void> {
+    return this.http.post<void>('/api/v1/admin/catalog/roles', { name, department });
+  }
+
+  /** Admin only: roles the AI proposes for a question; nothing is saved. */
+  suggestRoles(question: string): Observable<CatalogRole[]> {
+    return this.http.post<CatalogRole[]>('/api/v1/admin/catalog/roles/suggestions', { question });
   }
 
   setTrackVisible(trackId: number, visible: boolean): Observable<void> {

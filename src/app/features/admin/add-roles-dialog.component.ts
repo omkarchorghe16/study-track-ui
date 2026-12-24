@@ -1,34 +1,80 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, concatMap, from, map, of, toArray } from 'rxjs';
+import { EMPTY, Subscription, catchError, concatMap, from, map, of, takeWhile, toArray } from 'rxjs';
 import { CatalogRole } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { RoleSuggestBoxComponent } from './role-suggest-box.component';
 
-/** Pick listed roles, by department; the AI writes each one's topics and it then waits for approval. */
+interface AddResult {
+  role: CatalogRole;
+  failure: string | null;
+  limitReached: boolean;
+}
+
+function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[] }[] {
+  const groups = new Map<string, CatalogRole[]>();
+  for (const role of roles) {
+    groups.set(role.department, [...(groups.get(role.department) ?? []), role]);
+  }
+  return [...groups].map(([name, grouped]) => ({ name, roles: grouped }));
+}
+
+/** Pick listed or AI-suggested roles, by department; the AI writes each one's topics and it then waits for approval. */
 @Component({
   selector: 'app-add-roles-dialog',
-  imports: [DialogComponent, ErrorBannerComponent],
+  imports: [DialogComponent, ErrorBannerComponent, RoleSuggestBoxComponent],
   template: `
-    <app-dialog [open]="open()" heading="Add roles" (closed)="close()">
+    <app-dialog [open]="open()" [wide]="true" heading="Add roles" (closed)="close()">
+      @if (open()) {
+        <app-role-suggest-box [disabled]="adding() !== null" (suggested)="addSuggestions($event)" />
+      }
       @if (error()) {
         <app-error-banner [message]="error()" [retryable]="!roles()" (retry)="loadRoles()" />
       }
       @if (roles()) {
         <p class="text-muted">The AI writes the topics of each role you add. They are shown to learners once you approve.</p>
+        @if (everyRole().length) {
+          <label class="all">
+            <input
+              type="checkbox"
+              [checked]="allSelected(everyRole())"
+              [indeterminate]="partlySelected(everyRole())"
+              [disabled]="adding() !== null"
+              (change)="toggleAll(everyRole())"
+            />
+            Select all ({{ everyRole().length }} roles)
+          </label>
+        }
         <div class="list">
-          @for (group of departments(); track group.name) {
-            <fieldset [disabled]="adding() !== null">
-              <legend>{{ group.name }}</legend>
-              @for (role of group.roles; track role.name) {
-                <label><input type="checkbox" [checked]="selected().has(role.name)" (change)="toggle(role.name)" /> {{ role.name }}</label>
-              }
-            </fieldset>
+          @for (section of sections(); track section.title) {
+            <h3>{{ section.title }}</h3>
+            @for (group of section.groups; track group.name) {
+              <fieldset [disabled]="adding() !== null">
+                <legend>
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="allSelected(group.roles)"
+                      [indeterminate]="partlySelected(group.roles)"
+                      (change)="toggleAll(group.roles)"
+                    />
+                    {{ group.name }}
+                  </label>
+                </legend>
+                @for (role of group.roles; track role.name) {
+                  <label
+                    ><input type="checkbox" [checked]="selected().has(role.name)" (change)="toggle(role.name)" /> {{ role.name }}</label
+                  >
+                }
+              </fieldset>
+            }
           } @empty {
-            <p class="text-muted">Every listed role is in the catalog.</p>
+            <p class="text-muted">Every listed role is in the catalog. Ask AI for more.</p>
           }
         </div>
       } @else if (!error()) {
@@ -36,9 +82,17 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       }
       @if (adding() !== null) {
         <p role="status">Writing topics for {{ adding() }}…</p>
+      } @else if (selected().size > 5) {
+        <p class="text-muted">Each role is one AI call, so this takes a while. You can stop after any role.</p>
       }
       <div class="actions-row end">
-        <button type="button" class="btn btn-ghost" [disabled]="adding() !== null" (click)="close()">Cancel</button>
+        @if (adding() !== null) {
+          <button type="button" class="btn btn-ghost" [disabled]="stopping()" (click)="stopping.set(true)">
+            {{ stopping() ? 'Stopping after this role…' : 'Stop' }}
+          </button>
+        } @else {
+          <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+        }
         <button type="button" class="btn btn-primary" [disabled]="adding() !== null || !selected().size" (click)="submit()">
           Add {{ selected().size }} {{ selected().size === 1 ? 'role' : 'roles' }}
         </button>
@@ -47,8 +101,15 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   `,
   styles: `
     .list {
-      max-height: 50vh;
+      max-height: 48vh;
       overflow: auto;
+    }
+    h3 {
+      font-size: 0.9rem;
+    }
+    .all {
+      margin-bottom: 12px;
+      font-weight: 700;
     }
     fieldset {
       border: 0;
@@ -84,13 +145,19 @@ export class AddRolesDialogComponent {
   readonly added = output<void>();
 
   protected readonly roles = signal<CatalogRole[] | null>(null);
-  protected readonly departments = computed(() => {
-    const groups = new Map<string, CatalogRole[]>();
-    for (const role of this.roles() ?? []) {
-      groups.set(role.department, [...(groups.get(role.department) ?? []), role]);
-    }
-    return [...groups].map(([name, roles]) => ({ name, roles }));
+  private readonly suggestions = signal<CatalogRole[]>([]);
+  /** Suggestions first; a role the AI proposed is not repeated under the listed ones. */
+  protected readonly sections = computed(() => {
+    const suggested = this.suggestions();
+    const names = new Set(suggested.map((role) => role.name.toLowerCase()));
+    const listed = (this.roles() ?? []).filter((role) => !names.has(role.name.toLowerCase()));
+    return [
+      { title: 'Suggested by AI', groups: byDepartment(suggested) },
+      { title: 'Listed roles', groups: byDepartment(listed) },
+    ].filter((section) => section.groups.length);
   });
+  protected readonly everyRole = computed(() => this.sections().flatMap((section) => section.groups.flatMap((group) => group.roles)));
+  protected readonly stopping = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   /** The role whose topics are being written. */
   protected readonly adding = signal<string | null>(null);
@@ -109,6 +176,7 @@ export class AddRolesDialogComponent {
   protected loadRoles(): void {
     this.request?.unsubscribe();
     this.roles.set(null);
+    this.suggestions.set([]);
     this.selected.set(new Set());
     this.error.set(null);
     this.request = this.catalogService
@@ -128,6 +196,34 @@ export class AddRolesDialogComponent {
     this.selected.set(next);
   }
 
+  protected allSelected(roles: CatalogRole[]): boolean {
+    return roles.every((role) => this.selected().has(role.name));
+  }
+
+  protected partlySelected(roles: CatalogRole[]): boolean {
+    return !this.allSelected(roles) && roles.some((role) => this.selected().has(role.name));
+  }
+
+  /** Ticks all of them, or unticks them when all are ticked already. */
+  protected toggleAll(roles: CatalogRole[]): void {
+    const on = !this.allSelected(roles);
+    const next = new Set(this.selected());
+    for (const role of roles) {
+      if (on) {
+        next.add(role.name);
+      } else {
+        next.delete(role.name);
+      }
+    }
+    this.selected.set(next);
+  }
+
+  /** Earlier suggestions stay, so their ticks are not lost. */
+  protected addSuggestions(roles: CatalogRole[]): void {
+    const known = new Set(this.suggestions().map((role) => role.name.toLowerCase()));
+    this.suggestions.update((list) => [...list, ...roles.filter((role) => !known.has(role.name.toLowerCase()))]);
+  }
+
   /** Escape and ✕ wait while roles are being saved. */
   protected close(): void {
     if (this.adding() === null) {
@@ -136,27 +232,39 @@ export class AddRolesDialogComponent {
     }
   }
 
-  /** One role at a time for the provider's rate limit; one that fails does not stop the others. */
+  /** One role at a time for the provider's rate limit; a failure does not stop the others, but a used-up limit does. */
   protected submit(): void {
-    const roles = (this.roles() ?? []).filter((role) => this.selected().has(role.name));
+    const roles = this.everyRole().filter((role) => this.selected().has(role.name));
     this.error.set(null);
+    this.stopping.set(false);
     this.adding.set(roles[0].name);
     from(roles)
       .pipe(
-        concatMap((role) => {
-          this.adding.set(`${role.name} (${roles.indexOf(role) + 1} of ${roles.length})`);
-          return this.catalogService.addRole(role.name).pipe(
-            map(() => ({ role, failure: null as string | null })),
-            catchError((error: unknown) => of({ role, failure: apiErrorMessage(error, `Could not add ${role.name}.`) })),
+        concatMap((role, index) => {
+          if (this.stopping()) {
+            return EMPTY;
+          }
+          this.adding.set(`${role.name} (${index + 1} of ${roles.length})`);
+          return this.catalogService.addRole(role.name, role.department).pipe(
+            map((): AddResult => ({ role, failure: null, limitReached: false })),
+            catchError((error: unknown) =>
+              of<AddResult>({
+                role,
+                failure: apiErrorMessage(error, `Could not add ${role.name}.`),
+                limitReached: error instanceof HttpErrorResponse && error.status === 429,
+              }),
+            ),
           );
         }),
+        takeWhile((result) => !result.limitReached, true),
         toArray(),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((results) => this.finish(results));
+      .subscribe((results) => this.finish(roles, results));
   }
 
-  private finish(results: { role: CatalogRole; failure: string | null }[]): void {
+  /** Roles that failed or were not reached stay ticked. */
+  private finish(wanted: CatalogRole[], results: AddResult[]): void {
     this.adding.set(null);
     const saved = results.filter((result) => !result.failure).map((result) => result.role.name);
     const failures = results.flatMap((result) => (result.failure ? [`${result.role.name}: ${result.failure}`] : []));
@@ -164,12 +272,14 @@ export class AddRolesDialogComponent {
       this.toastService.showSuccess(`Added ${saved.join(', ')}. Approve to show.`);
       this.added.emit();
     }
-    if (!failures.length) {
+    const left = wanted.filter((role) => !saved.includes(role.name)).map((role) => role.name);
+    if (!left.length) {
       this.closed.emit();
       return;
     }
-    this.error.set(failures.join(' '));
+    this.error.set(failures.length ? failures.join(' ') : null);
     this.roles.update((list) => list?.filter((role) => !saved.includes(role.name)) ?? null);
-    this.selected.set(new Set(results.filter((result) => result.failure).map((result) => result.role.name)));
+    this.suggestions.update((list) => list.filter((role) => !saved.includes(role.name)));
+    this.selected.set(new Set(left));
   }
 }

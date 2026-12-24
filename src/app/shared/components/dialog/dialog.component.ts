@@ -8,7 +8,7 @@ import { Component, ElementRef, effect, input, output, viewChild } from '@angula
   selector: 'app-dialog',
   standalone: true,
   template: `
-    <dialog #dialog class="app-dialog" [attr.aria-labelledby]="headingId" (cancel)="onCancel($event)">
+    <dialog #dialog class="app-dialog" [class.wide]="wide()" [attr.aria-labelledby]="headingId" (cancel)="onCancel($event)">
       <header class="dialog-header">
         <h2 [id]="headingId">{{ heading() }}</h2>
         <button type="button" class="icon-btn" aria-label="Close" (click)="closed.emit()">✕</button>
@@ -40,6 +40,8 @@ export class DialogComponent {
 
   readonly open = input(false);
   readonly heading = input('');
+  /** For long content; the height follows the content up to the window's. */
+  readonly wide = input(false);
   readonly closed = output<void>();
 
   protected readonly headingId = `dialog-heading-${DialogComponent.nextId++}`;

@@ -130,17 +130,44 @@ describe('admin tools', () => {
     ]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    expect(Array.from(page.querySelectorAll('legend'), (legend) => legend.textContent)).toEqual([
+    expect(Array.from(page.querySelectorAll('legend'), (legend) => legend.textContent!.trim())).toEqual([
       'Data and AI',
       'Product, design and delivery',
     ]);
-    page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    page.querySelector<HTMLInputElement>('fieldset > label input')!.click();
     fixture.detectChanges();
     [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === 'Add 1 role')!.click();
 
     const add = http.expectOne('/api/v1/admin/catalog/roles');
-    expect(add.request.body).toEqual({ name: 'Data Scientist' });
+    expect(add.request.body).toEqual({ name: 'Data Scientist', department: 'Data and AI' });
     add.flush(null);
     expect(closed).toHaveBeenCalled();
+  });
+
+  it('selects all, adds AI suggestions and stops when the AI limit is used up', () => {
+    const fixture = TestBed.createComponent(AddRolesDialogComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/admin/catalog/roles').flush([{ name: 'Data Scientist', department: 'Data and AI' }]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    page.querySelector<HTMLInputElement>('#role-question')!.value = 'insurance roles';
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const ask = http.expectOne('/api/v1/admin/catalog/roles/suggestions');
+    expect(ask.request.body).toEqual({ question: 'insurance roles' });
+    ask.flush([{ name: 'Claims Analyst', department: 'Insurance' }]);
+    fixture.detectChanges();
+
+    page.querySelector<HTMLInputElement>('.all input')!.click();
+    fixture.detectChanges();
+    const button = (text: string) => [...page.querySelectorAll('button')].find((each) => each.textContent!.trim() === text)!;
+    button('Add 2 roles').click();
+    http
+      .expectOne('/api/v1/admin/catalog/roles')
+      .flush({ detail: 'Today’s limit is used up' }, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    http.expectNone('/api/v1/admin/catalog/roles');
+    expect(button('Add 2 roles')).toBeDefined();
   });
 });

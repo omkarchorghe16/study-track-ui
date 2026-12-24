@@ -454,6 +454,9 @@ dialog.app-dialog {
   color: var(--text);
   box-shadow: 0 20px 70px #0009;
 }
+dialog.app-dialog.wide {
+  width: min(1100px, calc(100vw - 32px));
+}
 dialog.app-dialog::backdrop {
   background: #0009;
 }
