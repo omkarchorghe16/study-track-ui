@@ -15,7 +15,15 @@ describe('RolePickerComponent', () => {
 
   function setUp(enroll: (id: number) => unknown) {
     const catalog = {
-      listTracks: () => of([{ id: 1, name: 'Scrum Master', topicCount: 3 }]),
+      listTracksPreferredFirst: () =>
+        of({
+          tracks: [
+            { id: 2, name: 'Data Analyst', topicCount: 1 },
+            { id: 1, name: 'Scrum Master', topicCount: 3 },
+          ],
+          preferred: [2],
+        }),
+      setPreferredRole: vi.fn(() => of(undefined)),
       listTrackTopics: () => of([topic(1, 'Events'), topic(2, 'Coaching'), topic(3, 'Scaling', 9)]),
       enrollInTopic: vi.fn(enroll),
     };
@@ -46,5 +54,18 @@ describe('RolePickerComponent', () => {
     expect(catalog.enrollInTopic).toHaveBeenCalledTimes(2);
     expect(page.textContent).toContain('Could not add Events.');
     expect(done).not.toHaveBeenCalled();
+  });
+
+  it('keeps several roles picked, saving each click', () => {
+    const { catalog, page, click } = setUp(() => of({}));
+    const pressed = () => [...page.querySelectorAll('[aria-pressed="true"]')].map((button) => button.textContent!.replace('✓', '').trim());
+    expect(pressed()).toEqual(['Data Analyst', 'Scrum Master']);
+
+    click('Data Analyst');
+    expect(pressed()).toEqual(['Scrum Master']);
+    expect(catalog.setPreferredRole.mock.calls).toEqual([
+      [1, true],
+      [2, false],
+    ]);
   });
 });

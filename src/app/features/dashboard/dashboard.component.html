@@ -18,7 +18,7 @@
     } @else if (loading() && !stats()) {
       <p class="skeleton" role="status">Loading your progress…</p>
     } @else if (stats(); as stats) {
-      <app-role-picker class="roles" (done)="load()" />
+      <app-role-picker class="roles" (done)="load()" (prioritised)="load()" />
       @if (stats.topics.length === 0) {
         <p class="text-muted">
           Or <a class="inline-link" routerLink="/topics">create your own topic</a> or

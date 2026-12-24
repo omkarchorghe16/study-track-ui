@@ -45,7 +45,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
             <select [value]="selectedTrackId()" (change)="selectTrack($event)">
               @for (track of tracks(); track track.id) {
                 <option [value]="track.id" [selected]="track.id === selectedTrackId()">
-                  {{ track.name }} ({{ track.topicCount }} topics)
+                  {{ preferred().includes(track.id) ? '★ ' : '' }}{{ track.name }} ({{ track.topicCount }} topics)
                 </option>
               }
             </select>
@@ -160,6 +160,7 @@ export class CatalogComponent {
   private readonly toastService = inject(ToastService);
 
   protected readonly tracks = signal<CatalogTrack[]>([]);
+  protected readonly preferred = signal<number[]>([]);
   protected readonly selectedTrackId = signal<number | null>(null);
   protected readonly topics = signal<CatalogTopic[]>([]);
   protected readonly isAdmin = signal(false);
@@ -179,8 +180,9 @@ export class CatalogComponent {
   protected loadTracks(): void {
     this.loadingTracks.set(true);
     this.loadError.set(null);
-    this.catalogService.listTracks().subscribe({
-      next: (tracks) => {
+    this.catalogService.listTracksPreferredFirst().subscribe({
+      next: ({ tracks, preferred }) => {
+        this.preferred.set(preferred);
         this.tracks.set(tracks);
         this.loadingTracks.set(false);
         const current = this.selectedTrackId();

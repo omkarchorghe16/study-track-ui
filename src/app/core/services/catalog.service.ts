@@ -1,7 +1,7 @@
 import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack, CatalogRole } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
@@ -16,6 +16,26 @@ export class CatalogService {
 
   listTracks(): Observable<CatalogTrack[]> {
     return this.http.get<CatalogTrack[]>(`${CATALOG_URL}/tracks`);
+  }
+
+  /** Ids of the roles the current user is preparing for. */
+  listPreferredRoles(): Observable<number[]> {
+    return this.http.get<number[]>(`${CATALOG_URL}/preferred-roles`);
+  }
+
+  setPreferredRole(trackId: number, preferred: boolean): Observable<void> {
+    const url = `${CATALOG_URL}/preferred-roles/${trackId}`;
+    return preferred ? this.http.put<void>(url, null) : this.http.delete<void>(url);
+  }
+
+  /** Every track, the user's own roles first. Without those the catalog is still usable, so their failure is not one. */
+  listTracksPreferredFirst(): Observable<{ tracks: CatalogTrack[]; preferred: number[] }> {
+    return forkJoin([this.listTracks(), this.listPreferredRoles().pipe(catchError(() => of<number[]>([])))]).pipe(
+      map(([tracks, preferred]) => ({
+        tracks: [...tracks].sort((a, b) => Number(preferred.includes(b.id)) - Number(preferred.includes(a.id))),
+        preferred,
+      })),
+    );
   }
 
   listTrackTopics(trackId: number): Observable<CatalogTopic[]> {

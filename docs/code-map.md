@@ -29,7 +29,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Service | Calls |
 |---|---|
-| `catalog` | `/catalog/*`, `/admin/catalog/import`, `/visibility`, `/tracks/{id}`, `/topics/{id}` |
+| `catalog` | `/catalog/*`, `/admin/catalog/import`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
 | `explanations` | `/items/{id}/explanation`, `/admin/catalog/explanations/prefill` and `/status` |
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/subtopics/{id}/items`, `/topics/{id}/items` |

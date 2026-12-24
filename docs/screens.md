@@ -2,7 +2,7 @@
 
 | Route | Screen | State |
 |---|---|---|
-| `/start` | "Who are you preparing to be?": pick a role, tick its topics, add them all. Shown on the dashboard while there are no topics, and linked from Catalog | live |
+| `/start` | "Who are you preparing to be?": pick one or more roles (saved per user in `/catalog/preferred-roles`, highlighted, listed first here and in the Catalog, and their topics are listed first), tick a role's topics, add them all. Shown on the dashboard while there are no topics, and linked from Catalog | live |
 | `/dashboard` (also `/`) | An ordered "Today" list (due cards, new questions, weakest subtopic), overall progress ring, "Continue where you left off", today's due and new cards with the streak, progress per topic, 30-day review chart, a study goal (target date and questions per day) and up to five weak subtopics to revise (`GET /api/v1/stats/overview`, `/stats/weak-areas`, `/study-goal`, `GET /api/v1/sessions/resume`) | live |
 | `/catalog` | Shared catalog: pick a track (Full-Stack Java, Python, Angular, React, …), see its topics with subtopic and question counts, and press + to add a topic (copies the topic, all its subtopics and the starter questions with answers; shows "Added · Open" afterwards). (`GET /api/v1/catalog/*`, `POST /api/v1/catalog/topics/{id}/enroll`) | live |
 | `/admin/architecture` | Admins only: diagrams of the content flow, the system and an AI call, the business rules in force and where the app runs. Update `architecture.content.ts` when these change | live |
