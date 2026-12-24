@@ -59,8 +59,8 @@ export const AI_ARROWS: DiagramArrow[] = [
 
 export const ENVIRONMENTS = [
   { name: 'Local', app: 'localhost:4201', api: '8084', data: 'PostgreSQL on the Mac' },
-  { name: 'Docker', app: 'localhost:8088', api: '8093', data: 'its own PostgreSQL (--own-db)' },
-  { name: 'Kubernetes', app: 'localhost:8091', api: 'through the app', data: 'its own PostgreSQL (--own-db)' },
+  { name: 'Docker', app: 'localhost:8088', api: '8093', data: 'PostgreSQL on the Mac' },
+  { name: 'Kubernetes', app: 'localhost:8091', api: 'through the app', data: 'PostgreSQL on the Mac' },
 ];
 
 export const RULES = [
