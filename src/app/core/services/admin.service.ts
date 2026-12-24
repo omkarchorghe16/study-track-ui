@@ -1,8 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiControls, AnswerReport, ContentQuestion, ContentSubtopic } from '../models/admin.models';
-import { DraftUpdate } from '../models/catalog-draft.models';
+import { AiControls, AnswerReport, ContentSubtopic } from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
 const AI_URL = '/api/v1/admin/ai';
@@ -23,18 +22,6 @@ export class AdminService {
 
   deleteSubtopic(id: number): Observable<void> {
     return this.http.delete<void>(`${CATALOG_URL}/subtopics/${id}`);
-  }
-
-  setQuestionVisible(id: number, visible: boolean): Observable<void> {
-    return this.http.patch<void>(`${CATALOG_URL}/questions/${id}`, { visible });
-  }
-
-  updateQuestion(id: ContentQuestion['id'], update: DraftUpdate): Observable<void> {
-    return this.http.put<void>(`${CATALOG_URL}/questions/${id}`, update);
-  }
-
-  deleteQuestion(id: number): Observable<void> {
-    return this.http.delete<void>(`${CATALOG_URL}/questions/${id}`);
   }
 
   readAiControls(): Observable<AiControls> {

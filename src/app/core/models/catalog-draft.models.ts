@@ -34,14 +34,6 @@ export interface QuestionDraft {
   aiModel?: string;
 }
 
-export interface DraftUpdate {
-  difficulty: Difficulty;
-  question: string;
-  answer: string;
-  explanation?: string;
-  codeExample?: string;
-}
-
 /** Result of POST /api/v1/admin/catalog/questions/import. */
 export interface BankImportResult {
   received: number;
