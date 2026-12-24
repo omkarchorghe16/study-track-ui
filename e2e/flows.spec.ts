@@ -29,20 +29,6 @@ test('the search box finds a subtopic from the keyboard', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('creating a topic closes the dialog', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/topics');
-  await page
-    .getByRole('button', { name: /new topic|create/i })
-    .first()
-    .click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox').first().fill('Another topic');
-  await dialog.getByRole('button', { name: /save|create/i }).click();
-  await expect(dialog).toBeHidden();
-  expect(errors).toEqual([]);
-});
-
 test('a pasted AI answer is imported from the admin page', async ({ page }) => {
   const errors = collectErrors(page);
   await page.route('**/api/v1/admin/catalog/questions/import', (route) =>
@@ -130,4 +116,20 @@ test('the Excel template downloads and a filled copy is read for import', async 
 
   // The untouched template has only example rows, which are skipped.
   await expect(page.getByText('The sheet has no questions apart from the examples.')).toBeVisible();
+});
+
+test('a topic is opened by its card, removed and added back', async ({ page }) => {
+  const topic = (archived: boolean) => ({ id: 1, name: 'Sample topic', archived, subtopicCount: 1, itemCount: 1, percentDone: 0 });
+  await page.route('**/api/v1/topics/1/remove', (route) => route.fulfill({ json: topic(true) }));
+  await page.route('**/api/v1/topics/1/restore', (route) => route.fulfill({ json: topic(false) }));
+  await page.goto('/topics');
+  await expect(page.getByRole('button', { name: /New topic/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Remove Sample topic' }).click();
+  await page.getByRole('button', { name: 'Add back Sample topic' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Sample topic' })).toBeVisible();
+
+  const card = (await page.locator('.topic-card').first().boundingBox())!;
+  await page.mouse.click(card.x + card.width - 20, card.y + 20);
+  await expect(page).toHaveURL(/\/topics\/1/);
 });

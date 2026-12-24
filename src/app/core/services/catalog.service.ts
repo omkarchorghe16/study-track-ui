@@ -91,6 +91,11 @@ export class CatalogService {
     return this.http.post<CatalogRole[]>('/api/v1/admin/catalog/roles/suggestions', { question });
   }
 
+  /** Admin only: adds a topic to a role, visible at once. */
+  addTopic(trackId: number, name: string, description: string | null): Observable<void> {
+    return this.http.post<void>(`/api/v1/admin/catalog/tracks/${trackId}/topics`, { name, description });
+  }
+
   setTrackVisible(trackId: number, visible: boolean): Observable<void> {
     return this.http.patch<void>(`/api/v1/admin/catalog/tracks/${trackId}`, { visible });
   }

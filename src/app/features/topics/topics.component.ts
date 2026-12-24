@@ -35,7 +35,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           </div>
           <div class="actions-row">
             <a class="btn" routerLink="/catalog">Browse catalog</a>
-            <button type="button" class="btn btn-primary" (click)="openCreate()">＋ New topic</button>
           </div>
         </header>
 
@@ -46,9 +45,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           <p class="skeleton" role="status">Loading topics…</p>
         } @else if (!loadError() && topics().length === 0) {
           <app-empty-state>
-            <p>No topics yet. Create one for each course or interview track you are preparing.</p>
+            <p>No topics yet. Pick the ones you want to learn from the catalog.</p>
             <a class="btn btn-primary" routerLink="/catalog">Pick from the catalog</a>
-            <button type="button" class="btn" (click)="openCreate()">Create your own topic</button>
           </app-empty-state>
         } @else {
           <ul class="topic-grid">
@@ -63,8 +61,11 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done
                 </p>
                 <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-                @if (access.isAdmin()) {
-                  <div class="actions-row">
+                <div class="actions-row">
+                  <button type="button" class="btn btn-small" [attr.aria-label]="'Remove ' + topic.name" (click)="setRemoved(topic, true)">
+                    − Remove
+                  </button>
+                  @if (access.isAdmin()) {
                     <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
                       Edit
                     </button>
@@ -76,26 +77,29 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     >
                       Delete
                     </button>
-                  </div>
-                }
+                  }
+                </div>
               </li>
             }
           </ul>
-          @if (archivedTopics().length) {
-            <h2 class="archived-heading">Archived</h2>
-            <ul class="topic-grid archived">
-              @for (topic of archivedTopics(); track topic.id) {
+          @if (removedTopics().length) {
+            <h2 class="removed-heading">Removed</h2>
+            <ul class="topic-grid removed">
+              @for (topic of removedTopics(); track topic.id) {
                 <li class="card topic-card">
                   <a class="topic-link" [routerLink]="['/topics', topic.id]"
                     ><span class="topic-name">{{ topic.name }}</span></a
                   >
-                  @if (access.isAdmin()) {
-                    <div class="actions-row">
-                      <button type="button" class="btn btn-small" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
-                        Edit
-                      </button>
-                    </div>
-                  }
+                  <div class="actions-row">
+                    <button
+                      type="button"
+                      class="btn btn-small"
+                      [attr.aria-label]="'Add back ' + topic.name"
+                      (click)="setRemoved(topic, false)"
+                    >
+                      ＋ Add back
+                    </button>
+                  </div>
                 </li>
               }
             </ul>
@@ -184,11 +188,11 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         position: relative;
         z-index: 1;
       }
-      .archived-heading {
+      .removed-heading {
         font-size: 0.9rem;
         color: var(--muted);
       }
-      .archived .topic-card {
+      .removed .topic-card {
         opacity: 0.7;
       }
     `,
@@ -203,7 +207,7 @@ export class TopicsComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly access = inject(AdminAccessService);
   protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
-  protected readonly archivedTopics = computed(() => this.topics().filter((topic) => topic.archived));
+  protected readonly removedTopics = computed(() => this.topics().filter((topic) => topic.archived));
 
   protected readonly dialogOpen = signal(false);
   protected readonly editing = signal<Topic | null>(null);
@@ -230,20 +234,25 @@ export class TopicsComponent {
     });
   }
 
-  protected openCreate(): void {
-    this.editing.set(null);
-    this.dialogOpen.set(true);
-  }
-
   protected openEdit(topic: Topic): void {
     this.editing.set(topic);
     this.dialogOpen.set(true);
   }
 
   protected onSaved(): void {
-    this.toastService.showSuccess(this.editing() ? 'Topic saved.' : 'Topic created.');
+    this.toastService.showSuccess('Topic saved.');
     this.dialogOpen.set(false);
     this.loadTopics();
+  }
+
+  protected setRemoved(topic: Topic, removed: boolean): void {
+    this.topicsService.setRemoved(topic.id, removed).subscribe({
+      next: (saved) => {
+        this.topics.update((topics) => topics.map((each) => (each.id === saved.id ? saved : each)));
+        this.toastService.showSuccess(removed ? `“${topic.name}” removed. Your progress is kept.` : `“${topic.name}” added back.`);
+      },
+      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, `Could not change “${topic.name}”.`)),
+    });
   }
 
   protected askDelete(topic: Topic): void {

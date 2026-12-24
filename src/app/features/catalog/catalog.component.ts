@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogTopic, CatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
@@ -6,6 +6,8 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { AddTopicDialogComponent } from './add-topic-dialog.component';
+import { TopicsService } from '../../core/services/topics.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
@@ -13,7 +15,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink],
+  imports: [AddTopicDialogComponent, EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -21,7 +23,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           <div>
             <h1>Catalog</h1>
             <p><a class="btn btn-small" routerLink="/start">Set up for a role</a></p>
-            <p>Pick a track and press + on a topic to add it to your topics. Its subtopics, starter questions and answers come with it.</p>
+            <p>Pick a role and press + on a topic to add it to your topics, or − to remove it. Removing keeps your progress.</p>
           </div>
         </header>
 
@@ -35,21 +37,26 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
             ><p>
               The catalog is empty.
               @if (isAdmin()) {
-                Use the Admin page to import tracks, topics and subtopics.
+                Use the Admin page to add roles, topics and subtopics.
               }
             </p></app-empty-state
           >
         } @else if (tracks().length) {
-          <label class="field track-field"
-            ><span>Track</span>
-            <select [value]="selectedTrackId()" (change)="selectTrack($event)">
-              @for (track of tracks(); track track.id) {
-                <option [value]="track.id" [selected]="track.id === selectedTrackId()">
-                  {{ preferred().includes(track.id) ? '★ ' : '' }}{{ track.name }} ({{ track.topicCount }} topics)
-                </option>
-              }
-            </select>
-          </label>
+          <div class="role-row">
+            <label class="field track-field"
+              ><span>Role</span>
+              <select [value]="selectedTrackId()" (change)="selectTrack($event)">
+                @for (track of tracks(); track track.id) {
+                  <option [value]="track.id" [selected]="track.id === selectedTrackId()">
+                    {{ preferred().includes(track.id) ? '★ ' : '' }}{{ track.name }} ({{ track.topicCount }} topics)
+                  </option>
+                }
+              </select>
+            </label>
+            @if (isAdmin()) {
+              <button type="button" class="btn" (click)="addingTopic.set(true)">Add topic</button>
+            }
+          </div>
 
           @if (topicsError()) {
             <app-error-banner [message]="topicsError()" />
@@ -75,6 +82,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       >
                         {{ enrollingId() === topic.id ? '…' : '+' }}
                       </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-small add"
+                        title="Remove from my topics"
+                        [disabled]="enrollingId() === topic.id"
+                        [attr.aria-label]="'Remove from my topics: ' + topic.name"
+                        (click)="remove(topic)"
+                      >
+                        −
+                      </button>
                     }
                   </div>
                   <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.questionCount }} questions</p>
@@ -99,18 +117,34 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   }
                 </li>
               } @empty {
-                <li class="text-muted">This track has no topics yet.</li>
+                <li class="text-muted">This role has no topics yet.</li>
               }
             </ul>
           }
         }
       </section>
+      <app-add-topic-dialog
+        [open]="addingTopic()"
+        [roleId]="selectedTrackId()"
+        [roleName]="roleName()"
+        (added)="topicAdded($event)"
+        (closed)="addingTopic.set(false)"
+      />
     </app-shell>
   `,
   styles: [
     `
+      .role-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+      }
+      .role-row .btn {
+        margin-bottom: 14px;
+      }
       .track-field {
-        max-width: 420px;
+        flex: 0 1 420px;
       }
       .topic-grid {
         list-style: none;
@@ -158,6 +192,7 @@ export class CatalogComponent {
   private readonly catalogService = inject(CatalogService);
   private readonly usersService = inject(UsersService);
   private readonly toastService = inject(ToastService);
+  private readonly topicsService = inject(TopicsService);
 
   protected readonly tracks = signal<CatalogTrack[]>([]);
   protected readonly preferred = signal<number[]>([]);
@@ -165,6 +200,8 @@ export class CatalogComponent {
   protected readonly topics = signal<CatalogTopic[]>([]);
   protected readonly isAdmin = signal(false);
   protected readonly enrollingId = signal<number | null>(null);
+  protected readonly addingTopic = signal(false);
+  protected readonly roleName = computed(() => this.tracks().find((track) => track.id === this.selectedTrackId())?.name ?? '');
 
   protected readonly loadingTracks = signal(true);
   protected readonly loadingTopics = signal(false);
@@ -216,6 +253,28 @@ export class CatalogComponent {
         ),
       error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not get new questions.')),
     });
+  }
+
+  protected remove(topic: CatalogTopic): void {
+    const id = topic.copiedTopicId!;
+    this.enrollingId.set(topic.id);
+    this.topicsService.setRemoved(id, true).subscribe({
+      next: () => {
+        this.enrollingId.set(null);
+        this.toastService.showSuccess(`“${topic.name}” removed from your topics. Your progress is kept.`);
+        this.topics.update((topics) => topics.map((each) => (each.id === topic.id ? { ...each, copiedTopicId: undefined } : each)));
+      },
+      error: (error: unknown) => {
+        this.enrollingId.set(null);
+        this.toastService.showError(apiErrorMessage(error, `Could not remove “${topic.name}”.`));
+      },
+    });
+  }
+
+  protected topicAdded(name: string): void {
+    this.addingTopic.set(false);
+    this.toastService.showSuccess(`Topic “${name}” added to ${this.roleName()}.`);
+    this.loadTracks();
   }
 
   protected enroll(topic: CatalogTopic): void {

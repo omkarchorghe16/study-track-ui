@@ -34,3 +34,7 @@ Unknown paths redirect to `/dashboard`. There is no login; the API acts as user 
 Only an admin sees edit and delete controls for topics, subtopics and questions (`core/services/admin-access.service.ts`); a note stays
 its owner's. Subtopics the AI adds wait for Approve or Delete on Subtopics & questions, and stay hidden from learners until approved.
 A running AI write shows `write-progress`; how it ended is a short message.
+
+A user's topics come from the Catalog: `+` adds, `−` removes (progress kept; the Topics page lists removed ones with Add back). Only an admin
+sees Add topic beside the role dropdown; such a topic needs no approval (`POST /admin/catalog/tracks/{id}/topics`). There is no
+New topic button on the Topics page.

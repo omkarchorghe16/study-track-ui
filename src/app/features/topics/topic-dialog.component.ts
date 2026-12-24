@@ -31,7 +31,9 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
           <textarea name="description" [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
         </label>
         @if (topic()) {
-          <label class="check"><input type="checkbox" name="archived" [(ngModel)]="archived" /> Archived (hidden from the main list)</label>
+          <label class="check"
+            ><input type="checkbox" name="archived" [(ngModel)]="archived" /> Removed from my topics (progress is kept)</label
+          >
         }
         <div class="actions-row end">
           <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
