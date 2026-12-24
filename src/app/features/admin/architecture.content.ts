@@ -5,7 +5,7 @@ export const SYSTEM_BOXES: DiagramBox[] = [
   { x: 10, y: 20, width: 140, title: 'Browser', note: 'what you use' },
   { x: 230, y: 20, width: 200, title: 'Angular app', note: 'screens only, no AI keys' },
   { x: 520, y: 20, width: 200, title: 'Spring Boot API', note: 'all the rules live here' },
-  { x: 800, y: 20, width: 150, title: 'AI provider', note: 'Groq, Gemini, …' },
+  { x: 800, y: 20, width: 150, title: 'AI providers', note: 'tried in turn' },
   { x: 520, y: 160, width: 200, title: 'PostgreSQL', note: 'catalog, your topics, progress' },
   { x: 230, y: 160, width: 200, title: 'Media folder', note: 'uploaded images' },
 ];
@@ -46,14 +46,14 @@ export const AI_BOXES: DiagramBox[] = [
   { x: 10, y: 10, width: 150, title: 'AI is asked', note: 'by a button or import' },
   { x: 210, y: 10, width: 150, title: 'Switched on?', note: 'Admin, Settings' },
   { x: 410, y: 10, width: 150, title: 'Under the limit?', note: 'calls per day' },
-  { x: 610, y: 10, width: 150, title: 'Provider', note: 'chosen in Settings' },
+  { x: 610, y: 10, width: 150, title: 'Providers in turn', note: 'until one answers' },
   { x: 810, y: 10, width: 140, title: 'Saved', note: 'or an error shown' },
 ];
 
 export const AI_ARROWS: DiagramArrow[] = [
   { path: 'M160 40H210', says: 'First the API checks that the feature is switched on.' },
   { path: 'M360 40H410', says: 'Then that the daily limit is not used up.' },
-  { path: 'M560 40H610', says: 'Then it calls the provider chosen in Settings.' },
+  { path: 'M560 40H610', says: 'Then it tries Gemini, Groq, Anthropic and OpenAI until one answers.' },
   { path: 'M760 40H810', says: 'The answer is saved, or an error is shown.' },
 ];
 
@@ -70,6 +70,7 @@ export const RULES = [
   { rule: 'Questions added later', today: 'Fetched with “Get new questions” on the Catalog page.' },
   { rule: 'Hiding in the catalog', today: 'Learners no longer see it there; copies already made stay.' },
   { rule: 'AI question writing', today: 'Three per subtopic; one press fills up to 5 empty subtopics.' },
+  { rule: 'AI providers', today: 'Gemini first, then Groq, Anthropic, OpenAI; one without a key is skipped.' },
   { rule: 'AI limits', today: 'Each feature can be switched off; calls per day are limited (300 unless changed).' },
   { rule: 'Marking an item done', today: 'Flashcards: three “Good” or “Easy” ratings in a row.' },
   { rule: 'Users and login', today: 'One user and no login, so whoever opens the app is that user.' },

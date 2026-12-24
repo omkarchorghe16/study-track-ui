@@ -1,13 +1,13 @@
 # StudyTrack UI: builds the Angular app, then serves it with nginx, which also forwards /api to the API.
 # docker build -t study-track-ui:local .
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npx ng build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 # Security fixes published after the base image was built.
 RUN apk upgrade --no-cache
 # The official image fills /etc/nginx/templates/*.template from the environment when the container starts.

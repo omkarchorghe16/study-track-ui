@@ -34,6 +34,8 @@ export interface LlmSettings {
   enabled: boolean;
   saved: boolean;
   providers: LlmProviderInfo[];
+  /** The order every AI call tries, providers without a key left out. */
+  fallbackOrder: LlmProvider[];
 }
 
 /** Body of PUT /settings/llm and POST /settings/llm/test. A blank baseUrl means the provider's default. */

@@ -16,7 +16,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
- * LLM settings for imports (`/settings`): provider, model, base URL and on/off, with a connection test.
+ * AI settings (`/settings`): the fallback order,: provider, model, base URL and on/off, with a connection test.
  * API keys are never entered here; the page only shows whether the server has one.
  */
 @Component({
@@ -29,7 +29,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         <header class="page-header">
           <div>
             <h1>Settings</h1>
-            <p>Choose the LLM that reads your imported notes, and how the app looks.</p>
+            <p>See which AI the app uses, and choose how the app looks.</p>
           </div>
         </header>
 
@@ -39,7 +39,13 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <p class="skeleton" role="status">Loading settings…</p>
         } @else {
           <form class="card settings-card" (ngSubmit)="save()">
-            <h2>LLM for imports</h2>
+            <h2>AI provider</h2>
+            @if (order().length > 1) {
+              <p class="text-muted">
+                Every AI feature tries {{ orderText() }}, moving on when one fails. The choice below only sets the model and address used
+                for that provider.
+              </p>
+            }
             @if (saveError()) {
               <p class="form-error" role="alert">{{ saveError() }}</p>
             }
@@ -85,7 +91,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
                 No API key on the server. Set {{ apiKeyVariables[provider()] }} in the API's environment or .env, then restart it.
               }
             </p>
-            <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> Imports enabled</label>
+            <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> AI enabled</label>
 
             @if (testResult(); as result) {
               <p [class]="result.ok ? 'test-ok' : 'form-error'" role="status">{{ result.ok ? '✓' : '✕' }} {{ result.message }}</p>
@@ -267,6 +273,12 @@ export class SettingsComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly providers = signal<LlmProviderInfo[]>([]);
+  protected readonly order = signal<LlmProvider[]>([]);
+  protected readonly orderText = computed(() =>
+    this.order()
+      .map((provider) => LLM_PROVIDER_LABELS[provider])
+      .join(', then '),
+  );
   protected readonly provider = signal<LlmProvider>('ANTHROPIC');
   protected readonly providerInfo = computed(() => this.providers().find((option) => option.provider === this.provider()) ?? null);
   protected readonly keyMissing = computed(() => {
@@ -292,6 +304,7 @@ export class SettingsComponent {
     this.settingsService.getLlmSettings().subscribe({
       next: (settings) => {
         this.providers.set(settings.providers);
+        this.order.set(settings.fallbackOrder ?? []);
         this.provider.set(settings.provider);
         this.model = settings.model;
         this.baseUrl = settings.baseUrl;
