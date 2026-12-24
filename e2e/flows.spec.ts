@@ -48,10 +48,12 @@ test('a pasted AI answer is imported from the admin page', async ({ page }) => {
   await page.route('**/api/v1/admin/catalog/questions/import', (route) =>
     route.fulfill({ json: { received: 1, added: 1, duplicates: 0, rejected: [] } }),
   );
+  await page.route('**/api/v1/admin/catalog/questions/preview', (route) => route.fulfill({ json: [{ status: 'NEW' }] }));
   await page.goto('/admin');
   await page.getByRole('button', { name: 'Add questions' }).click();
-  await page.getByLabel('Answer (JSON)').fill('[{"question":"x"}]');
-  await page.getByRole('button', { name: 'Import questions' }).click();
+  await page.getByLabel('Questions or notes').fill('[{"question":"x"}]');
+  await page.getByRole('button', { name: 'Check questions' }).click();
+  await page.getByRole('button', { name: 'Import 1 question' }).click();
   await expect(page.getByText('Added 1 of 1')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -120,7 +122,7 @@ test('the Excel template downloads and a filled copy is read for import', async 
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download Excel template' }).click();
   const template = await (await download).path();
-  await page.getByLabel('Or choose a filled .xlsx or .json file').setInputFiles({
+  await page.getByLabel('Or choose a file').setInputFiles({
     name: 'filled.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: readFileSync(template),

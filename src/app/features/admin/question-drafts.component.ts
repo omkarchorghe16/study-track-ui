@@ -48,6 +48,7 @@ export class QuestionDraftsComponent {
   protected readonly topicId = signal<number | null>(null);
   protected readonly coverage = signal<SubtopicCoverage[]>([]);
   protected readonly empty = computed(() => this.coverage().filter((each) => each.published === 0));
+  protected readonly paths = computed(() => this.coverage().map((each) => each.path));
   protected readonly error = signal<string | null>(null);
 
   constructor() {

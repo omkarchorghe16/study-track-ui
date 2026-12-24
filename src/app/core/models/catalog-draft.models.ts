@@ -41,3 +41,30 @@ export interface BankImportResult {
   duplicates: number;
   rejected: string[];
 }
+
+/** One entry of an import. It comes from a file or an AI, so any field may be missing until the API has checked it. */
+export interface BankQuestion {
+  track?: string;
+  topic?: string;
+  subtopic?: string;
+  type?: string;
+  difficulty?: string;
+  question?: string;
+  options?: string[];
+  correctOption?: number | null;
+  answer?: string;
+  explanation?: string;
+  code?: string;
+}
+
+/** What an import would do with one entry. */
+export interface PreviewRow {
+  status: 'NEW' | 'DUPLICATE' | 'INVALID';
+  reason?: string | null;
+}
+
+/** The questions read from one part of a document. */
+export interface ExtractResult {
+  questions: BankQuestion[];
+  parts: number;
+}
