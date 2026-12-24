@@ -6,6 +6,7 @@ import {
   LlmConnectionTest,
   LlmProvider,
   LlmProviderInfo,
+  LlmSettings,
   LlmSettingsRequest,
 } from '../../core/models/llm-settings.models';
 import { apiErrorMessage } from '../../core/services/api-error';
@@ -14,15 +15,16 @@ import { PALETTES, THEME_MODES, ThemeService } from '../../core/services/theme.s
 import { ToastService } from '../../core/services/toast.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { ProviderSwitchesComponent } from './provider-switches.component';
 
 /**
- * AI settings (`/settings`): the fallback order,: provider, model, base URL and on/off, with a connection test.
+ * AI settings (`/settings`): the fallback order, provider, model, base URL and on/off, with a connection test, and which providers may be called.
  * API keys are never entered here; the page only shows whether the server has one.
  */
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ErrorBannerComponent, ShellComponent, FormsModule],
+  imports: [ErrorBannerComponent, ProviderSwitchesComponent, ShellComponent, FormsModule],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -38,73 +40,84 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         } @else if (loading()) {
           <p class="skeleton" role="status">Loading settings…</p>
         } @else {
-          <form class="card settings-card" (ngSubmit)="save()">
-            <h2>AI provider</h2>
-            @if (order().length > 1) {
-              <p class="text-muted">
-                Every AI feature tries {{ orderText() }}, moving on when one fails. The choice below only sets the model and address used
-                for that provider.
-              </p>
-            }
-            @if (saveError()) {
-              <p class="form-error" role="alert">{{ saveError() }}</p>
-            }
-            <div class="field-row">
-              <label class="field"
-                ><span>Provider</span>
-                <select name="provider" [ngModel]="provider()" (ngModelChange)="changeProvider($event)">
-                  @for (option of providers(); track option.provider) {
-                    <option [ngValue]="option.provider">{{ providerLabels[option.provider] }}</option>
-                  }
-                </select>
-              </label>
-              <label class="field"
-                ><span>Model</span>
-                <input
-                  name="model"
-                  [(ngModel)]="model"
-                  required
-                  maxlength="100"
-                  autocomplete="off"
-                  [placeholder]="providerInfo()?.defaultModel ?? ''"
-                />
-              </label>
-            </div>
-            <label class="field"
-              ><span>Base URL</span>
-              <input
-                name="baseUrl"
-                type="url"
-                [(ngModel)]="baseUrl"
-                maxlength="500"
-                autocomplete="off"
-                [placeholder]="providerInfo()?.defaultBaseUrl ?? ''"
-              />
-              <span class="field-hint">Leave blank for {{ providerInfo()?.defaultBaseUrl ?? 'the default' }}.</span>
-            </label>
-            <p class="key-status" [class.missing]="keyMissing()">
-              @if (!providerInfo()?.apiKeyRequired) {
-                No API key needed. The model must be pulled on the Ollama server.
-              } @else if (providerInfo()?.apiKeyConfigured) {
-                API key is set on the server.
-              } @else {
-                No API key on the server. Set {{ apiKeyVariables[provider()] }} in the API's environment or .env, then restart it.
+          <div class="ai-cards">
+            <form class="card settings-card" (ngSubmit)="save()">
+              <h2>AI provider</h2>
+              @if (enabledProviders().length === 0) {
+                <p class="form-error" role="alert">Every provider is off, so AI features do not work. Switch one on.</p>
               }
-            </p>
-            <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> AI enabled</label>
+              @if (order().length > 0) {
+                <p class="text-muted">
+                  Every AI feature tries {{ orderText() }}, moving on when one fails. The choice below only sets the model and address used
+                  for that provider.
+                </p>
+              }
+              @if (saveError()) {
+                <p class="form-error" role="alert">{{ saveError() }}</p>
+              }
+              <div class="field-row">
+                <label class="field"
+                  ><span>Provider</span>
+                  <select name="provider" [ngModel]="provider()" (ngModelChange)="changeProvider($event)">
+                    @for (option of enabledProviders(); track option.provider) {
+                      <option [ngValue]="option.provider">{{ providerLabels[option.provider] }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="field"
+                  ><span>Model</span>
+                  <input
+                    name="model"
+                    [(ngModel)]="model"
+                    required
+                    maxlength="100"
+                    autocomplete="off"
+                    [placeholder]="providerInfo()?.defaultModel ?? ''"
+                  />
+                </label>
+              </div>
+              <label class="field"
+                ><span>Base URL</span>
+                <input
+                  name="baseUrl"
+                  type="url"
+                  [(ngModel)]="baseUrl"
+                  maxlength="500"
+                  autocomplete="off"
+                  [placeholder]="providerInfo()?.defaultBaseUrl ?? ''"
+                />
+                <span class="field-hint">Leave blank for {{ providerInfo()?.defaultBaseUrl ?? 'the default' }}.</span>
+              </label>
+              <p class="key-status" [class.missing]="keyMissing()">
+                @if (!providerInfo()?.apiKeyRequired) {
+                  No API key needed. The model must be pulled on the Ollama server.
+                } @else if (providerInfo()?.apiKeyConfigured) {
+                  API key is set on the server.
+                } @else {
+                  No API key on the server. Set {{ apiKeyVariables[provider()] }} in the API's environment or .env, then restart it.
+                }
+              </p>
+              <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> AI enabled</label>
 
-            @if (testResult(); as result) {
-              <p [class]="result.ok ? 'test-ok' : 'form-error'" role="status">{{ result.ok ? '✓' : '✕' }} {{ result.message }}</p>
-            }
-            <div class="actions-row">
-              <button type="submit" class="btn btn-primary" [disabled]="saving() || !model.trim()">
-                {{ saving() ? 'Saving…' : 'Save' }}
-              </button>
-              <button type="button" class="btn" [disabled]="testing() || !model.trim()" (click)="testConnection()">
-                {{ testing() ? 'Testing…' : 'Test connection' }}
-              </button>
-            </div>
-          </form>
+              @if (testResult(); as result) {
+                <p [class]="result.ok ? 'test-ok' : 'form-error'" role="status">{{ result.ok ? '✓' : '✕' }} {{ result.message }}</p>
+              }
+              <div class="actions-row">
+                <button type="submit" class="btn btn-primary" [disabled]="saving() || !model.trim() || enabledProviders().length === 0">
+                  {{ saving() ? 'Saving…' : 'Save' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  [disabled]="testing() || !model.trim() || enabledProviders().length === 0"
+                  (click)="testConnection()"
+                >
+                  {{ testing() ? 'Testing…' : 'Test connection' }}
+                </button>
+              </div>
+            </form>
+            <app-provider-switches [providers]="providers()" (approved)="applySettings($event)" />
+          </div>
         }
         <section class="card settings-card appearance" aria-labelledby="appearance-heading">
           <h2 id="appearance-heading">Appearance</h2>
@@ -168,6 +181,19 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   `,
   styles: [
     `
+      .ai-cards {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .ai-cards > form {
+        flex: 1 1 420px;
+      }
+      .ai-cards > app-provider-switches {
+        flex: 1 1 260px;
+        max-width: 360px;
+      }
       .settings-card {
         max-width: 640px;
         padding: 18px;
@@ -279,7 +305,8 @@ export class SettingsComponent {
       .map((provider) => LLM_PROVIDER_LABELS[provider])
       .join(', then '),
   );
-  protected readonly provider = signal<LlmProvider>('ANTHROPIC');
+  protected readonly enabledProviders = computed(() => this.providers().filter((option) => option.enabled));
+  protected readonly provider = signal<LlmProvider>('GEMINI');
   protected readonly providerInfo = computed(() => this.providers().find((option) => option.provider === this.provider()) ?? null);
   protected readonly keyMissing = computed(() => {
     const info = this.providerInfo();
@@ -303,12 +330,7 @@ export class SettingsComponent {
     this.loadError.set(null);
     this.settingsService.getLlmSettings().subscribe({
       next: (settings) => {
-        this.providers.set(settings.providers);
-        this.order.set(settings.fallbackOrder ?? []);
-        this.provider.set(settings.provider);
-        this.model = settings.model;
-        this.baseUrl = settings.baseUrl;
-        this.enabled = settings.enabled;
+        this.applySettings(settings);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -316,6 +338,17 @@ export class SettingsComponent {
         this.loadError.set(apiErrorMessage(error, 'Could not load the settings.'));
       },
     });
+  }
+
+  /** Shows what the server has; also used after providers are switched. */
+  protected applySettings(settings: LlmSettings): void {
+    this.providers.set(settings.providers);
+    this.order.set(settings.fallbackOrder ?? []);
+    this.provider.set(settings.provider);
+    this.model = settings.model;
+    this.baseUrl = settings.baseUrl;
+    this.enabled = settings.enabled;
+    this.testResult.set(null);
   }
 
   /** A new provider starts from its own default model and base URL. */

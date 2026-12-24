@@ -24,6 +24,8 @@ export interface LlmProviderInfo {
   defaultBaseUrl: string;
   apiKeyRequired: boolean;
   apiKeyConfigured: boolean;
+  /** Switched on for the app; a switched-off provider is never called. */
+  enabled: boolean;
 }
 
 /** Response of GET/PUT /api/v1/settings/llm. `saved` is false while the server defaults apply. */

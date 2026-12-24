@@ -53,7 +53,7 @@ export const AI_BOXES: DiagramBox[] = [
 export const AI_ARROWS: DiagramArrow[] = [
   { path: 'M160 40H210', says: 'First the API checks that the feature is switched on.' },
   { path: 'M360 40H410', says: 'Then that the daily limit is not used up.' },
-  { path: 'M560 40H610', says: 'Then it tries Gemini, Groq, Anthropic and OpenAI until one answers.' },
+  { path: 'M560 40H610', says: 'Then it tries the providers that are on (Gemini, Groq, OpenAI) until one answers.' },
   { path: 'M760 40H810', says: 'The answer is saved, or an error is shown.' },
 ];
 
@@ -70,7 +70,7 @@ export const RULES = [
   { rule: 'Questions added later', today: 'Fetched with “Get new questions” on the Catalog page.' },
   { rule: 'Hiding in the catalog', today: 'Learners no longer see it there; copies already made stay.' },
   { rule: 'AI question writing', today: 'Three per subtopic; one press fills up to 5 empty subtopics.' },
-  { rule: 'AI providers', today: 'Gemini first, then Groq, Anthropic, OpenAI; one without a key is skipped.' },
+  { rule: 'AI providers', today: 'Gemini first, then Groq; switched-off (Anthropic) and keyless ones are skipped.' },
   { rule: 'AI limits', today: 'Each feature can be switched off; calls per day are limited (300 unless changed).' },
   { rule: 'Marking an item done', today: 'Flashcards: three “Good” or “Easy” ratings in a row.' },
   { rule: 'Users and login', today: 'One user and no login, so whoever opens the app is that user.' },

@@ -36,7 +36,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `media` | `/media` |
 | `progress` | `/items/{id}/progress`, `/subtopics/{id}/complete`, `/reviews`, `/reviews/due`, `/sessions` |
 | `search` | `/items/search` |
-| `settings` | `/settings/llm` |
+| `settings` | `/settings/llm`, `/settings/llm/providers` |
 | `speech` | none (browser Web Speech API) |
 | `stats` | `/stats/overview` |
 | `topics` | `/topics` |
