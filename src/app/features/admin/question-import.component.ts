@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { questionsFromRows } from './question-sheet';
 
 /** Copy a prompt into an AI chat, paste its JSON answer back, and publish the questions. */
 @Component({
@@ -11,18 +12,24 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   imports: [ErrorBannerComponent],
   template: `
     <section class="card import" aria-labelledby="import-heading">
-      <h2 id="import-heading">Import from an AI chat</h2>
+      <h2 id="import-heading">Import from an AI chat or Excel</h2>
       <p class="text-muted">
-        Copy the prompt for the topic chosen above, paste it into Claude, then paste the answer here. They are published at once.
+        Either copy the prompt for the topic chosen above into an AI chat and paste its JSON answer here, or give the AI the Excel template
+        and upload the filled file. Questions are published at once.
       </p>
-      <button type="button" class="btn" [disabled]="busy()" (click)="copyPrompt()">Copy prompt</button>
+      <div class="actions-row">
+        <button type="button" class="btn" [disabled]="busy() || topicId() === null" (click)="copyPrompt()">Copy prompt</button>
+        <a class="btn" href="question-template.xlsx" download>Download Excel template</a>
+      </div>
       @if (prompt()) {
         <label class="field"><span>Prompt (copy it from here)</span><textarea readonly rows="8" [value]="prompt()"></textarea></label>
       }
       <label class="field"
         ><span>Answer (JSON)</span><textarea #box rows="8" [value]="text()" (input)="text.set(box.value)"></textarea>
       </label>
-      <label class="field"><span>Or choose a .json file</span><input type="file" accept=".json,.txt" (change)="readFile($event)" /></label>
+      <label class="field"
+        ><span>Or choose a filled .xlsx or .json file</span><input type="file" accept=".xlsx,.json,.txt" (change)="readFile($event)"
+      /></label>
       <button type="button" class="btn btn-primary" [disabled]="busy() || !text().trim()" (click)="send()">
         {{ busy() ? 'Working…' : 'Import questions' }}
       </button>
@@ -96,7 +103,33 @@ export class QuestionImportComponent {
 
   protected readFile(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
-    void file?.text().then((content) => this.text.set(content));
+    if (!file) {
+      return;
+    }
+    this.error.set(null);
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      void file.text().then((content) => this.text.set(content));
+      return;
+    }
+    this.text.set('');
+    void this.readWorkbook(file);
+  }
+
+  /** The reader is loaded only when an Excel file is picked. The rows are shown as JSON, to check before importing. */
+  private async readWorkbook(file: File): Promise<void> {
+    try {
+      const { readSheet } = await import('read-excel-file/browser');
+      const questions = questionsFromRows(await readSheet(file));
+      if (!questions) {
+        this.error.set('The first sheet needs the template columns: track, topic, subtopic, question and answer.');
+      } else if (!questions.length) {
+        this.error.set('The sheet has no questions apart from the examples.');
+      } else {
+        this.text.set(JSON.stringify(questions, null, 2));
+      }
+    } catch {
+      this.error.set('This Excel file could not be read.');
+    }
   }
 
   protected send(): void {

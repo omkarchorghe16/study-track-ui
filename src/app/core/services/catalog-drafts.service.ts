@@ -13,7 +13,12 @@ export class CatalogDraftsService {
     return this.http.get<SubtopicCoverage[]>(`${ADMIN_URL}/topics/${catalogTopicId}/coverage`);
   }
 
-  /** Asks the AI for three questions; can take a minute when the provider limits the rate. */
+  /** Adds the subtopics the AI finds missing; returns their names. */
+  addMissingSubtopics(catalogTopicId: number): Observable<string[]> {
+    return this.http.post<string[]>(`${ADMIN_URL}/topics/${catalogTopicId}/subtopics/missing`, null);
+  }
+
+  /** Asks the AI for 10 to 20 new questions; can take a minute when the provider limits the rate. */
   generateDrafts(catalogSubtopicId: number): Observable<QuestionDraft[]> {
     return this.http.post<QuestionDraft[]>(`${ADMIN_URL}/subtopics/${catalogSubtopicId}/drafts`, null);
   }

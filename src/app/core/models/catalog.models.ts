@@ -38,11 +38,23 @@ export interface AdminCatalogTopic {
   questionCount: number;
 }
 
+/** A role whose topics are still being written, or could not be. */
+export interface RoleProgress {
+  id: number;
+  name: string;
+  status: 'PENDING' | 'FAILED';
+  message?: string;
+  /** The API has it queued; a pending role that is not can be retried. */
+  active: boolean;
+}
+
 export interface AdminCatalogTrack {
   id: number;
   name: string;
   /** Missing for a role that is not in the API's list. */
   department?: string;
+  /** Set while the role's topics are being written, or when that failed. */
+  topicsStatus?: 'PENDING' | 'FAILED';
   visible: boolean;
   topics: AdminCatalogTopic[];
 }

@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AdminCatalogTopic, AdminCatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
+import { RoleProgressService } from '../../core/services/role-progress.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
@@ -35,6 +36,7 @@ import { AddRolesDialogComponent } from './add-roles-dialog.component';
             type="checkbox"
             [attr.aria-label]="'Approve ' + track.name"
             [checked]="track.visible || ticked().has('track-' + track.id)"
+            [disabled]="!!track.topicsStatus"
             (change)="toggleTrack(track, $event)"
           />
           <button
@@ -48,11 +50,7 @@ import { AddRolesDialogComponent } from './add-roles-dialog.component';
             @if (track.department) {
               <span class="department">{{ track.department }}</span>
             }
-            <span class="text-muted">{{
-              track.visible
-                ? approved(track) + ' of ' + track.topics.length + ' topics approved'
-                : 'waiting for approval · ' + track.topics.length + (track.topics.length === 1 ? ' topic' : ' topics')
-            }}</span>
+            <span class="text-muted">{{ summary(track) }}</span>
           </button>
           @if (ticked().has('track-' + track.id)) {
             <button
@@ -159,6 +157,8 @@ export class CatalogVisibilityComponent {
   private readonly catalogService = inject(CatalogService);
   private readonly toastService = inject(ToastService);
 
+  private readonly progressService = inject(RoleProgressService);
+
   protected readonly tracks = signal<AdminCatalogTrack[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -170,6 +170,13 @@ export class CatalogVisibilityComponent {
 
   constructor() {
     this.load();
+    this.progressService.refresh();
+    // A role that got its topics is reloaded, so it can be approved.
+    effect(() => {
+      if (this.progressService.finished()) {
+        untracked(() => this.load());
+      }
+    });
   }
 
   protected load(): void {
@@ -200,6 +207,15 @@ export class CatalogVisibilityComponent {
 
   protected approved(track: AdminCatalogTrack): number {
     return track.topics.filter((topic) => topic.visible).length;
+  }
+
+  protected summary(track: AdminCatalogTrack): string {
+    if (track.topicsStatus) {
+      return track.topicsStatus === 'PENDING' ? 'saved · topics being written' : 'saved · topics failed';
+    }
+    return track.visible
+      ? `${this.approved(track)} of ${track.topics.length} topics approved`
+      : `waiting for approval · ${track.topics.length} ${track.topics.length === 1 ? 'topic' : 'topics'}`;
   }
 
   /** Opens a role that has something unapproved and closes it once everything is; otherwise it stays as the admin left it. */

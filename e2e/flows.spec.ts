@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { collectErrors, stubApi } from './support';
@@ -111,3 +112,20 @@ for (const [section, heading] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('the Excel template downloads and a filled copy is read for import', async ({ page }) => {
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Add questions' }).click();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download Excel template' }).click();
+  const template = await (await download).path();
+  await page.getByLabel('Or choose a filled .xlsx or .json file').setInputFiles({
+    name: 'filled.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: readFileSync(template),
+  });
+
+  // The untouched template has only example rows, which are skipped.
+  await expect(page.getByText('The sheet has no questions apart from the examples.')).toBeVisible();
+});

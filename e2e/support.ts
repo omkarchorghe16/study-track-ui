@@ -73,6 +73,7 @@ const READS: [RegExp, unknown][] = [
   [/\/catalog\/tracks$/, [{ id: 1, name: 'Sample track', topicCount: 1 }]],
   [/\/catalog\/tracks\/1\/topics$/, [{ id: 1, trackId: 1, name: 'Sample catalog topic', subtopicCount: 1, questionCount: 1 }]],
   [/\/admin\/catalog\/visibility$/, [{ id: 1, name: 'Sample track', visible: true, topics: [] }]],
+  [/\/admin\/catalog\/roles\/progress$/, []],
   [/\/admin\/catalog\/explanations\/status$/, { state: 'IDLE', total: 0, completed: 0, failed: 0, missing: 0, questions: 1 }],
   [/\/admin\/catalog\/topics\/\d+\/coverage$/, []],
   [

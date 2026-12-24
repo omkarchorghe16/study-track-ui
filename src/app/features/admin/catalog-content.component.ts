@@ -1,17 +1,22 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { map, of } from 'rxjs';
 import { ContentSubtopic } from '../../core/models/admin.models';
 import { AdminCatalogTrack } from '../../core/models/catalog.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
+import { QuestionWriterService, WriteTarget } from '../../core/services/question-writer.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { CatalogTopicPickerComponent } from './catalog-topic-picker.component';
+
+function leaves(subtopics: ContentSubtopic[]): WriteTarget[] {
+  return subtopics.filter((each) => !subtopics.some((other) => other.path.startsWith(`${each.path} › `)));
+}
 
 @Component({
   selector: 'app-catalog-content',
-  imports: [CatalogTopicPickerComponent, ConfirmDialogComponent, ErrorBannerComponent],
+  imports: [ConfirmDialogComponent, ErrorBannerComponent],
   templateUrl: './catalog-content.component.html',
   styles: `
     .row {
@@ -25,6 +30,21 @@ import { CatalogTopicPickerComponent } from './catalog-topic-picker.component';
       padding: 10px 14px;
       margin-bottom: 8px;
     }
+    .pickers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .pickers .field {
+      flex: 1 1 220px;
+    }
+    select {
+      width: 100%;
+    }
+    .failure {
+      color: var(--negative-text);
+    }
     .off {
       color: var(--muted);
     }
@@ -35,7 +55,13 @@ export class CatalogContentComponent {
   private readonly toastService = inject(ToastService);
   private readonly catalogService = inject(CatalogService);
 
+  protected readonly writer = inject(QuestionWriterService);
+
   protected readonly tracks = signal<AdminCatalogTrack[]>([]);
+  /** Roles without topics have nothing to pick. */
+  protected readonly roles = computed(() => this.tracks().filter((track) => track.topics.length));
+  protected readonly roleId = signal<number | null>(null);
+  protected readonly selectedRole = computed(() => this.tracks().find((track) => track.id === this.roleId()));
   protected readonly topicId = signal<number | null>(null);
   protected readonly content = signal<ContentSubtopic[] | null>(null);
   protected readonly doomed = signal<ContentSubtopic | null>(null);
@@ -43,24 +69,47 @@ export class CatalogContentComponent {
   protected readonly questionCount = computed(() => this.content()?.reduce((sum, each) => sum + each.questions.length, 0) ?? 0);
 
   constructor() {
-    this.catalogService.listCatalogVisibility().subscribe({
-      next: (tracks) => {
-        this.tracks.set(tracks);
-        const first = tracks.flatMap((track) => track.topics)[0];
-        if (first) {
-          this.select(first.id);
-        } else {
-          this.content.set([]);
-        }
-      },
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
+    this.loadRoles();
+    // Counts change as the AI adds questions.
+    effect(() => {
+      if (this.writer.written()) {
+        untracked(() => {
+          this.loadRoles();
+          this.refresh();
+        });
+      }
     });
   }
 
-  protected select(topicId: number): void {
-    this.topicId.set(topicId);
+  /** Nothing is picked for the admin: an empty choice shows nothing below it. */
+  protected selectRole(value: string): void {
+    this.roleId.set(value ? Number(value) : null);
+    this.selectTopic('');
+  }
+
+  protected selectTopic(value: string): void {
+    this.topicId.set(value ? Number(value) : null);
     this.content.set(null);
+    this.error.set(null);
     this.refresh();
+  }
+
+  /** Questions belong to the lowest level, so a subtopic with children has no button. */
+  protected isLeaf(subtopic: ContentSubtopic): boolean {
+    return !this.content()?.some((other) => other.path.startsWith(`${subtopic.path} › `));
+  }
+
+  protected addToSubtopic(subtopic: ContentSubtopic): void {
+    this.writer.start(subtopic.path, of([subtopic]));
+  }
+
+  protected addToSelectedTopic(): void {
+    const name = this.selectedRole()?.topics.find((topic) => topic.id === this.topicId())?.name ?? '';
+    this.writer.start(name, of(leaves(this.content() ?? [])));
+  }
+
+  protected addToTopic(topicId: number, name: string): void {
+    this.writer.start(name, this.adminService.listContent(topicId).pipe(map(leaves)));
   }
 
   protected showSubtopic(subtopic: ContentSubtopic, visible: boolean): void {
@@ -93,6 +142,13 @@ export class CatalogContentComponent {
         this.toastService.showError(apiErrorMessage(error, 'Could not save the change.'));
         this.refresh();
       },
+    });
+  }
+
+  private loadRoles(): void {
+    this.catalogService.listCatalogVisibility().subscribe({
+      next: (tracks) => this.tracks.set(tracks),
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
     });
   }
 

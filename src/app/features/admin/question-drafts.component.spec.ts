@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { QuestionDraftsComponent } from './question-drafts.component';
 
 describe('QuestionDraftsComponent', () => {
-  it('generates for a subtopic without questions', () => {
+  it('starts with nothing picked, then adds missing subtopics before writing questions', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(QuestionDraftsComponent);
@@ -30,10 +30,25 @@ describe('QuestionDraftsComponent', () => {
     http
       .expectOne('/api/v1/admin/catalog/visibility')
       .flush([{ id: 1, name: 'Java', visible: true, topics: [{ id: 7, name: 'Core Java', visible: true, questionCount: 0 }] }]);
-    load([{ catalogSubtopicId: 9, path: 'Maps', published: 0, drafts: 0 }]);
+    fixture.detectChanges();
+    const [role, topic] = Array.from(page.querySelectorAll('select'));
+    expect(role.selectedOptions[0].textContent).toBe('Select role');
+    expect(page.querySelector<HTMLButtonElement>('button.btn-primary')!.disabled).toBe(true);
+    const pick = (select: HTMLSelectElement, value: string) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    pick(role, '1');
+    pick(topic, '7');
+    load([]);
 
     press('Generate questions');
+    http.expectOne('/api/v1/admin/catalog/topics/7/subtopics/missing').flush(['Maps']);
+    load([{ catalogSubtopicId: 9, path: 'Maps', published: 0, drafts: 0 }]);
     http.expectOne('/api/v1/admin/catalog/subtopics/9/drafts').flush([draft]);
+    // The effect that reloads the counts runs with the next change detection.
+    fixture.detectChanges();
     load([{ catalogSubtopicId: 9, path: 'Maps', published: 1, drafts: 0 }]);
     expect(page.textContent).toContain('1 of 1 subtopics have questions');
   });

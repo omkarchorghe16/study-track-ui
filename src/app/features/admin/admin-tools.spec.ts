@@ -47,11 +47,24 @@ describe('admin tools', () => {
     http.expectOne('/api/v1/admin/ai').flush(controls);
   });
 
-  it('lists subtopics with counts only and asks before deleting one', () => {
+  it('shows nothing until a role and topic are picked, then adds questions and asks before deleting', () => {
     const fixture = TestBed.createComponent(CatalogContentComponent);
     http
       .expectOne('/api/v1/admin/catalog/visibility')
-      .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java' }] }]);
+      .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java', questionCount: 1 }] }]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const [role, topicSelect] = Array.from(page.querySelectorAll('select'));
+    expect(role.selectedOptions[0].textContent).toBe('Select role');
+    expect(page.querySelector('section')).toBeNull();
+    const pick = (select: HTMLSelectElement, value: string) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    pick(role, '1');
+    expect(page.querySelector('section')!.textContent).toContain('Java');
+    pick(topicSelect, '9');
     http.expectOne('/api/v1/admin/catalog/topics/9/content').flush([
       {
         catalogSubtopicId: 3,
@@ -62,10 +75,20 @@ describe('admin tools', () => {
     ]);
     fixture.detectChanges();
 
-    const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('(1 question)');
     expect(page.textContent).not.toContain('Why?');
     const buttons = () => Array.from(page.querySelectorAll('button'));
+    page.querySelector<HTMLButtonElement>('button[aria-label="Add questions to Basics"]')!.click();
+    http.expectOne('/api/v1/admin/catalog/subtopics/3/drafts').flush([{ id: 8 }, { id: 9 }]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('2 new questions added');
+    http
+      .expectOne('/api/v1/admin/catalog/visibility')
+      .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java' }] }]);
+    http
+      .expectOne('/api/v1/admin/catalog/topics/9/content')
+      .flush([{ catalogSubtopicId: 3, path: 'Basics', visible: true, questions: [] }]);
+    fixture.detectChanges();
     buttons()
       .find((button) => button.textContent!.trim() === 'Delete')!
       .click();
@@ -81,6 +104,7 @@ describe('admin tools', () => {
 
   it('expands only the roles with something left to approve', () => {
     const fixture = TestBed.createComponent(CatalogVisibilityComponent);
+    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
     const topic = (id: number, visible: boolean) => ({ id, name: `Topic ${id}`, visible, questionCount: 0 });
     http.expectOne('/api/v1/admin/catalog/visibility').flush([
       { id: 1, name: 'Done', visible: true, topics: [topic(1, true)] },
@@ -98,6 +122,7 @@ describe('admin tools', () => {
 
   it('saves an approval only when Approve is pressed', () => {
     const fixture = TestBed.createComponent(CatalogVisibilityComponent);
+    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
     const tracks = (visible: boolean) => [{ id: 1, name: 'New role', visible, topics: [] }];
     http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(false));
     fixture.detectChanges();
@@ -139,12 +164,13 @@ describe('admin tools', () => {
     [...page.querySelectorAll('button')].find((button) => button.textContent!.trim() === 'Add 1 role')!.click();
 
     const add = http.expectOne('/api/v1/admin/catalog/roles');
-    expect(add.request.body).toEqual({ name: 'Data Scientist', department: 'Data and AI' });
-    add.flush(null);
+    expect(add.request.body).toEqual({ roles: [{ name: 'Data Scientist', department: 'Data and AI' }] });
+    add.flush([{ id: 5, name: 'Data Scientist', status: 'PENDING', active: true }]);
     expect(closed).toHaveBeenCalled();
+    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
   });
 
-  it('selects all, adds AI suggestions and stops when the AI limit is used up', () => {
+  it('selects all, including AI suggestions, and saves them in one call', () => {
     const fixture = TestBed.createComponent(AddRolesDialogComponent);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -163,11 +189,10 @@ describe('admin tools', () => {
     fixture.detectChanges();
     const button = (text: string) => [...page.querySelectorAll('button')].find((each) => each.textContent!.trim() === text)!;
     button('Add 2 roles').click();
-    http
-      .expectOne('/api/v1/admin/catalog/roles')
-      .flush({ detail: 'Today’s limit is used up' }, { status: 429, statusText: 'Too Many Requests' });
+    const save = http.expectOne('/api/v1/admin/catalog/roles');
+    expect(save.request.body.roles).toHaveLength(2);
+    save.flush({ detail: 'Not saved' }, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
-    http.expectNone('/api/v1/admin/catalog/roles');
     expect(button('Add 2 roles')).toBeDefined();
   });
 });

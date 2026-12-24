@@ -1,37 +1,113 @@
 <h2>Subtopics and questions</h2>
 <p class="text-muted">
-  Untick to hide from learners. Deleting removes it from the catalog for good. Copies people already have are not changed.
+  Pick a role to see its topics, then a topic to see its subtopics. "Add questions" has the AI write new ones that the topic does not have
+  yet. Untick a subtopic to hide it from learners; deleting removes it from the catalog for good.
 </p>
 @if (error()) {
   <app-error-banner [message]="error()" />
 }
-<app-catalog-topic-picker [tracks]="tracks()" [topicId]="topicId()" (topicChange)="select($event)" />
-<button type="button" class="btn" (click)="sendToMyTopics()">Send new questions to my topics</button>
-@if (content(); as subtopics) {
-  <p class="text-muted" role="status">{{ subtopics.length }} subtopics · {{ questionCount() }} questions</p>
-  @for (subtopic of subtopics; track subtopic.catalogSubtopicId) {
-    <section class="card subtopic">
-      <div class="row">
-        <label [class.off]="!subtopic.visible"
-          ><input #shown type="checkbox" [checked]="subtopic.visible" (change)="showSubtopic(subtopic, shown.checked)" />
-          {{ subtopic.path }}
-          <span class="text-muted"
-            >({{ subtopic.questions.length }} {{ subtopic.questions.length === 1 ? 'question' : 'questions' }})</span
-          ></label
+<div class="pickers">
+  <label class="field"
+    ><span>Role</span>
+    <select #role (change)="selectRole(role.value)">
+      <option value="" [selected]="roleId() === null">Select role</option>
+      @for (option of roles(); track option.id) {
+        <option [value]="option.id" [selected]="option.id === roleId()">{{ option.name }}</option>
+      }
+    </select>
+  </label>
+  <label class="field"
+    ><span>Topic</span>
+    <select #topic [disabled]="!selectedRole()" (change)="selectTopic(topic.value)">
+      <option value="" [selected]="topicId() === null">Select topic</option>
+      @for (option of selectedRole()?.topics; track option.id) {
+        <option [value]="option.id" [selected]="option.id === topicId()">{{ option.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (writer.job(); as job) {
+  <div class="card subtopic" role="status">
+    @if (job.running) {
+      <p>Writing questions for {{ job.label }}: {{ job.done }} of {{ job.total }} subtopics done, {{ job.added }} added…</p>
+      <button type="button" class="btn btn-small btn-ghost" [disabled]="job.stopping" (click)="writer.stop()">
+        {{ job.stopping ? 'Stopping after this subtopic…' : 'Stop' }}
+      </button>
+    } @else {
+      <p>{{ job.label }}: {{ job.added }} new {{ job.added === 1 ? 'question' : 'questions' }} added.</p>
+    }
+    @for (failure of job.failures; track failure) {
+      <p class="failure">{{ failure }}</p>
+    }
+  </div>
+}
+
+@if (selectedRole(); as current) {
+  @if (topicId() === null) {
+    @for (option of current.topics; track option.id) {
+      <section class="card subtopic row">
+        <span
+          >{{ option.name }} <span class="text-muted">({{ option.questionCount }} questions)</span></span
         >
         <button
           type="button"
-          class="btn btn-small btn-ghost"
-          [attr.aria-label]="'Delete subtopic ' + subtopic.path"
-          (click)="doomed.set(subtopic)"
+          class="btn btn-small btn-primary"
+          [attr.aria-label]="'Add questions to ' + option.name"
+          [disabled]="!!writer.job()?.running"
+          (click)="addToTopic(option.id, option.name)"
         >
-          Delete
+          Add questions
         </button>
-      </div>
-    </section>
+      </section>
+    } @empty {
+      <p class="text-muted">This role has no topics yet.</p>
+    }
+  } @else if (content(); as subtopics) {
+    <div class="row">
+      <p class="text-muted">{{ subtopics.length }} subtopics · {{ questionCount() }} questions</p>
+      <button type="button" class="btn btn-small" [disabled]="!!writer.job()?.running" (click)="addToSelectedTopic()">
+        Add questions to every subtopic
+      </button>
+      <button type="button" class="btn btn-small" (click)="sendToMyTopics()">Send new questions to my topics</button>
+    </div>
+    @for (subtopic of subtopics; track subtopic.catalogSubtopicId) {
+      <section class="card subtopic">
+        <div class="row">
+          <label [class.off]="!subtopic.visible"
+            ><input #shown type="checkbox" [checked]="subtopic.visible" (change)="showSubtopic(subtopic, shown.checked)" />
+            {{ subtopic.path }}
+            <span class="text-muted"
+              >({{ subtopic.questions.length }} {{ subtopic.questions.length === 1 ? 'question' : 'questions' }})</span
+            ></label
+          >
+          <span class="row">
+            @if (isLeaf(subtopic)) {
+              <button
+                type="button"
+                class="btn btn-small btn-primary"
+                [attr.aria-label]="'Add questions to ' + subtopic.path"
+                [disabled]="!!writer.job()?.running"
+                (click)="addToSubtopic(subtopic)"
+              >
+                Add questions
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-small btn-ghost"
+              [attr.aria-label]="'Delete subtopic ' + subtopic.path"
+              (click)="doomed.set(subtopic)"
+            >
+              Delete
+            </button>
+          </span>
+        </div>
+      </section>
+    }
+  } @else if (!error()) {
+    <p class="skeleton" role="status">Loading…</p>
   }
-} @else if (!error()) {
-  <p class="skeleton" role="status">Loading…</p>
 }
 <app-confirm-dialog
   [open]="!!doomed()"

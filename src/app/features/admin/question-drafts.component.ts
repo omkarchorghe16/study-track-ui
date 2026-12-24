@@ -1,85 +1,92 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { concatMap, from, tap } from 'rxjs';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Observable, catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { SubtopicCoverage } from '../../core/models/catalog-draft.models';
-import { AdminCatalogTrack } from '../../core/models/catalog.models';
+import { AdminCatalogTopic, AdminCatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
 import { CatalogService } from '../../core/services/catalog.service';
+import { QuestionWriterService, WriteTarget } from '../../core/services/question-writer.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { CatalogTopicPickerComponent } from './catalog-topic-picker.component';
 import { QuestionImportComponent } from './question-import.component';
 
-/** Add catalog questions, written by AI or pasted from a chat. They are published at once. */
+/** Add catalog questions, written by AI or imported from a file. They are published at once. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [CatalogTopicPickerComponent, ErrorBannerComponent, QuestionImportComponent],
+  imports: [ErrorBannerComponent, QuestionImportComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
+  styles: `
+    .panel {
+      padding: 18px 20px;
+    }
+    .pickers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .field {
+      flex: 1 1 220px;
+    }
+    select {
+      width: 100%;
+    }
+    .failure {
+      color: var(--negative-text);
+    }
+  `,
 })
 export class QuestionDraftsComponent {
   private readonly draftsService = inject(CatalogDraftsService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly catalogService = inject(CatalogService);
+  protected readonly writer = inject(QuestionWriterService);
 
   protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
+  protected readonly roles = computed(() => (this.tracks() ?? []).filter((track) => track.topics.length));
+  protected readonly roleId = signal<number | null>(null);
+  protected readonly selectedRole = computed(() => this.roles().find((track) => track.id === this.roleId()));
   protected readonly topicId = signal<number | null>(null);
   protected readonly coverage = signal<SubtopicCoverage[]>([]);
-  /** Subtopics filled by one press of the button, to stay inside a free key's limits. */
-  protected readonly batch = 5;
-  /** "2 of 5" while generating. */
-  protected readonly progress = signal<string | null>(null);
+  protected readonly empty = computed(() => this.coverage().filter((each) => each.published === 0));
   protected readonly error = signal<string | null>(null);
 
-  protected readonly empty = computed(() => this.coverage().filter((each) => each.published === 0));
-
   constructor() {
-    inject(CatalogService)
-      .listCatalogVisibility()
-      .subscribe({
-        next: (tracks) => {
-          this.tracks.set(tracks);
-          const topics = tracks.flatMap((track) => track.topics);
-          const first = topics.find((each) => each.name === 'Core Java') ?? topics[0];
-          if (first) {
-            this.selectTopic(first.id);
-          }
-        },
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
-      });
+    this.catalogService.listCatalogVisibility().subscribe({
+      next: (tracks) => this.tracks.set(tracks),
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
+    });
+    effect(() => {
+      if (this.writer.written()) {
+        untracked(() => this.refresh());
+      }
+    });
   }
 
-  protected selectTopic(topicId: number): void {
-    this.topicId.set(topicId);
+  protected selectRole(value: string): void {
+    this.roleId.set(value ? Number(value) : null);
+    this.selectTopic('');
+  }
+
+  protected selectTopic(value: string): void {
+    this.topicId.set(value ? Number(value) : null);
     this.coverage.set([]);
+    this.error.set(null);
     this.refresh();
   }
 
-  /** Subtopics without any question, one call after another so the provider's rate limit is respected. */
+  /** The picked topic, or every topic of the role when none is picked. */
   protected generate(): void {
-    const targets = this.empty().slice(0, this.batch);
-    if (!targets.length || this.progress()) {
+    const role = this.selectedRole();
+    if (!role) {
       return;
     }
-    this.error.set(null);
-    this.progress.set(`0 of ${targets.length}`);
-    let done = 0;
-    from(targets)
-      .pipe(
-        concatMap((target) => this.draftsService.generateDrafts(target.catalogSubtopicId)),
-        tap(() => {
-          this.progress.set(`${++done} of ${targets.length}`);
-          this.refresh();
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        complete: () => this.progress.set(null),
-        error: (error: unknown) => {
-          this.progress.set(null);
-          this.error.set(apiErrorMessage(error, 'The AI could not write the questions.'));
-          this.refresh();
-        },
-      });
+    const topic = role.topics.find((each) => each.id === this.topicId());
+    const targets = from(topic ? [topic] : role.topics).pipe(
+      concatMap((each) => this.targetsOf(each)),
+      toArray(),
+      map((lists) => lists.flat()),
+    );
+    this.writer.start(topic?.name ?? role.name, targets);
   }
 
   protected refresh(): void {
@@ -91,5 +98,19 @@ export class QuestionDraftsComponent {
       next: (coverage) => this.topicId() === topicId && this.coverage.set(coverage),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the subtopics.')),
     });
+  }
+
+  /** Missing subtopics are added first, so they get questions too. If that fails, the existing ones still do. */
+  private targetsOf(topic: AdminCatalogTopic): Observable<WriteTarget[]> {
+    if (this.writer.job()?.stopping) {
+      return of([]);
+    }
+    return this.draftsService.addMissingSubtopics(topic.id).pipe(
+      catchError((error: unknown) => {
+        this.error.set(apiErrorMessage(error, `Could not look for missing subtopics of ${topic.name}.`));
+        return of([]);
+      }),
+      concatMap(() => this.draftsService.listCoverage(topic.id)),
+    );
   }
 }

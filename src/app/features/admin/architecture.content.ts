@@ -69,7 +69,7 @@ export const RULES = [
   { rule: 'Adding a topic', today: 'Makes your own copy. Later catalog changes and deletions do not alter it.' },
   { rule: 'Questions added later', today: 'Fetched with “Get new questions” on the Catalog page.' },
   { rule: 'Hiding in the catalog', today: 'Learners no longer see it there; copies already made stay.' },
-  { rule: 'AI question writing', today: 'Three per subtopic; one press fills up to 5 empty subtopics.' },
+  { rule: 'AI question writing', today: '10 to 20 new per subtopic, repeats left out; one press fills a subtopic or a topic.' },
   { rule: 'AI providers', today: 'Gemini first, then Groq; switched-off (Anthropic) and keyless ones are skipped.' },
   { rule: 'AI limits', today: 'Each feature can be switched off; calls per day are limited (300 unless changed).' },
   { rule: 'Marking an item done', today: 'Flashcards: three “Good” or “Easy” ratings in a row.' },

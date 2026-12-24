@@ -2,7 +2,7 @@ import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack, CatalogRole } from '../models/catalog.models';
+import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack, CatalogRole, RoleProgress } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
 const CATALOG_URL = '/api/v1/catalog';
@@ -73,9 +73,17 @@ export class CatalogService {
     return this.http.get<CatalogRole[]>('/api/v1/admin/catalog/roles');
   }
 
-  /** Admin only: the AI writes the role's topics and subtopics; it stays hidden until approved. Can take a minute. */
-  addRole(name: string, department: string): Observable<void> {
-    return this.http.post<void>('/api/v1/admin/catalog/roles', { name, department });
+  /** Admin only: saves the roles, hidden; the API writes their topics afterwards. */
+  addRoles(roles: CatalogRole[]): Observable<RoleProgress[]> {
+    return this.http.post<RoleProgress[]>('/api/v1/admin/catalog/roles', { roles });
+  }
+
+  listRoleProgress(): Observable<RoleProgress[]> {
+    return this.http.get<RoleProgress[]>('/api/v1/admin/catalog/roles/progress');
+  }
+
+  retryRoleTopics(id: number): Observable<RoleProgress> {
+    return this.http.post<RoleProgress>(`/api/v1/admin/catalog/roles/${id}/topics`, null);
   }
 
   /** Admin only: roles the AI proposes for a question; nothing is saved. */
