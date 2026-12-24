@@ -37,14 +37,6 @@ export class AdminService {
     return this.http.delete<void>(`${CATALOG_URL}/questions/${id}`);
   }
 
-  countDrafts(): Observable<{ drafts: number }> {
-    return this.http.get<{ drafts: number }>(`${CATALOG_URL}/drafts/count`);
-  }
-
-  approveAllDrafts(): Observable<{ approved: number; addedToMyTopics: number }> {
-    return this.http.post<{ approved: number; addedToMyTopics: number }>(`${CATALOG_URL}/drafts/approve-all`, null);
-  }
-
   readAiControls(): Observable<AiControls> {
     return this.http.get<AiControls>(AI_URL);
   }

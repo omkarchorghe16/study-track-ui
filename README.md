@@ -2,15 +2,25 @@
 
 Angular 22 front end for **StudyTrack**, a study tracker: topics, subtopics and Q&A items with rich content, subtopic
 completion, flashcards, a shared catalog, AI explanations and import of Word, PDF, Markdown, text and CSV notes.
-The back end is [`study-track-api`](https://github.com/omkarchorghe16/study-track-api) (port 8083).
+The back end is [`study-track-api`](https://github.com/omkarchorghe16/study-track-api) (port 8084).
 
 ## Run it
 
-Start PostgreSQL first. From the `study-track-api` folder:
+**Want http://localhost:4201?** From the `study-track-api` folder run:
+
+```bash
+bash scripts/start-local.sh local
+```
+
+It starts PostgreSQL if needed, then the API and the app, and opens the browser. Only this mode uses port 4201:
+starting Docker, Kubernetes or pgAdmin does not. Docker serves the app on 8088 and Kubernetes on 8091. The app has no
+login page yet.
+
+All the ways to run it, from the `study-track-api` folder:
 
 | Where | Start | App | API docs | API health |
 |---|---|---|---|---|
-| On your Mac | `bash scripts/start-local.sh local` | http://localhost:4201 | http://localhost:8083/swagger-ui.html | http://localhost:8083/actuator/health |
+| On your Mac | `bash scripts/start-local.sh local` | http://localhost:4201 | http://localhost:8084/swagger-ui.html | http://localhost:8084/actuator/health |
 | Docker | `bash scripts/start-local.sh docker` | http://localhost:8088 | http://localhost:8088/swagger-ui.html | http://localhost:8093/actuator/health |
 | Kubernetes (`dev`) | `bash scripts/start-local.sh k8s` | http://localhost:8091 | http://localhost:8091/swagger-ui.html | `kubectl get pods -n dev` |
 
@@ -49,4 +59,4 @@ CI (`.github/workflows/ci.yml`) runs the docs check, build, type check and unit 
 Kubernetes.
 
 - There is no login and the API acts as user 1, an admin. Do not expose the app publicly.
-- Unit tests cover only a few helpers; there is no browser smoke test.
+- Unit tests cover only part of the app; browser tests (`npm run e2e`) run against a stubbed backend.

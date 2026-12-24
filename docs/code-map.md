@@ -54,4 +54,4 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `shared/editor/` | Quill image upload and paste handling, editor HTML helpers |
 | `shared/util/` | text file download, speech text |
 
-The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services.
+The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services. It is the only way into search (the sidebar has no Search item) and links to `/search` for filters. On `/admin`, "Add questions" publishes at once and "Roles and topics" approves new ones.

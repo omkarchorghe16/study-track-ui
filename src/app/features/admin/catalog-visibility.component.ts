@@ -5,14 +5,17 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-/** Show or hide catalog tracks and topics. A change is saved at once. */
+/** Approve (show) or reject (hide) catalog tracks and topics. A change is saved at once. */
 @Component({
   selector: 'app-catalog-visibility',
   imports: [ErrorBannerComponent],
   standalone: true,
   template: `
-    <h2>Catalog visibility</h2>
-    <p class="text-muted">Unticked tracks and topics are hidden from the catalog. Topics people already added stay.</p>
+    <h2>Approve roles and topics</h2>
+    <p class="text-muted">
+      New roles and topics arrive unticked. Tick one to approve it; leave it unticked to reject it. Unticked ones are hidden from the
+      catalog; topics people already added stay.
+    </p>
     @if (loadError()) {
       <app-error-banner [message]="loadError()" [retryable]="true" (retry)="load()" />
     }
