@@ -12,7 +12,7 @@ import { CatalogVisibilityComponent } from './catalog-visibility.component';
 type AdminSection = 'visibility' | 'content' | 'drafts' | 'import' | 'explanations' | 'ai' | 'reports';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
-/** Admin tools, chosen from a menu on the right. The API checks the admin right on every call. */
+/** Admin tools, chosen from a menu at the top. The API checks the admin right on every call. */
 @Component({
   selector: 'app-admin',
   standalone: true,
@@ -39,45 +39,43 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         @if (isAdmin() === false) {
           <app-empty-state><p>Only an admin can use this page.</p></app-empty-state>
         } @else if (isAdmin()) {
-          <div class="admin-layout">
-            <div>
-              @switch (section()) {
-                @case ('visibility') {
-                  <app-catalog-visibility></app-catalog-visibility>
-                }
-                @case ('content') {
-                  <app-catalog-content></app-catalog-content>
-                }
-                @case ('ai') {
-                  <app-ai-controls></app-ai-controls>
-                }
-                @case ('reports') {
-                  <app-reports></app-reports>
-                }
-                @case ('drafts') {
-                  <app-question-drafts></app-question-drafts>
-                }
-                @case ('import') {
-                  <app-catalog-import></app-catalog-import>
-                }
-                @case ('explanations') {
-                  <app-catalog-explanations></app-catalog-explanations>
-                }
+          <nav class="card admin-menu" aria-label="Admin menu">
+            @for (item of menu; track item.id) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="section() === item.id"
+                [attr.aria-current]="section() === item.id ? 'page' : null"
+                (click)="section.set(item.id)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </nav>
+          <div>
+            @switch (section()) {
+              @case ('visibility') {
+                <app-catalog-visibility></app-catalog-visibility>
               }
-            </div>
-            <nav class="card admin-menu" aria-label="Admin menu">
-              @for (item of menu; track item.id) {
-                <button
-                  type="button"
-                  class="btn"
-                  [class.btn-primary]="section() === item.id"
-                  [attr.aria-current]="section() === item.id ? 'page' : null"
-                  (click)="section.set(item.id)"
-                >
-                  {{ item.label }}
-                </button>
+              @case ('content') {
+                <app-catalog-content></app-catalog-content>
               }
-            </nav>
+              @case ('ai') {
+                <app-ai-controls></app-ai-controls>
+              }
+              @case ('reports') {
+                <app-reports></app-reports>
+              }
+              @case ('drafts') {
+                <app-question-drafts></app-question-drafts>
+              }
+              @case ('import') {
+                <app-catalog-import></app-catalog-import>
+              }
+              @case ('explanations') {
+                <app-catalog-explanations></app-catalog-explanations>
+              }
+            }
           </div>
         } @else {
           <p class="skeleton" role="status">Loading…</p>
@@ -87,27 +85,12 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
   `,
   styles: [
     `
-      .admin-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 220px;
-        gap: 20px;
-        align-items: start;
-      }
       .admin-menu {
-        display: grid;
+        display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         padding: 12px;
-        position: sticky;
-        top: 70px;
-      }
-      @media (max-width: 700px) {
-        .admin-layout {
-          grid-template-columns: 1fr;
-        }
-        .admin-menu {
-          position: static;
-          order: -1;
-        }
+        margin-bottom: 20px;
       }
     `,
   ],

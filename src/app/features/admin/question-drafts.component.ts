@@ -2,16 +2,18 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { concatMap, from, tap } from 'rxjs';
 import { SubtopicCoverage } from '../../core/models/catalog-draft.models';
+import { AdminCatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { CatalogTopicPickerComponent } from './catalog-topic-picker.component';
 import { QuestionImportComponent } from './question-import.component';
 
 /** Add catalog questions, written by AI or pasted from a chat. They are published at once. */
 @Component({
   selector: 'app-question-drafts',
-  imports: [ErrorBannerComponent, QuestionImportComponent],
+  imports: [CatalogTopicPickerComponent, ErrorBannerComponent, QuestionImportComponent],
   standalone: true,
   templateUrl: './question-drafts.component.html',
 })
@@ -19,10 +21,11 @@ export class QuestionDraftsComponent {
   private readonly draftsService = inject(CatalogDraftsService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly topics = signal<{ id: number; name: string }[] | null>(null);
+  protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
   protected readonly topicId = signal<number | null>(null);
   protected readonly coverage = signal<SubtopicCoverage[]>([]);
-  protected readonly batch = signal(5);
+  /** Subtopics filled by one press of the button, to stay inside a free key's limits. */
+  protected readonly batch = 5;
   /** "2 of 5" while generating. */
   protected readonly progress = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -34,9 +37,9 @@ export class QuestionDraftsComponent {
       .listCatalogVisibility()
       .subscribe({
         next: (tracks) => {
-          const topics = tracks.flatMap((track) => track.topics.map((topic) => ({ id: topic.id, name: `${track.name} › ${topic.name}` })));
-          this.topics.set(topics);
-          const first = topics.find((each) => each.name.endsWith('› Core Java')) ?? topics[0];
+          this.tracks.set(tracks);
+          const topics = tracks.flatMap((track) => track.topics);
+          const first = topics.find((each) => each.name === 'Core Java') ?? topics[0];
           if (first) {
             this.selectTopic(first.id);
           }
@@ -53,7 +56,7 @@ export class QuestionDraftsComponent {
 
   /** Subtopics without any question, one call after another so the provider's rate limit is respected. */
   protected generate(): void {
-    const targets = this.empty().slice(0, this.batch());
+    const targets = this.empty().slice(0, this.batch);
     if (!targets.length || this.progress()) {
       return;
     }

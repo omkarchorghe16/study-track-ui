@@ -1,37 +1,20 @@
 <section class="card panel">
   <h2>Add questions</h2>
   <p class="text-muted">
-    The AI writes an easy, a medium and a hard question per subtopic. They are published at once; correct or hide one under Catalog content.
-    AI answers can be wrong.
+    The AI writes an easy, a medium and a hard question per subtopic. They are published at once. AI answers can be wrong.
   </p>
   @if (error()) {
     <app-error-banner [message]="error()" />
   }
 
-  @if (topics(); as list) {
-    <div class="field-row">
-      <label class="field"
-        ><span>Catalog topic</span>
-        <select (change)="selectTopic(+$any($event.target).value)" [disabled]="!!progress()">
-          @for (topic of list; track topic.id) {
-            <option [value]="topic.id" [selected]="topic.id === topicId()">{{ topic.name }}</option>
-          }
-        </select>
-      </label>
-      <label class="field"
-        ><span>Subtopics per run</span>
-        <select (change)="batch.set(+$any($event.target).value)" [disabled]="!!progress()">
-          @for (size of [1, 5, 10, 20]; track size) {
-            <option [value]="size" [selected]="size === batch()">{{ size }}</option>
-          }
-        </select>
-      </label>
-    </div>
+  @if (tracks(); as list) {
+    <app-catalog-topic-picker [tracks]="list" [topicId]="topicId()" [disabled]="!!progress()" (topicChange)="selectTopic($event)" />
     <p>{{ coverage().length - empty().length }} of {{ coverage().length }} subtopics have questions</p>
     <div class="actions-row">
       <button type="button" class="btn btn-primary" [disabled]="!!progress() || !empty().length" (click)="generate()">
         {{ progress() ? 'Generating ' + progress() + '…' : 'Generate questions' }}
       </button>
+      <span class="text-muted">Fills up to {{ batch }} empty subtopics each time.</span>
     </div>
   } @else if (!error()) {
     <p class="skeleton" role="status">Loading…</p>
