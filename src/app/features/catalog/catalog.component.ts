@@ -8,6 +8,9 @@ import { ToastService } from '../../core/services/toast.service';
 import { UsersService } from '../../core/services/users.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddTopicDialogComponent } from './add-topic-dialog.component';
+import { NameDialogComponent } from './name-dialog.component';
+import { SubtopicPanelComponent } from './subtopic-panel.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TopicsService } from '../../core/services/topics.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -16,7 +19,16 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [AddTopicDialogComponent, EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink],
+  imports: [
+    AddTopicDialogComponent,
+    ConfirmDialogComponent,
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    NameDialogComponent,
+    ShellComponent,
+    SubtopicPanelComponent,
+    RouterLink,
+  ],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -130,8 +142,36 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     }
                   </div>
                   <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.questionCount }} questions</p>
-                  @if (topic.copiedTopicId) {
-                    <div class="actions-row">
+                  <div class="actions-row">
+                    <button
+                      type="button"
+                      class="btn btn-small"
+                      [class.btn-primary]="openTopic()?.id === topic.id"
+                      [attr.aria-expanded]="openTopic()?.id === topic.id"
+                      [attr.aria-label]="'Subtopics of ' + topic.name"
+                      (click)="toggleSubtopics(topic)"
+                    >
+                      Subtopics
+                    </button>
+                    @if (isAdmin()) {
+                      <button
+                        type="button"
+                        class="btn btn-small btn-edit"
+                        [attr.aria-label]="'Edit ' + topic.name"
+                        (click)="renaming.set(topic)"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-small btn-danger"
+                        [attr.aria-label]="'Delete ' + topic.name"
+                        (click)="deleting.set(topic)"
+                      >
+                        Delete
+                      </button>
+                    }
+                    @if (topic.copiedTopicId) {
                       <button
                         type="button"
                         class="btn btn-small"
@@ -140,16 +180,39 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       >
                         Get new questions
                       </button>
-                    </div>
-                  }
+                    }
+                  </div>
                 </li>
               } @empty {
                 <li class="text-muted">This role has no topics yet.</li>
               }
             </ul>
+            @if (openTopic(); as open) {
+              <app-subtopic-panel [topic]="open" [isAdmin]="isAdmin()" (added)="reload()" (closed)="openId.set(null)" />
+            }
           }
         }
       </section>
+      <app-name-dialog
+        [open]="!!renaming()"
+        heading="Edit topic name"
+        label="Topic name"
+        [initial]="renaming()?.name ?? ''"
+        [save]="rename"
+        (saved)="renamed()"
+        (closed)="renaming.set(null)"
+      />
+      <app-confirm-dialog
+        [open]="!!deleting()"
+        heading="Delete from the catalog?"
+        [message]="
+          '“' +
+          (deleting()?.name ?? '') +
+          '”, its subtopics and catalog questions will be deleted. Copies already added to Topics are kept.'
+        "
+        (confirmed)="deleteTopic()"
+        (cancelled)="deleting.set(null)"
+      />
       <app-add-topic-dialog
         [open]="addingTopic()"
         [roleId]="selectedTrackId()"
@@ -245,6 +308,12 @@ export class CatalogComponent {
   protected readonly addingTopic = signal(false);
   protected readonly bulkBusy = signal(false);
   protected readonly allAdded = computed(() => this.topics().every((topic) => topic.copiedTopicId));
+  /** The one topic whose subtopics are shown below the cards. */
+  protected readonly openId = signal<number | null>(null);
+  protected readonly openTopic = computed(() => this.topics().find((topic) => topic.id === this.openId()));
+  protected readonly renaming = signal<CatalogTopic | null>(null);
+  protected readonly deleting = signal<CatalogTopic | null>(null);
+  protected readonly rename = (name: string) => this.catalogService.renameTopic(this.renaming()!.id, name);
   protected readonly roleName = computed(() => this.tracks().find((track) => track.id === this.selectedTrackId())?.name ?? '');
 
   protected readonly loadingTracks = signal(true);
@@ -283,6 +352,42 @@ export class CatalogComponent {
         this.loadError.set(apiErrorMessage(error, 'Could not load the catalog.'));
       },
     });
+  }
+
+  protected toggleSubtopics(topic: CatalogTopic): void {
+    this.openId.set(this.openId() === topic.id ? null : topic.id);
+  }
+
+  protected renamed(): void {
+    this.renaming.set(null);
+    this.toastService.showSuccess('Topic name saved.');
+    this.reload();
+  }
+
+  protected deleteTopic(): void {
+    const topic = this.deleting();
+    if (!topic) {
+      return;
+    }
+    this.deleting.set(null);
+    this.catalogService.deleteTopic(topic.id).subscribe({
+      next: () => {
+        this.toastService.showSuccess(`“${topic.name}” deleted from the catalog.`);
+        this.reload();
+      },
+      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, `Could not delete “${topic.name}”.`)),
+    });
+  }
+
+  /** Reads the role's topics again without the loading placeholder, so the page does not jump. */
+  protected reload(): void {
+    const trackId = this.selectedTrackId();
+    if (trackId !== null) {
+      this.catalogService.listTrackTopics(trackId).subscribe({
+        next: (topics) => this.selectedTrackId() === trackId && this.topics.set(topics),
+        error: (error: unknown) => this.topicsError.set(apiErrorMessage(error, 'Could not load the topics.')),
+      });
+    }
   }
 
   protected selectTrack(event: Event): void {

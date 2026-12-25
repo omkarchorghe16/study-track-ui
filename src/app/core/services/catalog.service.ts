@@ -11,6 +11,7 @@ import {
   AddedRole,
   RoleWriting,
   CatalogRoleSummary,
+  CatalogSubtopic,
 } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
@@ -102,13 +103,34 @@ export class CatalogService {
     return this.http.post<void>('/api/v1/admin/catalog/writing', { trackId, topicId, topicsOnly });
   }
 
-  stopWriting(trackId: number): Observable<void> {
-    return this.http.delete<void>(`/api/v1/admin/catalog/writing/${trackId}`);
+  stopWriting(trackId: number, topicId?: number): Observable<void> {
+    const params: Record<string, number> = topicId === undefined ? {} : { topicId };
+    return this.http.delete<void>(`/api/v1/admin/catalog/writing/${trackId}`, { params });
   }
 
   /** Admin only: roles the AI proposes for a question; nothing is saved. */
   suggestRoles(question: string): Observable<CatalogRole[]> {
     return this.http.post<CatalogRole[]>('/api/v1/admin/catalog/roles/suggestions', { question });
+  }
+
+  /** Admin only: renames a catalog topic, and your copy of it. */
+  renameTopic(catalogTopicId: number, name: string): Observable<void> {
+    return this.http.put<void>(`/api/v1/admin/catalog/topics/${catalogTopicId}`, { name });
+  }
+
+  /** Admin only: deletes a topic from the catalog; copies people have are kept. */
+  deleteTopic(catalogTopicId: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/admin/catalog/topics/${catalogTopicId}`);
+  }
+
+  /** Admin only: adds a subtopic to a catalog topic, visible at once. */
+  addSubtopic(catalogTopicId: number, name: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/admin/catalog/topics/${catalogTopicId}/subtopics`, { name });
+  }
+
+  /** The approved subtopics of a catalog topic, as a tree. */
+  listTopicSubtopics(catalogTopicId: number): Observable<CatalogSubtopic[]> {
+    return this.http.get<CatalogSubtopic[]>(`${CATALOG_URL}/topics/${catalogTopicId}/subtopics`);
   }
 
   /** Admin only: adds a topic to a role, visible at once. */

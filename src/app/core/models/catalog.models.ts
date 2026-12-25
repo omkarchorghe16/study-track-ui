@@ -31,6 +31,13 @@ export interface CatalogImportResult {
   rejectedRows: string[];
 }
 
+/** GET /api/v1/catalog/topics/{id}/subtopics */
+export interface CatalogSubtopic {
+  id: number;
+  name: string;
+  children: CatalogSubtopic[];
+}
+
 export interface AdminCatalogTopic {
   id: number;
   name: string;

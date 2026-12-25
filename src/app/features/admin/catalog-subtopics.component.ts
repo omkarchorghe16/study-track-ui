@@ -57,6 +57,8 @@ export class CatalogSubtopicsComponent {
   protected readonly content = signal<ContentSubtopic[] | null>(null);
   protected readonly doomed = signal<ContentSubtopic | null>(null);
   protected readonly asking = signal(false);
+  /** Stop was pressed while the AI was writing subtopics. */
+  protected readonly stoppingSubtopics = signal(false);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
@@ -88,6 +90,7 @@ export class CatalogSubtopicsComponent {
     if (topicId === null) {
       return;
     }
+    this.stoppingSubtopics.set(false);
     this.asking.set(true);
     this.draftsService.addMissingSubtopics(topicId).subscribe({
       next: (names) => {

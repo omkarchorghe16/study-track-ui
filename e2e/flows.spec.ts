@@ -282,3 +282,22 @@ test('the roles being written open from the notifications and go back into them'
   await expect(page.getByText('Stopped: Limit reached')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('catalog subtopics open below the cards, and a topic is renamed in a popup that closes', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/api/v1/admin/catalog/topics/1', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: 'Subtopics of Sample topic' }).click();
+  await expect(page.getByRole('region', { name: 'Subtopics of Sample topic' })).toContainText('Sample subtopic');
+  await expect(page.getByRole('button', { name: 'Add subtopic' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Edit Sample topic' }).click();
+  const popup = page.getByRole('dialog');
+  await popup.getByLabel('Topic name').fill('Renamed');
+  const saved = page.waitForRequest((request) => request.method() === 'PUT');
+  await popup.getByRole('button', { name: 'Save' }).click();
+  expect((await saved).postDataJSON()).toEqual({ name: 'Renamed' });
+  await expect(popup).toBeHidden();
+  expect(errors).toEqual([]);
+});

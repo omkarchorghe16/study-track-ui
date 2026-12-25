@@ -20,6 +20,11 @@
           Generate subtopics
         }
       </button>
+      @if (asking()) {
+        <button type="button" class="btn btn-small btn-danger" [disabled]="stoppingSubtopics()" (click)="stoppingSubtopics.set(true)">
+          {{ stoppingSubtopics() ? 'Stopping… saving the answer on its way' : 'Stop' }}
+        </button>
+      }
     </div>
     @for (subtopic of subtopics; track subtopic.catalogSubtopicId) {
       <section class="card">
@@ -63,6 +68,17 @@
                   Generate questions
                 }
               </button>
+              @if (writer.job()?.current === subtopic.catalogSubtopicId) {
+                <button
+                  type="button"
+                  class="btn btn-small btn-danger"
+                  [attr.aria-label]="'Stop generating questions for ' + subtopic.path"
+                  [disabled]="writer.job()?.stopping"
+                  (click)="writer.stop()"
+                >
+                  {{ writer.job()?.stopping ? 'Stopping…' : 'Stop' }}
+                </button>
+              }
             }
             <button
               type="button"

@@ -71,6 +71,7 @@ const READS: [RegExp, unknown][] = [
   [/\/items\/1\/explanation$/, null],
   [/\/discussions$/, { messages: [], remainingToday: 20 }],
   [/\/catalog\/preferred-roles$/, [1]],
+  [/\/catalog\/topics\/1\/subtopics$/, [{ id: 1, name: 'Sample subtopic', children: [] }]],
   [/\/catalog\/roles$/, [{ id: 1, name: 'Sample track', topicCount: 1, ready: true }]],
   [/\/catalog\/tracks$/, [{ id: 1, name: 'Sample track', topicCount: 1 }]],
   [/\/catalog\/tracks\/1\/topics$/, [{ id: 1, trackId: 1, name: 'Sample catalog topic', subtopicCount: 1, questionCount: 1 }]],

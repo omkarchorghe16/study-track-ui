@@ -28,6 +28,8 @@ export class WritingStatusService {
 
   /** By role id. */
   readonly states = signal<ReadonlyMap<number, RoleWriting>>(new Map());
+  /** Roles asked to stop, until the answer already asked for is saved. */
+  readonly stopping = signal<ReadonlySet<number>>(new Set());
   /** Goes up when topics or questions were saved, so lists of them can reload. */
   readonly saved = signal(0);
   /** Roles being written, or whose last job stopped early. */
@@ -51,8 +53,9 @@ export class WritingStatusService {
     this.follow(this.catalogService.startWriting(trackId, topicId, topicsOnly), 'Could not start writing.');
   }
 
-  stop(trackId: number): void {
-    this.follow(this.catalogService.stopWriting(trackId), 'Could not stop the writing.');
+  stop(trackId: number, topicId?: number): void {
+    this.stopping.update((ids) => new Set(ids).add(trackId));
+    this.follow(this.catalogService.stopWriting(trackId, topicId), 'Could not stop the writing.');
   }
 
   private follow(request: Observable<void>, failure: string): void {
@@ -69,7 +72,9 @@ export class WritingStatusService {
     if (states.some((state) => before.has(state.trackId) && count(before.get(state.trackId)!) !== count(state))) {
       this.saved.update((times) => times + 1);
     }
-    if (states.some(isWriting)) {
+    const running = new Set(states.filter(isWriting).map((state) => state.trackId));
+    this.stopping.update((ids) => new Set([...ids].filter((id) => running.has(id))));
+    if (running.size) {
       this.poll = timer(POLL_MS).subscribe(() => this.refresh());
     }
   }

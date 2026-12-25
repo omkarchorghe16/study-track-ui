@@ -31,11 +31,13 @@
       </div>
       <ul>
         @for (topic of track.topics; track topic.id) {
+          @let state = topicWriting(track.id, topic.id);
+          @let writingNow = !!state?.running || !!writing().get(track.id)?.running;
           <li>
             <div class="row">
               @if (topic.visible) {
                 <span
-                  >{{ topic.name }} <span class="text-muted">({{ topic.questionCount }} questions) ✓ Approved</span></span
+                  >{{ topic.name }} <span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics · ✓ Approved</span></span
                 >
               } @else {
                 <label
@@ -45,23 +47,32 @@
                     [checked]="selection.ids().has(topic.id)"
                     (change)="selection.toggle(topic.id)"
                   />
-                  {{ topic.name }} <span class="badge">Awaiting approval</span></label
+                  {{ topic.name }} <span class="badge">Awaiting approval</span>
+                  <span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics</span></label
                 >
               }
               <span class="row">
-                @if (topic.visible) {
-                  <button type="button" class="btn btn-small" [attr.aria-label]="'Hide topic ' + topic.name" (click)="hide(topic)">
-                    Hide
-                  </button>
-                } @else {
+                @if (writingNow) {
+                  <span class="text-muted" role="status">
+                    {{ stopping().has(track.id) ? 'Stopping… saving the answer on its way' : 'Generating…' }}
+                  </span>
                   <button
                     type="button"
-                    class="btn btn-small btn-primary"
-                    [attr.aria-label]="'Approve topic ' + topic.name"
-                    [disabled]="busy()"
-                    (click)="approve([topic.id])"
+                    class="btn btn-small btn-danger"
+                    [attr.aria-label]="'Stop writing ' + topic.name"
+                    [disabled]="stopping().has(track.id)"
+                    (click)="stop(track.id, topic.id)"
                   >
-                    Approve
+                    Stop
+                  </button>
+                } @else if (state && pending(state)) {
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    [attr.aria-label]="'Write ' + pending(state) + ' pending for ' + topic.name"
+                    (click)="write(track.id, topic.id)"
+                  >
+                    Write {{ pending(state) }} pending
                   </button>
                 }
                 <button
@@ -77,18 +88,43 @@
                     Generate subtopics
                   }
                 </button>
+                @if (asking() === topic.id) {
+                  <button
+                    type="button"
+                    class="btn btn-small btn-danger"
+                    [attr.aria-label]="'Stop generating subtopics for ' + topic.name"
+                    [disabled]="stoppingSubtopics()"
+                    (click)="stoppingSubtopics.set(true)"
+                  >
+                    {{ stoppingSubtopics() ? 'Stopping…' : 'Stop' }}
+                  </button>
+                }
+                @if (topic.visible) {
+                  <button type="button" class="btn btn-small" [attr.aria-label]="'Hide topic ' + topic.name" (click)="hide(topic)">
+                    Hide
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-small btn-primary"
+                    [attr.aria-label]="'Approve topic ' + topic.name"
+                    [disabled]="busy()"
+                    (click)="approve([topic.id])"
+                  >
+                    Approve
+                  </button>
+                }
               </span>
             </div>
-            @if (topicWriting(track.id, topic.id); as state) {
-              @if (state.subtopics.length) {
-                <app-writing-progress
-                  [name]="topic.name"
-                  [subtopics]="state.subtopics"
-                  [running]="state.running || !!writing().get(track.id)?.running"
-                  [listed]="true"
-                  (started)="write(track.id, topic.id)"
-                />
-              }
+            @if (state?.subtopics?.length) {
+              <details>
+                <summary [attr.aria-label]="'Subtopics of ' + topic.name">Subtopics</summary>
+                <ul class="names">
+                  @for (subtopic of state!.subtopics; track subtopic.id) {
+                    <li>{{ subtopic.name }}</li>
+                  }
+                </ul>
+              </details>
             }
           </li>
         }
@@ -96,7 +132,18 @@
       @if (!track.topics.length) {
         @if (writing().get(track.id); as state) {
           @if (isRunning(state)) {
-            <p class="text-muted" role="status">Writing topics…</p>
+            <span class="text-muted" role="status">
+              {{ stopping().has(track.id) ? 'Stopping… saving the answer on its way' : 'Generating topics…' }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-small btn-danger"
+              [attr.aria-label]="'Stop writing ' + track.name"
+              [disabled]="stopping().has(track.id)"
+              (click)="stop(track.id)"
+            >
+              Stop
+            </button>
           } @else {
             <button
               type="button"

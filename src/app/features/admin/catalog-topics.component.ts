@@ -11,12 +11,11 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
 import { createSelection } from './selection';
-import { WritingProgressComponent } from './writing-progress.component';
 
 /** Topics under their role: roles with topics waiting for approval first, then newest first. */
 @Component({
   selector: 'app-catalog-topics',
-  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent, WritingProgressComponent],
+  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent],
   templateUrl: './catalog-topics.component.html',
   styleUrl: './catalog-topics.component.scss',
 })
@@ -46,6 +45,9 @@ export class CatalogTopicsComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly writing = this.status.states;
   protected readonly isRunning = isWriting;
+  protected readonly stopping = this.status.stopping;
+  /** Stop was pressed while the AI was writing subtopics. */
+  protected readonly stoppingSubtopics = signal(false);
 
   constructor() {
     this.load();
@@ -111,7 +113,16 @@ export class CatalogTopicsComponent {
     this.status.start(trackId, topicId);
   }
 
+  protected pending(state: TopicWriting): number {
+    return state.subtopics.filter((subtopic) => !subtopic.questions).length;
+  }
+
+  protected stop(trackId: number, topicId?: number): void {
+    this.status.stop(trackId, topicId);
+  }
+
   protected generateSubtopics(topic: AdminCatalogTopic): void {
+    this.stoppingSubtopics.set(false);
     this.asking.set(topic.id);
     this.draftsService.addMissingSubtopics(topic.id).subscribe({
       next: (names) => {

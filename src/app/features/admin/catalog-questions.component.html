@@ -85,19 +85,32 @@
             >{{ subtopic.path }}
             <span class="text-muted">({{ subtopic.questions.length }} questions, {{ waitingIn(subtopic) }} waiting)</span></span
           >
-          <button
-            type="button"
-            class="btn btn-small"
-            [attr.aria-label]="'Generate questions for ' + subtopic.path"
-            [disabled]="!!writer.job()"
-            (click)="generate(subtopic)"
-          >
+          <span class="row">
+            <button
+              type="button"
+              class="btn btn-small"
+              [attr.aria-label]="'Generate questions for ' + subtopic.path"
+              [disabled]="!!writer.job()"
+              (click)="generate(subtopic)"
+            >
+              @if (writer.job()?.current === subtopic.catalogSubtopicId) {
+                <span class="spinner" aria-hidden="true"></span> Generating…
+              } @else {
+                Generate questions
+              }
+            </button>
             @if (writer.job()?.current === subtopic.catalogSubtopicId) {
-              <span class="spinner" aria-hidden="true"></span> Generating…
-            } @else {
-              Generate questions
+              <button
+                type="button"
+                class="btn btn-small btn-danger"
+                [attr.aria-label]="'Stop generating questions for ' + subtopic.path"
+                [disabled]="writer.job()?.stopping"
+                (click)="writer.stop()"
+              >
+                {{ writer.job()?.stopping ? 'Stopping…' : 'Stop' }}
+              </button>
             }
-          </button>
+          </span>
         </div>
         @if (subtopic.questions.length) {
           <details>

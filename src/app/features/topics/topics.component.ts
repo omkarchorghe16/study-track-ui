@@ -2,29 +2,18 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Topic } from '../../core/models/topic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
-import { AdminAccessService } from '../../core/services/admin-access.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { TopicDialogComponent } from './topic-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
-/** Topic cards with progress, create, edit and delete. */
+/** Topic cards with progress; a topic can be removed and added back. Admins edit and delete topics in the Catalog. */
 @Component({
   selector: 'app-topics',
   standalone: true,
-  imports: [
-    EmptyStateComponent,
-    ErrorBannerComponent,
-    ShellComponent,
-    RouterLink,
-    TopicDialogComponent,
-    ConfirmDialogComponent,
-    ProgressBarComponent,
-  ],
+  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, ProgressBarComponent],
   template: `
     <app-shell>
       <section class="page-shell">
@@ -77,26 +66,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                         [attr.aria-label]="'Remove ' + topic.name"
                         (click)="setRemoved(topic, true)"
                       >
-                        − Remove
+                        Remove
                       </button>
-                      @if (access.isAdmin()) {
-                        <button
-                          type="button"
-                          class="btn btn-small btn-edit"
-                          [attr.aria-label]="'Edit ' + topic.name"
-                          (click)="openEdit(topic)"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-small btn-danger"
-                          [attr.aria-label]="'Delete ' + topic.name"
-                          (click)="askDelete(topic)"
-                        >
-                          Delete
-                        </button>
-                      }
                     </div>
                   </li>
                 }
@@ -127,17 +98,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           }
         }
       </section>
-
-      <app-topic-dialog [open]="dialogOpen()" [topic]="editing()" (saved)="onSaved()" (closed)="dialogOpen.set(false)"></app-topic-dialog>
-      <app-confirm-dialog
-        [open]="!!deleting()"
-        heading="Delete topic?"
-        [busy]="deleteBusy()"
-        [error]="deleteError()"
-        [message]="'“' + (deleting()?.name ?? '') + '” and all its subtopics and items will be deleted. This cannot be undone.'"
-        (confirmed)="confirmDelete()"
-        (cancelled)="deleting.set(null)"
-      ></app-confirm-dialog>
     </app-shell>
   `,
   styles: [
@@ -249,7 +209,6 @@ export class TopicsComponent {
   protected readonly topics = signal<Topic[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly access = inject(AdminAccessService);
   protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
   /** The topics under the role they were added from, in the order the roles first appear. */
   protected readonly roleGroups = computed(() => {
@@ -261,12 +220,6 @@ export class TopicsComponent {
     return [...groups].map(([role, topics]) => ({ role, topics }));
   });
   protected readonly removedTopics = computed(() => this.topics().filter((topic) => topic.archived));
-
-  protected readonly dialogOpen = signal(false);
-  protected readonly editing = signal<Topic | null>(null);
-  protected readonly deleting = signal<Topic | null>(null);
-  protected readonly deleteBusy = signal(false);
-  protected readonly deleteError = signal<string | null>(null);
 
   constructor() {
     this.loadTopics();
@@ -287,17 +240,6 @@ export class TopicsComponent {
     });
   }
 
-  protected openEdit(topic: Topic): void {
-    this.editing.set(topic);
-    this.dialogOpen.set(true);
-  }
-
-  protected onSaved(): void {
-    this.toastService.showSuccess('Topic saved.');
-    this.dialogOpen.set(false);
-    this.loadTopics();
-  }
-
   protected setRemoved(topic: Topic, removed: boolean): void {
     this.topicsService.setRemoved(topic.id, removed).subscribe({
       next: (saved) => {
@@ -305,31 +247,6 @@ export class TopicsComponent {
         this.toastService.showSuccess(removed ? `“${topic.name}” removed. Your progress is kept.` : `“${topic.name}” added back.`);
       },
       error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, `Could not change “${topic.name}”.`)),
-    });
-  }
-
-  protected askDelete(topic: Topic): void {
-    this.deleteError.set(null);
-    this.deleting.set(topic);
-  }
-
-  protected confirmDelete(): void {
-    const topic = this.deleting();
-    if (!topic) {
-      return;
-    }
-    this.deleteBusy.set(true);
-    this.topicsService.deleteTopic(topic.id).subscribe({
-      next: () => {
-        this.deleteBusy.set(false);
-        this.deleting.set(null);
-        this.topics.update((topics) => topics.filter((each) => each.id !== topic.id));
-        this.toastService.showSuccess(`Topic “${topic.name}” deleted.`);
-      },
-      error: (error: unknown) => {
-        this.deleteBusy.set(false);
-        this.deleteError.set(apiErrorMessage(error, 'Could not delete the topic.'));
-      },
     });
   }
 }
