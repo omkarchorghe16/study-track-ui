@@ -200,12 +200,6 @@
   color: var(--accent);
   background: var(--overlay-1);
 }
-.subtopic-actions {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-  padding-bottom: 2px;
-}
 .read-btn {
   flex: none;
   margin-top: -3px;
@@ -259,4 +253,8 @@
 }
 .kind .btn:last-child {
   border-radius: 0 6px 6px 0;
+}
+.ai-btn {
+  flex: none;
+  margin-top: -3px;
 }

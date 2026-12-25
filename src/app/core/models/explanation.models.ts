@@ -28,6 +28,8 @@ export interface ExplanationContent {
   realWorldExample: RealWorldExample;
   commonMistakes: string[];
   interviewTip: string;
+  /** A side by side table; missing on explanations saved before it existed. */
+  comparison?: { title: string; headers: string[]; rows: string[][] } | null;
 }
 
 export interface Explanation {

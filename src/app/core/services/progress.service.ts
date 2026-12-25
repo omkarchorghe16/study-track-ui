@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ItemProgress, NextItem, SubmittedAnswer } from '../models/item.models';
-import { DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult, SubtopicCompletion } from '../models/progress.models';
+import { DueItems, ItemProgressUpdate, ResumePoint, ReviewOutcome, ReviewResult } from '../models/progress.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProgressService {
@@ -23,11 +23,6 @@ export class ProgressService {
       params = params.set('subtopicId', subtopicId);
     }
     return this.http.get<NextItem>(`/api/v1/topics/${topicId}/items/next`, { params });
-  }
-
-  setSubtopicCompleted(subtopicId: number, completed: boolean): Observable<SubtopicCompletion> {
-    const url = `/api/v1/subtopics/${subtopicId}/complete`;
-    return completed ? this.http.post<SubtopicCompletion>(url, null) : this.http.delete<SubtopicCompletion>(url);
   }
 
   recordReview(itemId: number, result: ReviewResult): Observable<ReviewOutcome> {

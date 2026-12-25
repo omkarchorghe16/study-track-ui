@@ -63,6 +63,10 @@ export function explanationToSpeakableText(content: ExplanationContent): string 
   if (content.keyPoints.length) {
     parts.push('Key points.', ...content.keyPoints);
   }
+  if (content.comparison?.rows.length) {
+    const { title, headers, rows } = content.comparison;
+    parts.push(title, ...rows.map((row) => row.map((cell, index) => (index ? `${headers[index]}: ${cell}` : cell)).join(', ')));
+  }
   if (content.howItWorks.length) {
     parts.push('How it works.', ...content.howItWorks.map((step, index) => `Step ${index + 1}. ${asSentence(step.title)} ${step.detail}`));
   }

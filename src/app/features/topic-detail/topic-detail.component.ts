@@ -35,7 +35,6 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/subtopic-tree.component';
 import { ExplanationPanelComponent } from './explanation-panel.component';
 import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
-import { QuickQuestionDialogComponent } from './quick-question-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const PAGE_SIZE = 20;
@@ -43,10 +42,10 @@ const PAGE_SIZE = 20;
 /**
  * Two-pane topic page: subtopic tree on the left, the selected subtopic's items on the right. With no subtopic
  * selected, the right pane lists every item of the topic. Clicking an item shows its question and answer
- * in place; items, subtopics and the topic itself can be deleted here.
+ * in place; questions can be deleted here by an admin.
  *
  * The selected subtopic is kept in the URL (`?subtopic=`), so back navigation returns to it, and is saved as
- * the topic's resume point. Subtopics can be marked complete; items can be filtered by status.
+ * the topic's resume point. Completion follows the ticked and answered questions.
  */
 @Component({
   selector: 'app-topic-detail',
@@ -61,7 +60,6 @@ const PAGE_SIZE = 20;
     ConfirmDialogComponent,
     ProgressBarComponent,
     RichContentComponent,
-    QuickQuestionDialogComponent,
     QuestionsCsvDialogComponent,
     ExplanationPanelComponent,
   ],
@@ -117,22 +115,20 @@ export class TopicDetailComponent {
   protected readonly nextItemId = signal<number | null>(null);
   private scrollToNext = false;
 
-  protected readonly completionBusy = signal(false);
-
   /** "Parent › Child" path of every subtopic, for the subtopic label in the all-items list. */
 
   protected readonly expandedItemId = signal<number | null>(null);
+  /** The question whose AI answer is shown. */
+  protected readonly aiItemId = signal<number | null>(null);
   protected readonly itemDetails = signal<ReadonlyMap<number, StudyItem>>(new Map());
   protected readonly detailError = signal<string | null>(null);
 
   protected readonly deletingItem = signal<ItemSummary | null>(null);
   /** Items whose completed checkbox is being saved. */
   protected readonly savingCompletion = signal<ReadonlySet<number>>(new Set());
-  protected readonly confirmingTopicDelete = signal(false);
 
   /** Explanations of the opened questions, so the listen button can read them after the answer. */
   private readonly explanationContents = new Map<number, ExplanationContent>();
-  protected readonly quickQuestionOpen = signal(false);
   protected readonly csvDialogOpen = signal(false);
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal<string | null>(null);
@@ -157,24 +153,6 @@ export class TopicDetailComponent {
     this.router.navigate([], { queryParams: { subtopic: subtopicId }, replaceUrl: true });
     // Best effort: a failed save only means "Continue" points at the previous place.
     this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
-  }
-
-  protected toggleSubtopicComplete(subtopic: SubtopicNode): void {
-    this.completionBusy.set(true);
-    this.progressService.setSubtopicCompleted(subtopic.id, !subtopic.completed).subscribe({
-      next: () => {
-        this.completionBusy.set(false);
-        this.toastService.showSuccess(
-          subtopic.completed ? `“${subtopic.name}” is no longer marked complete.` : `“${subtopic.name}” marked complete.`,
-        );
-        this.reloadTree();
-        this.loadTopic(this.id(), false);
-      },
-      error: (error: unknown) => {
-        this.completionBusy.set(false);
-        this.toastService.showError(apiErrorMessage(error, 'Could not update the subtopic.'));
-      },
-    });
   }
 
   protected applyFilters(): void {
@@ -277,7 +255,20 @@ export class TopicDetailComponent {
     }
   }
 
+  /** Opens the answer with the AI's detailed one under it; pressed again it closes, so it can be retried. */
+  protected toggleAi(item: ItemSummary): void {
+    if (this.aiItemId() === item.id) {
+      this.aiItemId.set(null);
+      return;
+    }
+    if (this.expandedItemId() !== item.id) {
+      this.toggleItem(item);
+    }
+    this.aiItemId.set(item.id);
+  }
+
   protected toggleItem(item: ItemSummary): void {
+    this.aiItemId.set(null);
     this.speechService.stop();
     if (this.expandedItemId() === item.id) {
       this.expandedItemId.set(null);
@@ -351,7 +342,7 @@ export class TopicDetailComponent {
     });
   }
 
-  // ---- Deleting items and the topic ----
+  // ---- Deleting items ----
 
   protected askDeleteItem(item: ItemSummary): void {
     this.deleteError.set(null);
@@ -382,49 +373,7 @@ export class TopicDetailComponent {
     });
   }
 
-  protected askDeleteTopic(): void {
-    this.deleteError.set(null);
-    this.confirmingTopicDelete.set(true);
-  }
-
-  protected confirmDeleteTopic(): void {
-    const topic = this.topic();
-    if (!topic) {
-      return;
-    }
-    this.deleteBusy.set(true);
-    this.topicsService.deleteTopic(topic.id).subscribe({
-      next: () => {
-        this.deleteBusy.set(false);
-        this.confirmingTopicDelete.set(false);
-        this.toastService.showSuccess(`Topic “${topic.name}” deleted.`);
-        this.router.navigate(['/topics']);
-      },
-      error: (error: unknown) => {
-        this.deleteBusy.set(false);
-        this.deleteError.set(apiErrorMessage(error, 'Could not delete the topic.'));
-      },
-    });
-  }
-
-  protected deleteTopicMessage(): string {
-    const topic = this.topic();
-    return topic
-      ? `“${topic.name}”, its ${topic.subtopicCount} subtopics and ${topic.itemCount} items will be deleted. This cannot be undone.`
-      : '';
-  }
-
-  // ---- Add questions ----
-
-  protected openQuickQuestion(): void {
-    this.quickQuestionOpen.set(true);
-  }
-
-  /** The dialog may stay open for another question, so only the lists are refreshed here. */
-  protected onQuestionSaved(): void {
-    this.toastService.showSuccess('Question added.');
-    this.refreshAfterNewQuestions();
-  }
+  // ---- Imported questions ----
 
   protected onQuestionsImported(job: ImportJob): void {
     if (job.status === 'COMPLETED') {

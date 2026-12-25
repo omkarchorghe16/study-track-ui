@@ -13,6 +13,34 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         <b>In short</b>
         <p>{{ content().summary }}</p>
       </section>
+      @if (content().comparison; as table) {
+        @if (table.rows.length) {
+          <section aria-label="Comparison">
+            <h4>{{ table.title || 'Side by side' }}</h4>
+            <!-- Focusable so that the keyboard can scroll a wide table. -->
+            <div class="ex-table" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    @for (header of table.headers; track $index) {
+                      <th scope="col">{{ header }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of table.rows; track $index) {
+                    <tr>
+                      @for (cell of row; track $index) {
+                        <td>{{ cell }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
       @if (content().analogy) {
         <section class="ex-card ex-analogy" aria-label="Analogy">
           <span class="ex-icon" aria-hidden="true">💡</span>
@@ -109,6 +137,23 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         margin: 0;
         padding: 0;
         list-style: none;
+      }
+      .ex-table {
+        overflow-x: auto;
+      }
+      .ex table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .ex th,
+      .ex td {
+        padding: 7px 10px;
+        border: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+      .ex th {
+        background: var(--panel-raised);
       }
       .ex-summary {
         padding: 12px 14px;

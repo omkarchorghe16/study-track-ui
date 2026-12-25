@@ -52,3 +52,6 @@ answered, marked "Continue here".
 
 Questions come easy first, then medium and hard. A switch by the filters shows written "Question & answer" (the default) or MCQ; the
 selected subtopic is highlighted in the tree and named in the breadcrumb.
+
+Written questions have an AI button: it shows the saved in-depth explanation (with a comparison table where it helps) or has the AI
+write it. There is no "mark complete": a subtopic or topic is complete when all its questions are ticked or answered right.

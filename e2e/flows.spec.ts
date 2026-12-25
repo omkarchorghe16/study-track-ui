@@ -182,3 +182,23 @@ test('written questions show first and MCQ is a switch away', async ({ page }) =
   await asked;
   await expect(page.getByRole('button', { name: 'MCQ' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the AI button shows a detailed answer with its comparison table', async ({ page }) => {
+  const content = {
+    summary: 'They differ in order.',
+    analogy: '',
+    keyPoints: [],
+    howItWorks: [],
+    example: { title: '', language: '', code: '', explanation: '' },
+    realWorldExample: { title: '', scenario: '', howItApplies: '' },
+    commonMistakes: [],
+    interviewTip: '',
+    comparison: { title: 'List or Set', headers: ['Aspect', 'List', 'Set'], rows: [['Duplicates', 'Yes', 'No']] },
+  };
+  await page.route('**/api/v1/items/1/explanation', (route) =>
+    route.fulfill({ json: { questionId: 1, content, provider: 'GROQ', model: 'sample', updatedAt: '2026-01-01T00:00:00Z' } }),
+  );
+  await page.goto('/topics/1');
+  await page.getByRole('button', { name: /^AI answer/ }).click();
+  await expect(page.getByRole('cell', { name: 'Duplicates' })).toBeVisible();
+});

@@ -7,12 +7,6 @@ export interface ItemProgressUpdate {
   bookmarked?: boolean;
 }
 
-export interface SubtopicCompletion {
-  subtopicId: number;
-  completed: boolean;
-  completedAt?: string;
-}
-
 export type ReviewResult = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY';
 
 export const REVIEW_RESULTS: readonly { value: ReviewResult; label: string }[] = [

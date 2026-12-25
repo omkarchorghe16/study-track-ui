@@ -60,7 +60,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <p class="topic-description">{{ topic.description }}</p>
                 }
                 <p class="topic-counts">
-                  {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items · {{ topic.percentDone }}% done
+                  {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items ·
+                  {{ topic.itemCount && topic.percentDone === 100 ? '✓ Completed' : topic.percentDone + '% done' }}
                 </p>
                 <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
                 <div class="actions-row">

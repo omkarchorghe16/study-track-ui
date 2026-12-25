@@ -13,14 +13,10 @@
       </div>
       @if (topic(); as current) {
         <div class="actions-row header-actions">
-          <button type="button" class="btn btn-primary" (click)="openQuickQuestion()">＋ Add question</button>
           <button type="button" class="btn" (click)="csvDialogOpen.set(true)">Import CSV</button>
           @if (current.itemCount) {
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
             <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
-          }
-          @if (access.isAdmin()) {
-            <button type="button" class="btn btn-danger" (click)="askDeleteTopic()">Delete topic</button>
           }
         </div>
       }
@@ -131,23 +127,6 @@
               <button type="button" class="btn btn-small btn-ghost" (click)="clearFilters()">Clear</button>
             }
           </div>
-          @if (selectedSubtopic(); as subtopic) {
-            <div class="subtopic-actions">
-              <button
-                type="button"
-                class="btn btn-small"
-                [class.btn-success]="subtopic.completed"
-                [attr.aria-pressed]="subtopic.completed"
-                [disabled]="completionBusy()"
-                (click)="toggleSubtopicComplete(subtopic)"
-              >
-                {{ subtopic.completed ? '✓ Completed' : 'Mark subtopic complete' }}
-              </button>
-              @if (subtopic.totalItemCount) {
-                <a class="btn btn-primary btn-small" [routerLink]="['/subtopics', subtopic.id, 'study']">Study</a>
-              }
-            </div>
-          }
         </form>
 
         @if (itemsError()) {
@@ -170,9 +149,6 @@
               </p>
               @if (!statusFilter && !difficultyFilter && !tagFilter) {
                 <div class="actions-row empty-actions">
-                  @if (selectedSubtopic(); as subtopic) {
-                    <a class="btn btn-primary btn-small" routerLink="/items/new" [queryParams]="{ subtopicId: subtopic.id }">＋ New item</a>
-                  }
                   <a class="btn btn-small" routerLink="/import">Import notes</a>
                 </div>
               }
@@ -216,6 +192,18 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                           <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
                         </svg>
+                      </button>
+                    }
+                    @if (item.itemType === 'QUESTION' && !multipleChoice()) {
+                      <button
+                        type="button"
+                        class="btn btn-small ai-btn"
+                        [class.btn-primary]="aiItemId() === item.id"
+                        [attr.aria-expanded]="aiItemId() === item.id"
+                        [attr.aria-label]="'AI answer: ' + item.title"
+                        (click)="toggleAi(item)"
+                      >
+                        ✨ AI
                       </button>
                     }
                     <span class="item-badges">
@@ -313,18 +301,20 @@
                         }
                         @if (!detail.choices?.length || isAnswered(item)) {
                           <app-rich-content [html]="detail.answerHtml"></app-rich-content>
-                          <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
-                            <summary>Explain more</summary>
-                            @if (detail.explanationHtml) {
-                              <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
-                            }
-                            @if (more.dataset['seen']) {
-                              <app-explanation-panel
-                                [itemId]="item.id"
-                                (loaded)="onExplanationLoaded(item.id, $event)"
-                              ></app-explanation-panel>
-                            }
-                          </details>
+                          @if (detail.choices?.length || detail.explanationHtml) {
+                            <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
+                              <summary>Explain more</summary>
+                              @if (detail.explanationHtml) {
+                                <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
+                              }
+                              @if (detail.choices?.length && more.dataset['seen']) {
+                                <app-explanation-panel
+                                  [itemId]="item.id"
+                                  (loaded)="onExplanationLoaded(item.id, $event)"
+                                ></app-explanation-panel>
+                              }
+                            </details>
+                          }
                         }
                         @if (!detail.choices?.length && item.itemType === 'QUESTION') {
                           <div class="mark-answer" role="group" [attr.aria-label]="'Your answer to ' + item.title">
@@ -350,6 +340,9 @@
                               ✗ Wrong
                             </button>
                           </div>
+                        }
+                        @if (aiItemId() === item.id) {
+                          <app-explanation-panel [itemId]="item.id" (loaded)="onExplanationLoaded(item.id, $event)"></app-explanation-panel>
                         }
                         @if (detail.notesHtml) {
                           <h3>Notes</h3>
@@ -380,13 +373,6 @@
     </div>
   </section>
 
-  <app-quick-question-dialog
-    [open]="quickQuestionOpen()"
-    [tree]="tree()"
-    [initialSubtopicId]="selectedSubtopic()?.id ?? null"
-    (saved)="onQuestionSaved()"
-    (closed)="quickQuestionOpen.set(false)"
-  ></app-quick-question-dialog>
   <app-questions-csv-dialog
     [open]="csvDialogOpen()"
     [topicId]="id()"
@@ -401,14 +387,5 @@
     [message]="'“' + (deletingItem()?.title ?? '') + '” will be deleted. This cannot be undone.'"
     (confirmed)="confirmDeleteItem()"
     (cancelled)="deletingItem.set(null)"
-  ></app-confirm-dialog>
-  <app-confirm-dialog
-    [open]="confirmingTopicDelete()"
-    heading="Delete topic?"
-    [message]="deleteTopicMessage()"
-    [busy]="deleteBusy()"
-    [error]="deleteError()"
-    (confirmed)="confirmDeleteTopic()"
-    (cancelled)="confirmingTopicDelete.set(false)"
   ></app-confirm-dialog>
 </app-shell>
