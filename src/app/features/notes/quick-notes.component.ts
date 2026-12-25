@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { Note, NoteDraft } from '../../core/models/note.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { NotesService } from '../../core/services/notes.service';
@@ -11,18 +11,39 @@ export const SAVE_PAUSE_MS = 1000;
 /** This many squares are always there to write in; "Add note" gives more. */
 const SQUARES = 6;
 
-interface NoteCard extends NoteDraft {
+/** One line of a note, which is one small to-do. */
+interface Line {
+  id: number;
+  text: string;
+  done: boolean;
+}
+
+interface NoteCard {
   /** Stays the same when a new note gets its id. */
   key: number;
   id: number | null;
+  lines: Line[];
   /** What the API last confirmed, to know whether there is anything to save. */
   saved: NoteDraft;
   state: 'idle' | 'saving' | 'saved' | 'failed';
 }
 
-const draftOf = (note: NoteDraft): NoteDraft => ({ title: note.title, body: note.body, done: note.done });
-const isChanged = (card: NoteCard): boolean =>
-  card.title !== card.saved.title || card.body !== card.saved.body || card.done !== card.saved.done;
+/** A ticked line is kept with this in front of it, so a note stays plain text. */
+const TICKED = '[x] ';
+const MAX_BODY = 20000;
+
+const bodyOf = (lines: readonly Line[]): string => lines.map((line) => (line.done ? TICKED + line.text : line.text)).join('\n');
+
+/** A note is done when everything written in it is ticked. */
+function draftOf(card: Pick<NoteCard, 'lines'>): NoteDraft {
+  const written = card.lines.filter((line) => line.text.trim());
+  return { title: '', body: bodyOf(card.lines).slice(0, MAX_BODY), done: written.length > 0 && written.every((line) => line.done) };
+}
+
+function isChanged(card: NoteCard): boolean {
+  const draft = draftOf(card);
+  return draft.body !== card.saved.body || draft.done !== card.saved.done;
+}
 
 /** The user's own notes and to-dos, saved as they are written. */
 @Component({
@@ -40,50 +61,53 @@ const isChanged = (card: NoteCard): boolean =>
     } @else if (notes(); as list) {
       <div class="squares">
         @for (note of list; track note.key) {
-          <article class="card" [class.done]="note.done">
+          @let number = $index + 1;
+          <article class="card">
             <div class="row">
-              <input
-                type="checkbox"
-                [checked]="note.done"
-                [disabled]="isBlank(note)"
-                [attr.aria-label]="'Done: note ' + ($index + 1)"
-                (change)="toggle(note.key)"
-              />
               <span class="status text-muted" aria-live="polite">
                 @switch (note.state) {
                   @case ('saving') {
                     Saving…
                   }
-                  @case ('saved') {
-                    Saved
-                  }
                   @case ('failed') {
                     <span class="load-error">Not saved.</span>
                     <button type="button" class="btn btn-small" (click)="save(note.key)">Try again</button>
                   }
+                  @default {
+                    @if (isSaved(note)) {
+                      Saved
+                    }
+                  }
                 }
               </span>
-              @if (!isBlank(note) || list.length > squares) {
-                <button
-                  type="button"
-                  class="btn btn-small btn-danger"
-                  [attr.aria-label]="'Delete note ' + ($index + 1)"
-                  (click)="askDelete(note)"
-                >
-                  Delete
-                </button>
-              }
+              <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete note ' + number" (click)="askDelete(note)">
+                Delete
+              </button>
             </div>
-            <textarea
-              class="input"
-              maxlength="20000"
-              placeholder="Type or paste anything"
-              [attr.aria-label]="'Note ' + ($index + 1)"
-              [attr.data-key]="note.key"
-              [value]="note.body"
-              (input)="edit(note.key, $event)"
-              (blur)="save(note.key)"
-            ></textarea>
+            <ul class="lines" (mousedown)="focusEnd($event, note)">
+              @for (line of note.lines; track line.id) {
+                <li [class.done]="line.done">
+                  <input
+                    type="checkbox"
+                    [checked]="line.done"
+                    [disabled]="!line.text.trim()"
+                    [attr.aria-label]="'Done: note ' + number + ', line ' + ($index + 1)"
+                    (change)="toggle(note.key, line.id)"
+                  />
+                  <textarea
+                    rows="1"
+                    maxlength="20000"
+                    [placeholder]="$first && $count === 1 ? 'Type or paste anything' : ''"
+                    [attr.aria-label]="'Note ' + number + ', line ' + ($index + 1)"
+                    [attr.data-line]="line.id"
+                    [value]="line.text"
+                    (input)="edit(note.key, line.id, $event)"
+                    (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
+                    (blur)="save(note.key)"
+                  ></textarea>
+                </li>
+              }
+            </ul>
           </article>
         }
       </div>
@@ -133,11 +157,38 @@ const isChanged = (card: NoteCard): boolean =>
         flex: 1;
         font-size: var(--text-xs);
       }
+      .lines {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        margin: 0;
+        padding: 6px 8px;
+        list-style: none;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--sunken);
+        cursor: text;
+      }
+      li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 2px 0;
+      }
+      li input {
+        margin-top: 4px;
+      }
       textarea {
         flex: 1;
-        width: 100%;
-        resize: none;
+        min-width: 0;
+        padding: 2px 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
         font-family: inherit;
+        font-size: var(--text-md);
+        resize: none;
+        field-sizing: content;
       }
       .done textarea {
         color: var(--muted);
@@ -150,15 +201,15 @@ export class QuickNotesComponent {
   private readonly notesService = inject(NotesService);
   private readonly toastService = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
+  private readonly changes = inject(ChangeDetectorRef);
 
   protected readonly notes = signal<NoteCard[] | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly toDelete = signal<number | null>(null);
-  protected readonly squares = SQUARES;
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly deleted = new Set<number>();
   private nextKey = 0;
+  private nextLine = 0;
 
   constructor() {
     this.load();
@@ -176,33 +227,70 @@ export class QuickNotesComponent {
     });
   }
 
-  /** An empty square that was never saved. */
-  protected isBlank(note: NoteCard): boolean {
-    return note.id === null && !note.body.trim() && !note.done;
+  protected isSaved(note: NoteCard): boolean {
+    return note.id !== null && !isChanged(note);
   }
 
   protected add(): void {
     const card = this.blank();
     this.notes.update((list) => [...(list ?? []), card]);
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLTextAreaElement>(`textarea[data-key="${card.key}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    this.focus(card.lines[0].id, 0);
   }
 
-  protected edit(key: number, event: Event): void {
-    const state = this.find(key)?.state === 'saving' ? 'saving' : 'idle';
-    this.patch(key, { body: (event.target as HTMLTextAreaElement).value, state });
-    clearTimeout(this.timers.get(key));
+  /** A line break, typed or pasted, starts a new line with its own checkbox. */
+  protected edit(key: number, lineId: number, event: Event): void {
+    const card = this.find(key);
+    const at = card?.lines.findIndex((line) => line.id === lineId) ?? -1;
+    if (!card || at < 0) {
+      return;
+    }
+    const box = event.target as HTMLTextAreaElement;
+    const [first, ...rest] = box.value.split('\n');
+    const added = rest.map((text) => this.line(text));
+    const lines = [...card.lines.slice(0, at), { ...card.lines[at], text: first }, ...added, ...card.lines.slice(at + 1)];
+    this.change(key, lines);
+    if (added.length) {
+      const before = box.value.slice(0, box.selectionStart).split('\n');
+      box.value = first;
+      this.focus(lines[at + before.length - 1].id, before.at(-1)!.length);
+    }
     this.timers.set(
       key,
       setTimeout(() => this.save(key), SAVE_PAUSE_MS),
     );
   }
 
-  protected toggle(key: number): void {
+  /** Backspace in an empty line removes it and goes to the end of the one above. */
+  protected removeEmpty(key: number, lineId: number, event: Event): void {
+    const card = this.find(key);
+    const at = card?.lines.findIndex((line) => line.id === lineId) ?? -1;
+    if (!card || at < 0 || card.lines[at].text || card.lines.length === 1) {
+      return;
+    }
+    event.preventDefault();
+    const lines = card.lines.filter((line) => line.id !== lineId);
+    const above = lines[Math.max(0, at - 1)];
+    this.change(key, lines);
+    this.focus(above.id, above.text.length);
+    this.save(key);
+  }
+
+  /** A click on the empty part of a square writes in its last line. */
+  protected focusEnd(event: Event, note: NoteCard): void {
+    if (event.target === event.currentTarget) {
+      event.preventDefault();
+      const last = note.lines.at(-1)!;
+      this.focus(last.id, last.text.length);
+    }
+  }
+
+  protected toggle(key: number, lineId: number): void {
     const card = this.find(key);
     if (card) {
-      this.patch(key, { done: !card.done });
+      this.change(
+        key,
+        card.lines.map((line) => (line.id === lineId ? { ...line, done: !line.done } : line)),
+      );
       this.save(key);
     }
   }
@@ -233,7 +321,7 @@ export class QuickNotesComponent {
 
   /** An empty note goes without asking. */
   protected askDelete(card: NoteCard): void {
-    if (card.body.trim()) {
+    if (card.lines.some((line) => line.text.trim())) {
       this.toDelete.set(card.key);
     } else {
       this.discard(card.key);
@@ -261,7 +349,7 @@ export class QuickNotesComponent {
     }
     clearTimeout(this.timers.get(key));
     this.timers.delete(key);
-    this.notes.update((list) => this.filled((list ?? []).filter((each) => each.key !== key)));
+    this.notes.update((list) => (list ?? []).filter((each) => each.key !== key));
     if (card.state === 'saving') {
       // Deleted when the save returns, so a note still being created does not stay behind.
       this.deleted.add(key);
@@ -279,15 +367,36 @@ export class QuickNotesComponent {
     });
   }
 
-  /** A note has one box; a title written before that becomes its first line with the next change. */
+  /** A title written before notes had lines becomes the first line. */
   private toCard(note: Note): NoteCard {
-    const draft = { title: '', body: [note.title, note.body].filter(Boolean).join('\n'), done: note.done };
-    return { ...draft, key: this.nextKey++, id: note.id, saved: draft, state: 'idle' };
+    const text = [note.title, note.body].filter(Boolean).join('\n');
+    const lines = text.split('\n').map((each) => {
+      const ticked = each.startsWith(TICKED);
+      return this.line(ticked ? each.slice(TICKED.length) : each, ticked || (note.done && !!each.trim()));
+    });
+    return { key: this.nextKey++, id: note.id, lines, saved: draftOf({ lines }), state: 'idle' };
   }
 
   private blank(): NoteCard {
-    const draft = { title: '', body: '', done: false };
-    return { ...draft, key: this.nextKey++, id: null, saved: draft, state: 'idle' };
+    const lines = [this.line('')];
+    return { key: this.nextKey++, id: null, lines, saved: draftOf({ lines }), state: 'idle' };
+  }
+
+  private line(text: string, done = false): Line {
+    return { id: this.nextLine++, text, done };
+  }
+
+  private change(key: number, lines: Line[]): void {
+    this.patch(key, { lines, state: this.find(key)?.state === 'saving' ? 'saving' : 'idle' });
+    clearTimeout(this.timers.get(key));
+  }
+
+  /** Draws the lines first, so that what is typed next lands in the right one. */
+  private focus(lineId: number, caret: number): void {
+    this.changes.detectChanges();
+    const box = this.host.nativeElement.querySelector<HTMLTextAreaElement>(`textarea[data-line="${lineId}"]`);
+    box?.focus();
+    box?.setSelectionRange(caret, caret);
   }
 
   private filled(list: NoteCard[]): NoteCard[] {

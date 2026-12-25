@@ -15,23 +15,25 @@ describe('quick notes', () => {
     return { http, fixture, page: fixture.nativeElement as HTMLElement };
   }
 
-  function write(page: HTMLElement, text: string): HTMLTextAreaElement {
-    const body = page.querySelector('textarea')!;
-    body.value = text;
-    body.dispatchEvent(new Event('input'));
-    return body;
+  function write(page: HTMLElement, text: string, line = 0): HTMLTextAreaElement {
+    const box = page.querySelectorAll('textarea')[line];
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    return box;
   }
 
-  it('creates a new note when its field is left, then sends what was typed during the save', () => {
+  const boxes = (page: HTMLElement) => [...page.querySelectorAll('textarea')].map((box) => box.value);
+
+  it('creates a new note when its line is left, then sends what was typed during the save', () => {
     const { http, fixture, page } = open([]);
     expect(page.querySelectorAll('textarea').length).toBe(6);
 
-    const body = write(page, 'Learn');
-    body.dispatchEvent(new Event('blur'));
+    const box = write(page, 'Learn');
+    box.dispatchEvent(new Event('blur'));
     const created = http.expectOne('/api/v1/notes');
     expect(created.request.method).toBe('POST');
     write(page, 'Learn records');
-    body.dispatchEvent(new Event('blur'));
+    box.dispatchEvent(new Event('blur'));
     created.flush({ ...note(7, '', false), body: 'Learn' });
 
     const updated = http.expectOne('/api/v1/notes/7');
@@ -42,15 +44,34 @@ describe('quick notes', () => {
     http.verify();
   });
 
-  it('saves a tick at once and leaves the note in its square, oldest first', () => {
-    // The API lists the newest first.
-    const { http, fixture, page } = open([note(2, 'Second', false), note(1, 'First', false)]);
+  it('gives every line its own checkbox and saves a tick at once', () => {
+    const { http, fixture, page } = open([{ ...note(1, '', false), body: '[x] Records\nStreams' }]);
+    expect(boxes(page).slice(0, 2)).toEqual(['Records', 'Streams']);
+    expect(page.querySelector('.status')?.textContent).toContain('Saved');
 
-    page.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    page.querySelector<HTMLInputElement>('input[aria-label="Done: note 1, line 2"]')!.click();
+
+    expect(http.expectOne('/api/v1/notes/1').request.body).toEqual({ title: '', body: '[x] Records\n[x] Streams', done: true });
+    fixture.destroy();
+  });
+
+  it('starts a new line at a line break', () => {
+    const { fixture, page } = open([{ ...note(1, '', false), body: 'One' }]);
+
+    write(page, 'One\nTwo');
     fixture.detectChanges();
 
-    expect(http.expectOne('/api/v1/notes/1').request.body).toEqual({ title: '', body: 'First', done: true });
-    const bodies = [...page.querySelectorAll('textarea')].map((box) => box.value);
-    expect(bodies).toEqual(['First', 'Second', '', '', '', '']);
+    expect(boxes(page).slice(0, 2)).toEqual(['One', 'Two']);
+    expect(page.querySelector('input[aria-label="Done: note 1, line 2"]')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('has a delete button on every square', () => {
+    const { fixture, page } = open([]);
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Delete note 1"]')!.click();
+    fixture.detectChanges();
+
+    expect(page.querySelectorAll('article').length).toBe(5);
   });
 });

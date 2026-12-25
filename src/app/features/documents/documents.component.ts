@@ -67,6 +67,14 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
         @if (error()) {
           <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
         } @else if (documents()) {
+          @if (documents()!.length) {
+            <button type="button" class="btn rearrange" [disabled]="arranging() || busy()" (click)="rearrange()">
+              {{ arranging() ? 'Rearranging…' : 'Rearrange' }}
+            </button>
+          }
+          @if (!documents()!.length) {
+            <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
+          }
           @for (group of groups(); track group.title) {
             @if (group.title) {
               <h2>{{ group.title }}</h2>
@@ -91,14 +99,6 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
               }
             </ul>
           }
-          @if (documents()!.length) {
-            <button type="button" class="btn" [disabled]="arranging() || busy()" (click)="rearrange()">
-              {{ arranging() ? 'Rearranging…' : 'Rearrange' }}
-            </button>
-          }
-          @if (!documents()!.length) {
-            <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
-          }
         } @else {
           <p class="skeleton" role="status">Loading your documents…</p>
         }
@@ -117,6 +117,10 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
       .upload {
         padding: 18px;
         margin-bottom: 16px;
+      }
+      .rearrange {
+        display: flex;
+        margin: 0 auto 16px;
       }
       h2 {
         margin: 0 0 8px;
