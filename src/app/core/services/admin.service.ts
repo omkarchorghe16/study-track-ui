@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiControls, AnswerReport, ContentSubtopic, PendingQuestions, PendingSubtopic } from '../models/admin.models';
+import { AiControls, AnswerReport, ContentSubtopic, PendingQuestions, PendingSubtopic, SubtopicRow } from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
 const AI_URL = '/api/v1/admin/ai';
@@ -14,6 +14,11 @@ export class AdminService {
 
   listContent(catalogTopicId: number): Observable<ContentSubtopic[]> {
     return this.http.get<ContentSubtopic[]>(`${CATALOG_URL}/topics/${catalogTopicId}/content`);
+  }
+
+  /** Every subtopic of the catalog, by role and topic. */
+  listSubtopics(): Observable<SubtopicRow[]> {
+    return this.http.get<SubtopicRow[]>(`${CATALOG_URL}/subtopics`);
   }
 
   /** Every subtopic waiting for approval, whatever its role and topic. */

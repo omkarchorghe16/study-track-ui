@@ -1,22 +1,34 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { ContentSubtopic } from '../../core/models/admin.models';
-import { AdminCatalogTrack } from '../../core/models/catalog.models';
+import { SubtopicRow } from '../../core/models/admin.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
-import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
-import { CatalogService } from '../../core/services/catalog.service';
 import { QuestionWriterService } from '../../core/services/question-writer.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { CatalogTopicPickerComponent } from './catalog-topic-picker.component';
+import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
+import { AddQuestionDialogComponent } from './add-question-dialog.component';
 import { PendingSubtopicsComponent } from './pending-subtopics.component';
 
-/** Subtopics: all that wait for approval first, then those of one topic. */
+const PAGE = 20;
+
+interface Group {
+  title: string;
+  rows: SubtopicRow[];
+}
+
+/** Subtopics: those waiting for approval first, then every other one, found by role, topic or name. */
 @Component({
   selector: 'app-catalog-subtopics',
-  imports: [CatalogTopicPickerComponent, ConfirmDialogComponent, ErrorBannerComponent, PendingSubtopicsComponent, WriteProgressComponent],
+  imports: [
+    AddQuestionDialogComponent,
+    ConfirmDialogComponent,
+    ErrorBannerComponent,
+    PagerComponent,
+    PendingSubtopicsComponent,
+    WriteProgressComponent,
+  ],
   templateUrl: './catalog-subtopics.component.html',
   styles: `
     .card {
@@ -30,6 +42,18 @@ import { PendingSubtopicsComponent } from './pending-subtopics.component';
       justify-content: space-between;
       gap: 8px;
     }
+    h3 {
+      margin: 4px 0;
+    }
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    li {
+      padding: 6px 0;
+      border-top: 1px solid var(--border);
+    }
     .off {
       color: var(--muted);
     }
@@ -37,32 +61,40 @@ import { PendingSubtopicsComponent } from './pending-subtopics.component';
 })
 export class CatalogSubtopicsComponent {
   private readonly adminService = inject(AdminService);
-  private readonly catalogService = inject(CatalogService);
-  private readonly draftsService = inject(CatalogDraftsService);
   private readonly toastService = inject(ToastService);
   protected readonly writer = inject(QuestionWriterService);
   private readonly waiting = viewChild(PendingSubtopicsComponent);
 
-  protected readonly tracks = signal<AdminCatalogTrack[]>([]);
-  protected readonly topicId = signal<number | null>(null);
-  protected readonly topicName = computed(
-    () =>
-      this.tracks()
-        .flatMap((track) => track.topics)
-        .find((topic) => topic.id === this.topicId())?.name ?? '',
-  );
-  protected readonly content = signal<ContentSubtopic[] | null>(null);
-  protected readonly doomed = signal<ContentSubtopic | null>(null);
-  protected readonly asking = signal(false);
-  /** Stop was pressed while the AI was writing subtopics. */
-  protected readonly stoppingSubtopics = signal(false);
+  protected readonly pageSize = PAGE;
+  protected readonly subtopics = signal<SubtopicRow[] | null>(null);
+  protected readonly search = signal('');
+  protected readonly page = signal(0);
+  protected readonly doomed = signal<SubtopicRow | null>(null);
+  protected readonly addingTo = signal<SubtopicRow | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** Every word typed has to be in the role, the topic or the path. Waiting ones are listed above instead. */
+  protected readonly matching = computed(() => {
+    const words = this.search().toLowerCase().split(/\s+/).filter(Boolean);
+    return (this.subtopics() ?? []).filter((row) => {
+      const text = `${row.role} ${row.topic} ${row.path}`.toLowerCase();
+      return !row.pending && words.every((word) => text.includes(word));
+    });
+  });
+  /** The page's rows under their role and topic. */
+  protected readonly groups = computed(() => {
+    const groups: Group[] = [];
+    for (const row of pageOf(this.matching(), this.page(), PAGE)) {
+      const title = `${row.role} › ${row.topic}`;
+      if (groups.at(-1)?.title !== title) {
+        groups.push({ title, rows: [] });
+      }
+      groups.at(-1)!.rows.push(row);
+    }
+    return groups;
+  });
 
   constructor() {
-    this.catalogService.listCatalogVisibility().subscribe({
-      next: (tracks) => this.tracks.set(tracks),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the catalog.')),
-    });
+    this.refresh();
     effect(() => {
       if (this.writer.written()) {
         untracked(() => this.refresh());
@@ -70,77 +102,52 @@ export class CatalogSubtopicsComponent {
     });
   }
 
-  protected selectTopic(topicId: number | null): void {
-    this.topicId.set(topicId);
-    this.content.set(null);
+  protected find(words: string): void {
+    this.search.set(words);
+    this.page.set(0);
+  }
+
+  protected refresh(): void {
     this.error.set(null);
-    this.refresh();
-  }
-
-  /** Questions belong to the lowest level, so a subtopic with children has no button. */
-  protected isLeaf(subtopic: ContentSubtopic): boolean {
-    return !this.content()?.some((other) => other.path.startsWith(`${subtopic.path} › `));
-  }
-
-  protected generateSubtopics(): void {
-    const topicId = this.topicId();
-    if (topicId === null) {
-      return;
-    }
-    this.stoppingSubtopics.set(false);
-    this.asking.set(true);
-    this.draftsService.addMissingSubtopics(topicId).subscribe({
-      next: (names) => {
-        this.asking.set(false);
-        const found = names.length === 1 ? 'new subtopic waits' : 'new subtopics wait';
-        this.toastService.showSuccess(`${names.length} ${found} for approval.`);
-        this.refresh();
-        this.waiting()?.reload();
-      },
-      error: (error: unknown) => {
-        this.asking.set(false);
-        this.toastService.showError(apiErrorMessage(error, 'Could not write subtopics.'));
-      },
+    this.adminService.listSubtopics().subscribe({
+      next: (subtopics) => this.subtopics.set(subtopics),
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the subtopics.')),
     });
   }
 
-  protected generateQuestions(subtopic: ContentSubtopic): void {
-    this.writer.start(subtopic.path, [subtopic]);
+  protected generateQuestions(row: SubtopicRow): void {
+    this.writer.start(row.path, [row]);
   }
 
-  protected showSubtopic(subtopic: ContentSubtopic, visible: boolean): void {
-    this.apply(this.adminService.setSubtopicVisible(subtopic.catalogSubtopicId, visible));
+  protected showSubtopic(row: SubtopicRow, visible: boolean): void {
+    this.patch(row.catalogSubtopicId, { visible });
+    this.apply(this.adminService.setSubtopicVisible(row.catalogSubtopicId, visible), false);
+  }
+
+  protected questionAdded(row: SubtopicRow): void {
+    this.addingTo.set(null);
+    this.patch(row.catalogSubtopicId, { questions: row.questions + 1 });
   }
 
   protected deleteDoomed(): void {
     const doomed = this.doomed();
     if (doomed) {
       this.doomed.set(null);
-      this.apply(this.adminService.deleteSubtopic(doomed.catalogSubtopicId));
+      this.apply(this.adminService.deleteSubtopic(doomed.catalogSubtopicId), true);
     }
   }
 
-  protected refresh(): void {
-    const topicId = this.topicId();
-    if (topicId === null) {
-      return;
-    }
-    this.adminService.listContent(topicId).subscribe({
-      next: (content) => {
-        if (this.topicId() === topicId) {
-          // Waiting ones first.
-          this.content.set([...content].sort((a, b) => Number(!!b.pending) - Number(!!a.pending)));
-        }
-      },
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the topic.')),
-    });
+  private patch(id: number, changes: Partial<SubtopicRow>): void {
+    this.subtopics.update((rows) => (rows ?? []).map((row) => (row.catalogSubtopicId === id ? { ...row, ...changes } : row)));
   }
 
-  private apply(change: ReturnType<AdminService['deleteSubtopic']>): void {
+  private apply(change: ReturnType<AdminService['deleteSubtopic']>, reload: boolean): void {
     change.subscribe({
       next: () => {
-        this.refresh();
-        this.waiting()?.reload();
+        if (reload) {
+          this.refresh();
+          this.waiting()?.reload();
+        }
       },
       error: (error: unknown) => {
         this.toastService.showError(apiErrorMessage(error, 'Could not save the change.'));

@@ -23,6 +23,20 @@ export interface ContentSubtopic {
   questions: ContentQuestion[];
 }
 
+/** GET /api/v1/admin/catalog/subtopics: one subtopic in the list of all of them. */
+export interface SubtopicRow {
+  catalogSubtopicId: number;
+  role: string;
+  topic: string;
+  /** The names from the top one down, joined with " › ". */
+  path: string;
+  visible: boolean;
+  pending: boolean;
+  /** Only the lowest level holds questions. */
+  leaf: boolean;
+  questions: number;
+}
+
 /** GET /api/v1/admin/catalog/drafts/pending: the questions of one subtopic that wait for approval. */
 export interface PendingQuestions {
   catalogSubtopicId: number;

@@ -114,6 +114,21 @@ const READS: [RegExp, unknown][] = [
   ],
   [/\/admin\/catalog\/writing$/, []],
   [
+    /\/admin\/catalog\/subtopics$/,
+    [
+      {
+        catalogSubtopicId: 1,
+        role: 'Sample track',
+        topic: 'Sample topic',
+        path: 'Sample part',
+        visible: true,
+        pending: false,
+        leaf: true,
+        questions: 1,
+      },
+    ],
+  ],
+  [
     /\/admin\/catalog\/subtopics\/pending$/,
     [{ catalogSubtopicId: 2, role: 'Sample track', topic: 'Sample topic', name: 'New part', questions: 0 }],
   ],

@@ -53,33 +53,39 @@ describe('admin tools', () => {
   const question = { id: 7, question: 'Why?', answer: 'Because.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true };
   const button = (page: HTMLElement, label: string) => page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
-  it('shows no subtopics until a role and topic are picked, then asks before deleting', () => {
+  it('lists every subtopic, finds one by any of its names and asks before deleting', () => {
     const fixture = TestBed.createComponent(CatalogSubtopicsComponent);
     http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
-    http.expectOne(visibility).flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java', questionCount: 1 }] }]);
+    const row = (catalogSubtopicId: number, role: string, path: string) => ({
+      catalogSubtopicId,
+      role,
+      topic: 'Java',
+      path,
+      visible: true,
+      pending: false,
+      leaf: true,
+      questions: 0,
+    });
+    const all = '/api/v1/admin/catalog/subtopics';
+    http.expectOne(all).flush([row(3, 'Developer', 'Basics'), row(4, 'Tester', 'Streams')]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const [role, topic] = Array.from(page.querySelectorAll('select'));
-    expect(page.querySelector('section')).toBeNull();
-    const pick = (select: HTMLSelectElement, value: string) => {
-      select.value = value;
-      select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
-    };
-    pick(role, '1');
-    pick(topic, '9');
-    const content = '/api/v1/admin/catalog/topics/9/content';
-    http.expectOne(content).flush([{ catalogSubtopicId: 3, path: 'Basics', visible: true, questions: [] }]);
-    fixture.detectChanges();
+    expect(page.querySelectorAll('li').length).toBe(2);
 
-    button(page, 'Delete subtopic Basics').click();
+    const search = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'tester stream';
+    search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    http.expectNone('/api/v1/admin/catalog/subtopics/3');
+    expect(Array.from(page.querySelectorAll('h3'), (each) => each.textContent)).toEqual(['Tester › Java']);
+
+    button(page, 'Delete subtopic Streams in Tester › Java').click();
+    fixture.detectChanges();
+    http.expectNone(`${all}/4`);
     Array.from(page.querySelectorAll('button'))
       .find((each) => each.closest('app-confirm-dialog') && each.textContent!.trim() === 'Delete')!
       .click();
-    http.expectOne({ method: 'DELETE', url: '/api/v1/admin/catalog/subtopics/3' }).flush(null);
-    http.expectOne(content).flush([]);
+    http.expectOne({ method: 'DELETE', url: `${all}/4` }).flush(null);
+    http.expectOne(all).flush([]);
     http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
   });
 

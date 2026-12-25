@@ -7,6 +7,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { WritingStatusService, isWriting, subtopicsOf } from '../../core/services/writing-status.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
 import { createSelection } from './selection';
@@ -14,7 +15,7 @@ import { createSelection } from './selection';
 /** Every role: those waiting for approval first, newest first. */
 @Component({
   selector: 'app-catalog-roles',
-  imports: [AddRolesDialogComponent, ApprovalToolbarComponent, ErrorBannerComponent],
+  imports: [AddRolesDialogComponent, ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent],
   template: `
     <div class="row">
       <h2>Roles</h2>
@@ -34,7 +35,8 @@ import { createSelection } from './selection';
         (approveSelected)="approve(selected())"
         (approveAll)="approve(waitingIds())"
       />
-      @for (track of list; track track.id) {
+      <label class="field"><span>Find a role</span><input #words type="search" (input)="find(words.value)" /></label>
+      @for (track of shown(); track track.id) {
         @let state = writing().get(track.id);
         <section class="card">
           <div class="row">
@@ -110,8 +112,9 @@ import { createSelection } from './selection';
           }
         </section>
       } @empty {
-        <p class="text-muted">No roles yet.</p>
+        <p class="text-muted">{{ list.length ? 'No role matches.' : 'No roles yet.' }}</p>
       }
+      <app-pager [total]="matching().length" [(page)]="page" label="roles" />
     } @else if (!error()) {
       <p class="skeleton" role="status">Loading…</p>
     }
@@ -144,6 +147,13 @@ export class CatalogRolesComponent {
   protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
   protected readonly waiting = computed(() => (this.tracks() ?? []).filter((track) => !track.visible));
   protected readonly waitingIds = computed(() => this.waiting().map((track) => track.id));
+  protected readonly search = signal('');
+  protected readonly page = signal(0);
+  protected readonly matching = computed(() => {
+    const words = this.search().trim().toLowerCase();
+    return (this.tracks() ?? []).filter((track) => `${track.name} ${track.department ?? ''}`.toLowerCase().includes(words));
+  });
+  protected readonly shown = computed(() => pageOf(this.matching(), this.page()));
   protected readonly selection = createSelection();
   protected readonly selected = computed(() => [...this.selection.ids()]);
   protected readonly busy = signal(false);
@@ -173,6 +183,11 @@ export class CatalogRolesComponent {
       },
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the roles.')),
     });
+  }
+
+  protected find(words: string): void {
+    this.search.set(words);
+    this.page.set(0);
   }
 
   protected refresh(): void {

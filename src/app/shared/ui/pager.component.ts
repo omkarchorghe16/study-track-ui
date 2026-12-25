@@ -49,9 +49,10 @@ export function pageOf<T>(list: readonly T[], page: number, size = PAGE_SIZE): T
 export class PagerComponent {
   readonly total = input.required<number>();
   readonly page = model(0);
+  readonly size = input(PAGE_SIZE);
   /** What is being paged, for the buttons' names. */
   readonly label = input.required<string>();
 
-  protected readonly pages = computed(() => Math.ceil(this.total() / PAGE_SIZE));
+  protected readonly pages = computed(() => Math.ceil(this.total() / this.size()));
   protected readonly shown = computed(() => Math.min(this.page(), Math.max(0, this.pages() - 1)));
 }
