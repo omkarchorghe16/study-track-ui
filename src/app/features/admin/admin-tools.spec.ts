@@ -93,7 +93,6 @@ describe('admin tools', () => {
       questions: [{ ...question, id: id * 10 }],
     });
     http.expectOne('/api/v1/admin/catalog/drafts/pending').flush([group(1, 'Records'), group(2, 'Streams')]);
-    http.expectOne(visibility).flush([]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
 
@@ -109,15 +108,21 @@ describe('admin tools', () => {
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Question approved.');
   });
 
-  it('lists waiting roles first, newest first, and approves all of them', () => {
+  it('lists approved roles without topics first, then waiting ones, and approves all of those', () => {
     const fixture = TestBed.createComponent(CatalogRolesComponent);
     http.expectOne('/api/v1/admin/catalog/writing').flush([]);
     const role = (id: number, visible: boolean) => ({ id, name: `Role ${id}`, visible, topics: [] });
-    http.expectOne(visibility).flush([role(1, false), role(2, true), role(3, false)]);
+    const full = { ...role(4, true), topics: [{ id: 9, name: 'Java', visible: true, questionCount: 1 }] };
+    http.expectOne(visibility).flush([full, role(1, false), role(2, true), role(3, false)]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(Array.from(page.querySelectorAll('section strong'), (each) => each.textContent)).toEqual(['Role 3', 'Role 1', 'Role 2']);
+    expect(Array.from(page.querySelectorAll('section strong'), (each) => each.textContent)).toEqual([
+      'Role 2',
+      'Role 3',
+      'Role 1',
+      'Role 4',
+    ]);
     Array.from(page.querySelectorAll('button'))
       .find((each) => each.textContent!.trim() === 'Approve all')!
       .click();

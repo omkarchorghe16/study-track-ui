@@ -41,8 +41,11 @@ import { createSelection } from './selection';
             @if (track.visible) {
               <span
                 ><strong>{{ track.name }}</strong
-                >&ngsp;<span class="text-muted">{{ summary(track) }} · ✓ Approved</span></span
-              >
+                >&ngsp;<span class="text-muted">{{ summary(track) }} · ✓ Approved</span>
+                @if (!track.topics.length) {
+                  <span class="badge">No topics</span>
+                }
+              </span>
             } @else {
               <label
                 ><input
@@ -69,7 +72,17 @@ import { createSelection } from './selection';
                 >
                   Stop
                 </button>
-              } @else if (!track.topics.length) {
+              } @else {
+                @if (state && pending(state)) {
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    [attr.aria-label]="'Write ' + pending(state) + ' pending for ' + track.name"
+                    (click)="write(track.id)"
+                  >
+                    Write {{ pending(state) }} pending
+                  </button>
+                }
                 <button
                   type="button"
                   class="btn btn-small"
@@ -78,21 +91,8 @@ import { createSelection } from './selection';
                 >
                   Generate topics
                 </button>
-              } @else if (state && pending(state)) {
-                <button
-                  type="button"
-                  class="btn btn-small"
-                  [attr.aria-label]="'Write ' + pending(state) + ' pending for ' + track.name"
-                  (click)="write(track.id)"
-                >
-                  Write {{ pending(state) }} pending
-                </button>
               }
-              @if (track.visible) {
-                <button type="button" class="btn btn-small" [attr.aria-label]="'Hide role ' + track.name" (click)="hide(track)">
-                  Hide
-                </button>
-              } @else {
+              @if (!track.visible) {
                 <button
                   type="button"
                   class="btn btn-small btn-primary"
@@ -106,7 +106,7 @@ import { createSelection } from './selection';
             </span>
           </div>
           @if (state?.message && !isRunning(state!)) {
-            <p class="stopped">Stopped: {{ reason(track, state!.message!) }}</p>
+            <p class="stopped">Last run: {{ reason(track, state!.message!) }}</p>
           }
         </section>
       } @empty {
@@ -166,8 +166,11 @@ export class CatalogRolesComponent {
   protected load(): void {
     this.error.set(null);
     this.catalogService.listCatalogVisibility().subscribe({
-      // Waiting ones first, and within each group the newest first.
-      next: (tracks) => this.tracks.set([...tracks].sort((a, b) => Number(a.visible) - Number(b.visible) || b.id - a.id)),
+      // Approved roles with no topics first, then those waiting, and within each group the newest first.
+      next: (tracks) => {
+        const rank = (track: AdminCatalogTrack) => (!track.visible ? 1 : track.topics.length ? 2 : 0);
+        this.tracks.set([...tracks].sort((a, b) => rank(a) - rank(b) || b.id - a.id));
+      },
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the roles.')),
     });
   }
@@ -198,10 +201,6 @@ export class CatalogRolesComponent {
 
   protected approve(ids: number[]): void {
     this.save(this.adminService.approveTracks(ids), ids.length === 1 ? 'Role approved.' : `${ids.length} roles approved.`);
-  }
-
-  protected hide(track: AdminCatalogTrack): void {
-    this.save(this.catalogService.setTrackVisible(track.id, false), `${track.name} is now hidden.`);
   }
 
   protected generateTopics(trackId: number): void {

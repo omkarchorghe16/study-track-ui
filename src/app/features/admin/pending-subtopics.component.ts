@@ -1,4 +1,4 @@
-import { Component, effect, inject, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, output, signal, untracked } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PendingSubtopic } from '../../core/models/admin.models';
 import { AdminService } from '../../core/services/admin.service';
@@ -26,43 +26,56 @@ import { createSelection } from './selection';
           (approveSelected)="approveSelected()"
           (approveAll)="approve(pending())"
         />
-        <!-- Focusable so that the keyboard can scroll a long list. -->
-        <ul tabindex="0" aria-labelledby="waiting-heading">
-          @for (each of pending(); track each.catalogSubtopicId) {
-            <li class="row">
-              <label
-                ><input
-                  type="checkbox"
-                  [attr.aria-label]="'Select ' + each.name + ' in ' + each.topic"
-                  [checked]="selection.ids().has(each.catalogSubtopicId)"
-                  (change)="selection.toggle(each.catalogSubtopicId)"
-                />
-                <strong>{{ each.name }}</strong>
-                <span class="text-muted">{{ each.role }} › {{ each.topic }} · {{ each.questions }} questions</span></label
-              >
-              <span class="row">
-                <button
-                  type="button"
-                  class="btn btn-small btn-primary"
-                  [attr.aria-label]="'Approve ' + each.name + ' in ' + each.topic"
-                  [disabled]="busy()"
-                  (click)="approve([each])"
+        @for (group of groups(); track group.title) {
+          <div class="row group">
+            <h3>{{ group.title }}</h3>
+            <button
+              type="button"
+              class="btn btn-small btn-primary"
+              [attr.aria-label]="'Approve group (' + group.subtopics.length + '): ' + group.title"
+              [disabled]="busy()"
+              (click)="approve(group.subtopics)"
+            >
+              Approve group ({{ group.subtopics.length }})
+            </button>
+          </div>
+          <ul>
+            @for (each of group.subtopics; track each.catalogSubtopicId) {
+              <li class="row">
+                <label
+                  ><input
+                    type="checkbox"
+                    [attr.aria-label]="'Select ' + each.name + ' in ' + each.topic"
+                    [checked]="selection.ids().has(each.catalogSubtopicId)"
+                    (change)="selection.toggle(each.catalogSubtopicId)"
+                  />
+                  <strong>{{ each.name }}</strong>
+                  <span class="text-muted">{{ each.questions }} questions</span></label
                 >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-small btn-danger"
-                  [attr.aria-label]="'Delete ' + each.name + ' in ' + each.topic"
-                  [disabled]="busy()"
-                  (click)="doomed.set(each)"
-                >
-                  Delete
-                </button>
-              </span>
-            </li>
-          }
-        </ul>
+                <span class="row">
+                  <button
+                    type="button"
+                    class="btn btn-small btn-primary"
+                    [attr.aria-label]="'Approve ' + each.name + ' in ' + each.topic"
+                    [disabled]="busy()"
+                    (click)="approve([each])"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-small btn-danger"
+                    [attr.aria-label]="'Delete ' + each.name + ' in ' + each.topic"
+                    [disabled]="busy()"
+                    (click)="doomed.set(each)"
+                  >
+                    Delete
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
       </section>
     }
     @if (doomed(); as each) {
@@ -95,8 +108,12 @@ import { createSelection } from './selection';
       list-style: none;
       margin: 0;
       padding: 0;
-      max-height: 300px;
-      overflow: auto;
+    }
+    h3 {
+      margin: 0;
+    }
+    .group {
+      margin-top: 12px;
     }
     li {
       padding: 6px 0;
@@ -116,6 +133,14 @@ export class PendingSubtopicsComponent {
   protected readonly doomed = signal<PendingSubtopic | null>(null);
   protected readonly busy = signal(false);
   protected readonly selection = createSelection();
+  protected readonly groups = computed(() => {
+    const byTopic = new Map<string, PendingSubtopic[]>();
+    for (const each of this.pending()) {
+      const title = `${each.role} › ${each.topic}`;
+      byTopic.set(title, [...(byTopic.get(title) ?? []), each]);
+    }
+    return [...byTopic].map(([title, subtopics]) => ({ title, subtopics }));
+  });
 
   constructor() {
     this.reload();

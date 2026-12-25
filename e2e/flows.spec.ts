@@ -89,7 +89,7 @@ for (const [section, heading] of [
   ['Roles', 'Roles'],
   ['Topics', 'Topics'],
   ['Subtopics', 'Subtopics'],
-  ['Questions', 'Questions by topic'],
+  ['Questions', /Questions waiting for approval/],
   ['AI switches', 'AI switches and limit'],
   ['Reports', 'Reported answers'],
 ]) {

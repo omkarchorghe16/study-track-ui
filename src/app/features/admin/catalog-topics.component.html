@@ -19,10 +19,37 @@
         <h3>
           {{ track.name }}
           @if (!track.visible) {
-            <span class="badge">Role awaiting approval</span>
+            <span class="badge">Role not approved</span>
+          }
+          @if (!track.topics.length) {
+            <span class="badge">No topics</span>
           }
         </h3>
-        <span class="row">
+        @let job = writing().get(track.id);
+        <span class="row add">
+          @if (job?.running) {
+            <span class="text-muted" role="status">
+              {{ stopping().has(track.id) ? 'Stopping… saving the answer on its way' : 'Generating…' }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-small btn-danger"
+              [attr.aria-label]="'Stop writing ' + track.name"
+              [disabled]="stopping().has(track.id)"
+              (click)="stop(track.id)"
+            >
+              Stop
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-small"
+              [attr.aria-label]="'Generate topics for ' + track.name"
+              (click)="generateTopics(track.id)"
+            >
+              Generate topics
+            </button>
+          }
           <input
             class="input"
             #name
@@ -39,13 +66,16 @@
       <ul>
         @for (topic of track.topics; track topic.id) {
           @let state = topicWriting(track.id, topic.id);
-          @let writingNow = !!state?.running || !!writing().get(track.id)?.running;
+          @let writingNow = !!state?.running;
           <li>
             <div class="row">
               @if (topic.visible) {
                 <span
-                  >{{ topic.name }}&ngsp;<span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics · ✓ Approved</span></span
-                >
+                  >{{ topic.name }}&ngsp;<span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics · ✓ Approved</span>
+                  @if (state && !state.subtopics.length) {
+                    <span class="badge">No subtopics</span>
+                  }
+                </span>
               } @else {
                 <label
                   ><input
@@ -54,9 +84,12 @@
                     [checked]="selection.ids().has(topic.id)"
                     (change)="selection.toggle(topic.id)"
                   />
-                  {{ topic.name }} <span class="badge">Awaiting approval</span>
-                  <span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics</span></label
-                >
+                  {{ topic.name }} <span class="badge">Not approved</span>
+                  <span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics</span>
+                  @if (state && !state.subtopics.length) {
+                    <span class="badge">No subtopics</span>
+                  }
+                </label>
               }
               <span class="row">
                 @if (writingNow) {
@@ -136,32 +169,8 @@
           </li>
         }
       </ul>
-      @if (!track.topics.length) {
-        @if (writing().get(track.id); as state) {
-          @if (isRunning(state)) {
-            <span class="text-muted" role="status">
-              {{ stopping().has(track.id) ? 'Stopping… saving the answer on its way' : 'Generating topics…' }}
-            </span>
-            <button
-              type="button"
-              class="btn btn-small btn-danger"
-              [attr.aria-label]="'Stop writing ' + track.name"
-              [disabled]="stopping().has(track.id)"
-              (click)="stop(track.id)"
-            >
-              Stop
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="btn btn-small"
-              [attr.aria-label]="'Generate topics for ' + track.name"
-              (click)="generateTopics(track.id)"
-            >
-              Generate topics
-            </button>
-          }
-        }
+      @if (job?.message && !job!.running) {
+        <p class="text-muted">Last run: {{ job!.message }}</p>
       }
     </section>
   } @empty {

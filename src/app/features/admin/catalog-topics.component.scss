@@ -48,3 +48,12 @@ input[type='text'] {
 details {
   font-size: var(--text-sm);
 }
+
+/* The new topic box and its button stay on one line. */
+.add {
+  flex-wrap: nowrap;
+}
+
+.add .input {
+  width: 200px;
+}
