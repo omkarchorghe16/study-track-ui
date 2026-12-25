@@ -24,6 +24,11 @@ export class DocumentsService {
     return this.http.post<StoredDocument>(DOCUMENTS_URL, body);
   }
 
+  /** Files every document under a role and topic, and returns them all. */
+  rearrange(): Observable<StoredDocument[]> {
+    return this.http.post<StoredDocument[]>(`${DOCUMENTS_URL}/rearrange`, null);
+  }
+
   viewDocument(id: number): Observable<DocumentView> {
     return this.http.get<DocumentView>(`${DOCUMENTS_URL}/${id}`);
   }

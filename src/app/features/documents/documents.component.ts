@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { catchError, concatMap, from, of, tap } from 'rxjs';
 import { StoredDocument } from '../../core/models/document.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { DocumentsService, documentFileUrl } from '../../core/services/documents.service';
@@ -11,7 +12,31 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
-/** The user's own files: upload, one card each, read them in a new tab. */
+interface Group {
+  title: string;
+  documents: StoredDocument[];
+}
+
+const OTHER = 'Other documents';
+const NEW = 'Not grouped yet';
+
+/** Role › topic groups by name, then what fitted nothing, then what was added since. No titles before Rearrange. */
+function grouped(documents: readonly StoredDocument[]): Group[] {
+  if (!documents.some((document) => document.arranged)) {
+    return documents.length ? [{ title: '', documents: [...documents] }] : [];
+  }
+  const groups = new Map<string, StoredDocument[]>();
+  for (const document of documents) {
+    const title = !document.arranged ? NEW : document.groupTopic ? `${document.groupRole} › ${document.groupTopic}` : OTHER;
+    groups.set(title, [...(groups.get(title) ?? []), document]);
+  }
+  const rank = (title: string) => (title === NEW ? 2 : title === OTHER ? 1 : 0);
+  return [...groups]
+    .map(([title, list]) => ({ title, documents: list }))
+    .sort((a, b) => rank(a.title) - rank(b.title) || a.title.localeCompare(b.title));
+}
+
+/** The user's own files: upload several, group them by role and topic, read them in a new tab. */
 @Component({
   selector: 'app-documents',
   standalone: true,
@@ -28,40 +53,49 @@ const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
 
         <div class="card upload">
           <label class="field"
-            ><span>Add a file (.docx, .pdf, .md or .txt, up to 20 MB)</span>
-            <input type="file" accept=".docx,.pdf,.md,.markdown,.txt" [disabled]="busy()" (change)="onFileChosen($event)" />
+            ><span>Add files (.docx, .pdf, .md or .txt, up to 20 MB each)</span>
+            <input type="file" multiple accept=".docx,.pdf,.md,.markdown,.txt" [disabled]="busy()" (change)="onFilesChosen($event)" />
           </label>
-          <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="upload()">
-            {{ busy() ? 'Uploading…' : 'Upload' }}
+          <button type="button" class="btn btn-primary" [disabled]="!files().length || busy()" (click)="upload()">
+            {{ busy() ? 'Uploading ' + progress() + ' of ' + files().length + '…' : 'Upload' }}
           </button>
-          @if (uploadError()) {
-            <p class="load-error" role="alert">{{ uploadError() }}</p>
+          @for (problem of problems(); track $index) {
+            <p class="load-error" role="alert">{{ problem }}</p>
           }
         </div>
 
         @if (error()) {
           <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
         } @else if (documents()) {
-          <ul class="files">
-            @for (document of documents(); track document.id) {
-              <li class="card">
-                <span class="badge">{{ document.fileType }}</span>
-                <a class="open" [href]="openUrl(document)" target="_blank" rel="noopener">{{ document.fileName }}</a>
-                <span class="text-muted">{{ size(document.sizeBytes) }} · added {{ document.uploadedAt | date: 'mediumDate' }}</span>
-                <span class="actions-row">
-                  <a class="btn btn-small" [href]="fileUrl(document.id)" [attr.aria-label]="'Download ' + document.fileName">Download</a>
-                  <button
-                    type="button"
-                    class="btn btn-small btn-danger"
-                    [attr.aria-label]="'Delete ' + document.fileName"
-                    (click)="toDelete.set(document)"
-                  >
-                    Delete
-                  </button>
-                </span>
-              </li>
+          @for (group of groups(); track group.title) {
+            @if (group.title) {
+              <h2>{{ group.title }}</h2>
             }
-          </ul>
+            <ul class="files">
+              @for (document of group.documents; track document.id) {
+                <li class="card">
+                  <a class="open" [href]="openUrl(document)" target="_blank" rel="noopener">{{ document.fileName }}</a>
+                  <span class="text-muted">{{ size(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}</span>
+                  <span class="actions-row">
+                    <a class="btn btn-small" [href]="fileUrl(document.id)" [attr.aria-label]="'Download ' + document.fileName">Download</a>
+                    <button
+                      type="button"
+                      class="btn btn-small btn-danger"
+                      [attr.aria-label]="'Delete ' + document.fileName"
+                      (click)="toDelete.set(document)"
+                    >
+                      Delete
+                    </button>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          @if (documents()!.length) {
+            <button type="button" class="btn" [disabled]="arranging() || busy()" (click)="rearrange()">
+              {{ arranging() ? 'Rearranging…' : 'Rearrange' }}
+            </button>
+          }
           @if (!documents()!.length) {
             <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
           }
@@ -84,11 +118,15 @@ const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
         padding: 18px;
         margin-bottom: 16px;
       }
+      h2 {
+        margin: 0 0 8px;
+        font-size: var(--text-md);
+      }
       .files {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-        gap: 12px;
-        margin: 0;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+        margin: 0 0 16px;
         padding: 0;
         list-style: none;
       }
@@ -97,9 +135,8 @@ const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 8px;
-        min-height: 180px;
-        padding: 16px;
+        gap: 6px;
+        padding: 10px 12px;
         overflow-wrap: anywhere;
       }
       li .text-muted {
@@ -107,7 +144,7 @@ const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
       }
       .open {
         color: var(--primary);
-        font-size: var(--text-md);
+        font-size: var(--text-sm);
         font-weight: 600;
       }
       /* The whole card opens the file; its buttons stay above. */
@@ -129,9 +166,13 @@ export class DocumentsComponent {
 
   protected readonly documents = signal<StoredDocument[] | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly uploadError = signal<string | null>(null);
-  protected readonly file = signal<File | null>(null);
+  /** Files left out or refused, one line each. */
+  protected readonly problems = signal<string[]>([]);
+  protected readonly files = signal<File[]>([]);
+  protected readonly progress = signal(0);
   protected readonly busy = signal(false);
+  protected readonly arranging = signal(false);
+  protected readonly groups = computed(() => grouped(this.documents() ?? []));
   protected readonly toDelete = signal<StoredDocument | null>(null);
   private fileInput: HTMLInputElement | null = null;
 
@@ -160,43 +201,74 @@ export class DocumentsComponent {
     return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 
-  protected onFileChosen(event: Event): void {
+  protected onFilesChosen(event: Event): void {
     this.fileInput = event.target as HTMLInputElement;
-    const chosen = this.fileInput.files?.item(0) ?? null;
-    this.file.set(null);
-    this.uploadError.set(null);
-    if (!chosen) {
-      return;
-    }
-    if (!EXTENSIONS.some((extension) => chosen.name.toLowerCase().endsWith(extension))) {
-      this.uploadError.set('Choose a .docx, .pdf, .md or .txt file.');
-    } else if (chosen.size > MAX_FILE_BYTES) {
-      this.uploadError.set('The file is larger than 20 MB.');
-    } else {
-      this.file.set(chosen);
-    }
+    const chosen = Array.from(this.fileInput.files ?? []);
+    const problems: string[] = [];
+    this.files.set(
+      chosen.filter((file) => {
+        if (!EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension))) {
+          problems.push(`${file.name}: choose a .docx, .pdf, .md or .txt file.`);
+        } else if (file.size > MAX_FILE_BYTES) {
+          problems.push(`${file.name}: larger than 20 MB.`);
+        } else {
+          return true;
+        }
+        return false;
+      }),
+    );
+    this.problems.set(problems);
   }
 
+  /** One after another; a refused file is reported and the rest still go. */
   protected upload(): void {
-    const file = this.file();
-    if (!file) {
+    const files = this.files();
+    if (!files.length) {
       return;
     }
+    let saved = 0;
     this.busy.set(true);
-    this.uploadError.set(null);
-    this.documentsService.uploadDocument(file).subscribe({
-      next: (saved) => {
-        this.busy.set(false);
-        this.file.set(null);
-        if (this.fileInput) {
-          this.fileInput.value = '';
-        }
-        this.documents.update((documents) => [saved, ...(documents ?? [])]);
-        this.toastService.showSuccess(`${saved.fileName} saved.`);
+    this.problems.set([]);
+    from(files)
+      .pipe(
+        concatMap((file, index) => {
+          this.progress.set(index + 1);
+          return this.documentsService.uploadDocument(file).pipe(
+            tap((document) => {
+              saved++;
+              this.documents.update((documents) => [document, ...(documents ?? [])]);
+            }),
+            catchError((error: unknown) => {
+              this.problems.update((list) => [...list, `${file.name}: ${apiErrorMessage(error, 'Could not upload the file.')}`]);
+              return of(null);
+            }),
+          );
+        }),
+      )
+      .subscribe({
+        complete: () => {
+          this.busy.set(false);
+          this.files.set([]);
+          if (this.fileInput) {
+            this.fileInput.value = '';
+          }
+          if (saved) {
+            this.toastService.showSuccess(`${saved} ${saved === 1 ? 'file' : 'files'} saved.`);
+          }
+        },
+      });
+  }
+
+  protected rearrange(): void {
+    this.arranging.set(true);
+    this.documentsService.rearrange().subscribe({
+      next: (documents) => {
+        this.arranging.set(false);
+        this.documents.set(documents);
       },
       error: (error: unknown) => {
-        this.busy.set(false);
-        this.uploadError.set(apiErrorMessage(error, 'Could not upload the file.'));
+        this.arranging.set(false);
+        this.toastService.showError(apiErrorMessage(error, 'Could not rearrange the documents.'));
       },
     });
   }

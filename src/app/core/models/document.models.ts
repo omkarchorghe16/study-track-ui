@@ -12,6 +12,10 @@ export interface StoredDocument {
   storedBytes: number;
   uploadedAt: string;
   topics: DocumentTopic[];
+  /** Whether Rearrange has looked at it; the role and topic are absent when none fitted. */
+  arranged: boolean;
+  groupRole?: string;
+  groupTopic?: string;
 }
 
 /** What the reading page shows. Only Markdown and plain text come with their `text`; the API leaves it out otherwise. */
