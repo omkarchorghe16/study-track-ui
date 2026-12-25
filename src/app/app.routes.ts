@@ -56,6 +56,16 @@ export const routes: Routes = [
     title: 'Notes · StudyTrack',
   },
   {
+    path: 'documents',
+    loadComponent: () => import('./features/documents/documents.component').then((module) => module.DocumentsComponent),
+    title: 'Documents · StudyTrack',
+  },
+  {
+    path: 'documents/:id',
+    loadComponent: () => import('./features/documents/document-view.component').then((module) => module.DocumentViewComponent),
+    title: 'Document · StudyTrack',
+  },
+  {
     path: 'catalog',
     loadComponent: () => import('./features/catalog/catalog.component').then((module) => module.CatalogComponent),
     title: 'Catalog · StudyTrack',

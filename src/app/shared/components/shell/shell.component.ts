@@ -285,6 +285,7 @@ export class ShellComponent {
     { path: '/practice', label: 'Practice', icon: 'M12 8v5l3 2M9 2h6M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' },
     { path: '/saved', label: 'Saved', icon: 'M6 3h12v18l-6-4-6 4z' },
     { path: '/notes', label: 'Notes', icon: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7' },
+    { path: '/documents', label: 'Documents', icon: 'M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
     { path: '/import', label: 'Import', icon: 'M12 15V4m0 0L8 8m4-4l4 4M4 15v5h16v-5' },
     { path: '/settings', label: 'Settings', icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4' },
   ];

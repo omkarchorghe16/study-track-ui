@@ -143,7 +143,7 @@ export class RichContentComponent {
 
   readonly html = input<string | null | undefined>(null);
   readonly emptyText = input('—');
-  /** Only for a preview of something not saved yet, whose pictures travel inside the HTML. */
+  /** Only for a document shown from its file, whose pictures travel inside the HTML. */
   readonly allowInlineImages = input(false);
 
   /** DOMPurify output is trusted so Angular keeps the attributes it allows (classes, data-*, target). */

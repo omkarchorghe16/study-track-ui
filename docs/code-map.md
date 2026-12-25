@@ -16,7 +16,8 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
 | `/saved` | `features/saved/` | items |
-| `/notes` | `features/notes/` | items |
+| `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes, saved as written) | notes, items |
+| `/documents`, `/documents/:id` | `features/documents/` (list by topic; the reading page opens in a new tab) | documents, users |
 | `/practice`, `/practice/:id`, `/interview/:id` | `features/practice/` | practice, topics, subtopics, items, toast |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
 | `/items/:id` | `features/item-view/` | items, topics, subtopics, progress, toast |
@@ -30,6 +31,8 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | Service | Calls |
 |---|---|
 | `catalog` | `/catalog/*`, `/admin/catalog/import`, `/documents/preview`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
+| `documents` | `/documents` |
+| `notes` | `/notes` |
 | `explanations` | `/items/{id}/explanation`, `/admin/catalog/explanations/prefill` and `/status` |
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/subtopics/{id}/items`, `/topics/{id}/items` |

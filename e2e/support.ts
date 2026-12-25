@@ -54,6 +54,22 @@ const attempt = {
 /** Path (without the query) to the answer of a GET. The first match wins. */
 const READS: [RegExp, unknown][] = [
   [/\/users\/me$/, { id: 1, displayName: 'Tester', admin: true }],
+  [/\/api\/v1\/notes$/, [{ id: 1, title: 'Sample note', body: 'Made-up text.', done: false, createdAt: AT, updatedAt: AT }]],
+  [
+    /\/documents$/,
+    [
+      {
+        id: 1,
+        fileName: 'sample-notes.docx',
+        fileType: 'DOCX',
+        sizeBytes: 2048,
+        storedBytes: 2048,
+        uploadedAt: AT,
+        topics: [{ name: 'Sample topic', roles: ['Sample track'] }],
+      },
+    ],
+  ],
+  [/\/documents\/1$/, { id: 1, fileName: 'sample-notes.docx', fileType: 'DOCX', html: '<h2>Sample</h2><p>Made-up text.</p>', text: null }],
   [/\/topics$/, [topic]],
   [/\/topics\/1$/, topic],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
@@ -221,6 +237,8 @@ export const SCREENS = [
   '/practice/1',
   '/interview/1',
   '/notes',
+  '/documents',
+  '/documents/1',
   '/catalog',
   '/admin',
   '/admin/architecture',

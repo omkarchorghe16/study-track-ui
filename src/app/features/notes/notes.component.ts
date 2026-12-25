@@ -5,44 +5,44 @@ import { EMPTY, expand, reduce } from 'rxjs';
 import { SavedItem } from '../../core/models/item.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
+import { QuickNotesComponent } from './quick-notes.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
-/** Every note in one place, with a download as a single HTML file. */
+/** The user's own notes, then every note kept on a question (downloadable as a single HTML file). */
 @Component({
   selector: 'app-notes',
   standalone: true,
-  imports: [EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
+  imports: [EmptyStateComponent, ErrorBannerComponent, QuickNotesComponent, ShellComponent, RouterLink, RichContentComponent],
   template: `
     <app-shell>
       <section class="page-shell notes">
         <header class="page-header">
           <div>
             <h1>Notes</h1>
-            <p>Everything you wrote or saved from a chat, by topic.</p>
+            <p>Your own notes and to-dos, and what you noted on questions.</p>
           </div>
           @if (notes()?.length) {
             <button type="button" class="btn" (click)="download()">Export</button>
           }
         </header>
+        <app-quick-notes />
+        <h2 class="section">Notes on questions</h2>
         @if (error()) {
           <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
         } @else if (notes(); as list) {
           @for (note of list; track note.id) {
             <article class="card">
               <p class="text-muted">{{ note.topicName }} › {{ note.subtopicName }}</p>
-              <h2>
+              <h3>
                 <a [routerLink]="['/items', note.id]">{{ note.title }}</a>
-              </h2>
+              </h3>
               <app-rich-content [html]="note.notesHtml ?? ''"></app-rich-content>
             </article>
           } @empty {
-            <app-empty-state
-              ><p>No notes yet. Add one on any question.</p>
-              <a class="btn btn-primary" routerLink="/topics">Go to topics</a></app-empty-state
-            >
+            <app-empty-state><p>No notes on questions yet. Add one on any question.</p></app-empty-state>
           }
         } @else {
           <p class="skeleton" role="status">Loading your notes…</p>
@@ -64,8 +64,11 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         margin: 0;
         font-size: var(--text-xs);
       }
-      h2 {
+      h3 {
         margin: 4px 0 10px;
+      }
+      .section {
+        margin: 0 0 12px;
       }
     `,
   ],
