@@ -326,3 +326,15 @@ test('a Word document is drawn on its reading page', async ({ page }) => {
   await page.goto('/documents/1');
   await expect(page.frameLocator('iframe[title="Document"]').getByText('Made-up text.')).toBeVisible();
 });
+
+test('questions are read only once words are typed', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Questions', exact: true }).click();
+  const search = page.locator('app-question-search');
+  await expect(search.getByText('What is a sample?')).toHaveCount(0);
+  await page.getByLabel('Find by role, topic, subtopic or question').fill('sample part');
+  await expect(page.getByRole('heading', { name: 'Sample track › Sample topic › Sample part' })).toBeVisible();
+  await expect(search.getByText('What is a sample?')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

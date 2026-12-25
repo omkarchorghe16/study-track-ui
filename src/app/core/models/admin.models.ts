@@ -37,6 +37,23 @@ export interface SubtopicRow {
   questions: number;
 }
 
+/** One question found by GET /api/v1/admin/catalog/questions. */
+export interface FoundQuestion {
+  id: number;
+  role: string;
+  topic: string;
+  path: string;
+  question: string;
+  answer: string | null;
+  /** Still waiting for approval. */
+  draft: boolean;
+}
+
+export interface FoundQuestions {
+  items: FoundQuestion[];
+  totalItems: number;
+}
+
 /** GET /api/v1/admin/catalog/drafts/pending: the questions of one subtopic that wait for approval. */
 export interface PendingQuestions {
   catalogSubtopicId: number;

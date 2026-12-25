@@ -8,12 +8,13 @@ import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
+import { QuestionSearchComponent } from './question-search.component';
 import { createSelection } from './selection';
 
 /** Every question waiting for approval, grouped by its role, topic and subtopic. */
 @Component({
   selector: 'app-catalog-questions',
-  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent],
+  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent, QuestionSearchComponent],
   templateUrl: './catalog-questions.component.html',
   styles: `
     .card {

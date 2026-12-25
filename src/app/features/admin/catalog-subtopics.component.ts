@@ -8,6 +8,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 import { WriteProgressComponent } from '../../shared/components/write-progress/write-progress.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
+import { matchesWords } from '../../shared/util/matches-words';
 import { AddQuestionDialogComponent } from './add-question-dialog.component';
 import { PendingSubtopicsComponent } from './pending-subtopics.component';
 
@@ -73,13 +74,9 @@ export class CatalogSubtopicsComponent {
   protected readonly addingTo = signal<SubtopicRow | null>(null);
   protected readonly error = signal<string | null>(null);
   /** Every word typed has to be in the role, the topic or the path. Waiting ones are listed above instead. */
-  protected readonly matching = computed(() => {
-    const words = this.search().toLowerCase().split(/\s+/).filter(Boolean);
-    return (this.subtopics() ?? []).filter((row) => {
-      const text = `${row.role} ${row.topic} ${row.path}`.toLowerCase();
-      return !row.pending && words.every((word) => text.includes(word));
-    });
-  });
+  protected readonly matching = computed(() =>
+    (this.subtopics() ?? []).filter((row) => !row.pending && matchesWords(`${row.role} ${row.topic} ${row.path}`, this.search())),
+  );
   /** The page's rows under their role and topic. */
   protected readonly groups = computed(() => {
     const groups: Group[] = [];

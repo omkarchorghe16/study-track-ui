@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiControls, AnswerReport, ContentSubtopic, PendingQuestions, PendingSubtopic, SubtopicRow } from '../models/admin.models';
+import {
+  AiControls,
+  AnswerReport,
+  ContentSubtopic,
+  FoundQuestions,
+  PendingQuestions,
+  PendingSubtopic,
+  SubtopicRow,
+} from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
 const AI_URL = '/api/v1/admin/ai';
@@ -14,6 +22,11 @@ export class AdminService {
 
   listContent(catalogTopicId: number): Observable<ContentSubtopic[]> {
     return this.http.get<ContentSubtopic[]>(`${CATALOG_URL}/topics/${catalogTopicId}/content`);
+  }
+
+  /** One page of the questions that have every word typed, in any order. */
+  searchQuestions(search: string, page: number, size: number): Observable<FoundQuestions> {
+    return this.http.get<FoundQuestions>(`${CATALOG_URL}/questions`, { params: { search, page, size } });
   }
 
   /** Every subtopic of the catalog, by role and topic. */

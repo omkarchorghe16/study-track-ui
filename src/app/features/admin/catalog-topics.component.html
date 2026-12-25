@@ -12,7 +12,7 @@
     (approveSelected)="approve(selected())"
     (approveAll)="approve(waitingIds())"
   />
-  <label class="field find"><span>Find a role</span><input #words type="search" (input)="find(words.value)" /></label>
+  <label class="field find"><span>Find by role or topic</span><input #words type="search" (input)="find(words.value)" /></label>
   @for (track of shown(); track track.id) {
     <section class="card">
       <div class="row">

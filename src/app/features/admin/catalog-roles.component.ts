@@ -8,6 +8,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { WritingStatusService, isWriting, subtopicsOf } from '../../core/services/writing-status.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
+import { matchesWords } from '../../shared/util/matches-words';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
 import { createSelection } from './selection';
@@ -149,10 +150,9 @@ export class CatalogRolesComponent {
   protected readonly waitingIds = computed(() => this.waiting().map((track) => track.id));
   protected readonly search = signal('');
   protected readonly page = signal(0);
-  protected readonly matching = computed(() => {
-    const words = this.search().trim().toLowerCase();
-    return (this.tracks() ?? []).filter((track) => `${track.name} ${track.department ?? ''}`.toLowerCase().includes(words));
-  });
+  protected readonly matching = computed(() =>
+    (this.tracks() ?? []).filter((track) => matchesWords(`${track.name} ${track.department ?? ''}`, this.search())),
+  );
   protected readonly shown = computed(() => pageOf(this.matching(), this.page()));
   protected readonly selection = createSelection();
   protected readonly selected = computed(() => [...this.selection.ids()]);

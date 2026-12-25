@@ -119,6 +119,23 @@ const READS: [RegExp, unknown][] = [
   ],
   [/\/admin\/catalog\/writing$/, []],
   [
+    /\/admin\/catalog\/questions$/,
+    {
+      totalItems: 1,
+      items: [
+        {
+          id: 1,
+          role: 'Sample track',
+          topic: 'Sample topic',
+          path: 'Sample part',
+          question: 'What is a sample?',
+          answer: 'An example.',
+          draft: false,
+        },
+      ],
+    },
+  ],
+  [
     /\/admin\/catalog\/subtopics$/,
     [
       {

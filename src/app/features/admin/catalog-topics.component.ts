@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { WritingStatusService, isWriting } from '../../core/services/writing-status.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
+import { matchesWords } from '../../shared/util/matches-words';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
 import { createSelection } from './selection';
 
@@ -29,9 +30,13 @@ export class CatalogTopicsComponent {
   protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
   protected readonly search = signal('');
   protected readonly page = signal(0);
+  /** Each role with the topics whose name, together with the role's, has every word typed. */
   protected readonly matching = computed(() => {
-    const words = this.search().trim().toLowerCase();
-    return (this.tracks() ?? []).filter((track) => track.name.toLowerCase().includes(words));
+    const words = this.search();
+    return (this.tracks() ?? []).flatMap((track) => {
+      const topics = track.topics.filter((topic) => matchesWords(`${track.name} ${topic.name}`, words));
+      return topics.length || matchesWords(track.name, words) ? [{ ...track, topics }] : [];
+    });
   });
   protected readonly shown = computed(() => pageOf(this.matching(), this.page()));
   protected readonly waitingIds = computed(() =>
