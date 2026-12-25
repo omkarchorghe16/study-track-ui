@@ -70,6 +70,7 @@
             <app-subtopic-tree
               [nodes]="tree()"
               [selectedId]="selectedSubtopic()?.id ?? null"
+              [currentId]="current()?.subtopicId ?? null"
               (selected)="selectSubtopic($event)"
             ></app-subtopic-tree>
           }
@@ -154,8 +155,32 @@
               }
             </div>
           } @else {
+            <nav class="steps" aria-label="Questions">
+              <button type="button" class="btn btn-small" aria-label="Previous question" [disabled]="isFirst()" (click)="previous()">
+                &lt;
+              </button>
+              @for (step of steps(); track step.item.id) {
+                <button
+                  type="button"
+                  class="btn btn-small step"
+                  [class.btn-primary]="step.item.id === current()?.id"
+                  [class.btn-success]="step.item.id !== current()?.id && step.item.status === 'DONE'"
+                  [class.btn-danger]="step.item.id !== current()?.id && step.item.lastAnswerCorrect === false"
+                  [attr.aria-current]="step.item.id === current()?.id ? 'step' : null"
+                  [attr.aria-label]="
+                    step.number +
+                    (step.item.lastAnswerCorrect === false ? ', answered wrong' : step.item.status === 'DONE' ? ', completed' : '')
+                  "
+                  (click)="goTo(step.index)"
+                >
+                  {{ step.number }}
+                </button>
+              }
+              <button type="button" class="btn btn-small" aria-label="Next question" [disabled]="isLast()" (click)="next()">&gt;</button>
+              <span class="text-muted">of {{ page.totalItems }}</span>
+            </nav>
             <ul class="item-list" [attr.aria-busy]="itemsLoading()">
-              @for (item of page.items; track item.id) {
+              @for (item of shown(); track item.id) {
                 <li class="item-row" [class.up-next]="item.id === nextItemId()" [id]="'item-' + item.id">
                   <div class="item-top">
                     <input
@@ -300,6 +325,9 @@
                           ></app-choice-list>
                         }
                         @if (!detail.choices?.length || isAnswered(item)) {
+                          @if (!detail.choices?.length && item.itemType === 'QUESTION' && detail.answerHtml) {
+                            <h3>Short answer</h3>
+                          }
                           <app-rich-content [html]="detail.answerHtml"></app-rich-content>
                           @if (detail.choices?.length || detail.explanationHtml) {
                             <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
@@ -358,15 +386,6 @@
                 </li>
               }
             </ul>
-            @if (page.totalPages > 1) {
-              <nav class="pager" aria-label="Item pages">
-                <button type="button" class="btn btn-small" [disabled]="page.page === 0" (click)="goToPage(page.page - 1)">Previous</button>
-                <span>Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
-                <button type="button" class="btn btn-small" [disabled]="page.page + 1 >= page.totalPages" (click)="goToPage(page.page + 1)">
-                  Next
-                </button>
-              </nav>
-            }
           }
         }
       </section>

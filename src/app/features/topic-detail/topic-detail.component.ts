@@ -38,11 +38,13 @@ import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const PAGE_SIZE = 20;
+/** Long enough to see that the pick was right before the next question shows. */
+const NEXT_AFTER_CORRECT_MS = 900;
 
 /**
- * Two-pane topic page: subtopic tree on the left, the selected subtopic's items on the right. With no subtopic
- * selected, the right pane lists every item of the topic. Clicking an item shows its question and answer
- * in place; questions can be deleted here by an admin.
+ * Two-pane topic page: subtopic tree on the left, one question of the selected subtopic on the right, with numbered
+ * buttons to move between them. With no subtopic selected it goes through every question of the topic. Ticking a
+ * question, or answering it right, moves to the next one; questions can be deleted here by an admin.
  *
  * The selected subtopic is kept in the URL (`?subtopic=`), so back navigation returns to it, and is saved as
  * the topic's resume point. Completion follows the ticked and answered questions.
@@ -113,7 +115,6 @@ export class TopicDetailComponent {
   private itemsRequestId = 0;
   /** The question to carry on with, marked in the list. */
   protected readonly nextItemId = signal<number | null>(null);
-  private scrollToNext = false;
 
   /** "Parent › Child" path of every subtopic, for the subtopic label in the all-items list. */
 
@@ -127,6 +128,24 @@ export class TopicDetailComponent {
   /** Items whose completed checkbox is being saved. */
   protected readonly savingCompletion = signal<ReadonlySet<number>>(new Set());
 
+  /** Position, within the loaded page, of the one question on screen. */
+  protected readonly index = signal(0);
+  protected readonly current = computed(() => {
+    const items = this.items()?.items ?? [];
+    return items[Math.min(this.index(), items.length - 1)] ?? null;
+  });
+  /** A list of one, so each question gets its own fresh elements. */
+  protected readonly shown = computed(() => {
+    const item = this.current();
+    return item ? [item] : [];
+  });
+  /** The numbered buttons: where each question of this page stands among all of them. */
+  protected readonly steps = computed(() => {
+    const page = this.items();
+    return (page?.items ?? []).map((item, index) => ({ item, index, number: (page?.page ?? 0) * PAGE_SIZE + index + 1 }));
+  });
+  private advanceTimer?: ReturnType<typeof setTimeout>;
+
   /** Explanations of the opened questions, so the listen button can read them after the answer. */
   private readonly explanationContents = new Map<number, ExplanationContent>();
   protected readonly csvDialogOpen = signal(false);
@@ -136,6 +155,7 @@ export class TopicDetailComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.speechService.stop();
+      clearTimeout(this.advanceTimer);
     });
     effect(() => {
       const topicId = this.id();
@@ -156,6 +176,8 @@ export class TopicDetailComponent {
   }
 
   protected applyFilters(): void {
+    this.closeQuestion();
+    this.index.set(0);
     this.page.set(0);
     this.loadItems(this.subtopic() ?? null);
   }
@@ -176,9 +198,71 @@ export class TopicDetailComponent {
     this.applyFilters();
   }
 
-  protected goToPage(page: number): void {
+  protected goTo(index: number): void {
+    this.closeQuestion();
+    this.index.set(index);
+    this.openChoices();
+  }
+
+  protected previous(): void {
+    const page = this.items();
+    if (this.index() > 0) {
+      this.goTo(this.index() - 1);
+    } else if (page && page.page > 0) {
+      this.goToPage(page.page - 1, PAGE_SIZE - 1);
+    }
+  }
+
+  protected next(): void {
+    const page = this.items();
+    if (page && this.index() < page.items.length - 1) {
+      this.goTo(this.index() + 1);
+    } else if (page && page.page < page.totalPages - 1) {
+      this.goToPage(page.page + 1, 0);
+    }
+  }
+
+  protected isFirst(): boolean {
+    return this.index() === 0 && (this.items()?.page ?? 0) === 0;
+  }
+
+  protected isLast(): boolean {
+    const page = this.items();
+    return !page || (this.index() >= page.items.length - 1 && page.page >= page.totalPages - 1);
+  }
+
+  private goToPage(page: number, index: number): void {
+    this.closeQuestion();
     this.page.set(page);
+    this.index.set(index);
     this.loadItems(this.subtopic() ?? null);
+  }
+
+  private closeQuestion(): void {
+    clearTimeout(this.advanceTimer);
+    this.speechService.stop();
+    this.expandedItemId.set(null);
+    this.aiItemId.set(null);
+  }
+
+  /** A multiple choice question is answered on its options, so they show at once. A written one stays closed. */
+  private openChoices(): void {
+    const item = this.current();
+    if (item && this.multipleChoice() && this.expandedItemId() !== item.id) {
+      this.toggleItem(item);
+    }
+  }
+
+  /** On from a question just ticked or answered right, unless the user already moved. */
+  private moveOn(itemId: number): void {
+    if (this.current()?.id !== itemId) {
+      return;
+    }
+    if (this.isLast()) {
+      this.toastService.showSuccess('That was the last question.');
+    } else {
+      this.next();
+    }
   }
 
   protected showAllItems(): void {
@@ -190,7 +274,8 @@ export class TopicDetailComponent {
   /** Shows the page holding the first question not yet answered, and marks it. */
   private openWhereLeftOff(topicId: number, subtopicId: number | null): void {
     this.nextItemId.set(null);
-    this.expandedItemId.set(null);
+    this.closeQuestion();
+    this.index.set(0);
     this.page.set(0);
     const requestId = ++this.itemsRequestId;
     this.itemsLoading.set(true);
@@ -199,12 +284,12 @@ export class TopicDetailComponent {
         return;
       }
       this.page.set(Math.floor(position / PAGE_SIZE));
+      this.index.set(position % PAGE_SIZE);
       this.loadItems(subtopicId);
     };
     this.progressService.findNextItem(topicId, subtopicId, this.multipleChoice()).subscribe({
       next: (next) => {
         this.nextItemId.set(next.itemId);
-        this.scrollToNext = next.itemId !== null && (next.position ?? 0) > 0;
         open(next.position ?? 0);
       },
       // Not knowing where to carry on only means starting at the top.
@@ -238,6 +323,9 @@ export class TopicDetailComponent {
           this.nextItemId.set(null);
         }
         this.loadTopic(this.id());
+        if (correct) {
+          this.advanceTimer = setTimeout(() => this.moveOn(item.id), NEXT_AFTER_CORRECT_MS);
+        }
       },
       error: (error: unknown) => {
         finish();
@@ -309,7 +397,7 @@ export class TopicDetailComponent {
     this.speechService.speakText(key, parts.filter((part) => part.length > 0).join(' '));
   }
 
-  /** Ticked: the user went through the question, saved as DONE; unticked: back to NOT_STARTED. */
+  /** Ticked: the user went through the question, saved as DONE; unticked: back to NOT_STARTED. Either way, on to the next. */
   protected setCompleted(item: ItemSummary, completed: boolean): void {
     if (this.savingCompletion().has(item.id)) {
       return;
@@ -334,6 +422,7 @@ export class TopicDetailComponent {
         );
         // Progress bars and "% done" of the topic and its subtopics follow the change.
         this.loadTopic(this.id());
+        this.moveOn(item.id);
       },
       error: (error: unknown) => {
         finish();
@@ -442,11 +531,7 @@ export class TopicDetailComponent {
         }
         this.items.set(page);
         this.itemsLoading.set(false);
-        if (this.scrollToNext) {
-          this.scrollToNext = false;
-          // After the list is on screen.
-          setTimeout(() => document.getElementById(`item-${this.nextItemId()}`)?.scrollIntoView?.({ block: 'center' }));
-        }
+        this.openChoices();
       },
       error: (error: unknown) => {
         if (requestId !== this.itemsRequestId) {

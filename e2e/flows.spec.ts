@@ -177,6 +177,25 @@ test('an answer is marked and saved, and the question can be read aloud', async 
   await expect(page.locator('.answered')).toHaveText('✓ Correct');
 });
 
+test('one question shows at a time, and ticking it moves to the next', async ({ page }) => {
+  const second = { id: 2, subtopicId: 1, itemType: 'QUESTION', title: 'What comes next?', difficulty: 'EASY', tags: [], sortOrder: 1 };
+  const first = { ...second, id: 1, title: 'What is a sample?', sortOrder: 0 };
+  const items = [first, second].map((item) => ({ ...item, hasAnswer: true, status: 'NOT_STARTED', bookmarked: false }));
+  await page.route(/\/api\/v1\/topics\/1\/items(\?|$)/, (route) =>
+    route.fulfill({ json: { items, page: 0, size: 20, totalItems: 2, totalPages: 1 } }),
+  );
+  await page.route('**/api/v1/items/1/progress', (route) => route.fulfill({ json: { status: 'DONE' } }));
+  await page.goto('/topics/1');
+  await expect(page.getByRole('button', { name: 'What comes next?' })).toBeHidden();
+
+  await page.getByRole('checkbox', { name: 'Mark What is a sample? as completed' }).check();
+
+  await expect(page.getByRole('button', { name: 'What comes next?', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'step');
+  await page.getByRole('button', { name: 'Previous question' }).click();
+  await expect(page.getByRole('button', { name: 'What is a sample?', exact: true })).toBeVisible();
+});
+
 test('written questions show first and MCQ is a switch away', async ({ page }) => {
   await page.goto('/topics/1');
   await expect(page.getByRole('button', { name: 'Question & answer' })).toHaveAttribute('aria-pressed', 'true');

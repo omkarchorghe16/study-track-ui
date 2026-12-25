@@ -12,7 +12,14 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
       <ul class="tree-list">
         @for (node of nodes; track node.id) {
           <li>
-            <div class="tree-row" [class.selected]="node.id === selectedId()">
+            <div
+              class="tree-row"
+              [class.selected]="node.id === selectedId()"
+              [class.current]="node.id === currentId()"
+              [class.started]="node.totalDoneCount > 0"
+              [class.finished]="node.totalItemCount > 0 && node.totalDoneCount === node.totalItemCount"
+              [style.--done]="node.percentDone + '%'"
+            >
               @if (node.children.length) {
                 <button
                   type="button"
@@ -30,7 +37,7 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
                 type="button"
                 class="subtopic-name"
                 [attr.title]="node.name"
-                [attr.aria-current]="node.id === selectedId() ? 'true' : null"
+                [attr.aria-current]="node.id === (currentId() ?? selectedId()) ? 'true' : null"
                 (click)="selected.emit(node.id)"
               >
                 <span class="name-text">
@@ -77,7 +84,26 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
       .tree-row:hover {
         background: var(--overlay-1);
       }
-      /* Where the user is now. */
+      /* How far each one is: a bar along its foot, filled by the share completed. Green once all of it is. */
+      .tree-row.started {
+        background: linear-gradient(var(--primary), var(--primary)) left bottom / var(--done) 3px no-repeat;
+      }
+      .tree-row.finished {
+        background: color-mix(in srgb, var(--positive) 14%, transparent);
+      }
+      /* The subtopic of the question on screen. */
+      .tree-row.current {
+        background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .tree-row.current .subtopic-name {
+        font-weight: 700;
+      }
+      .tree-row.current .count,
+      .tree-row.finished .count {
+        color: var(--text);
+      }
+      /* The one picked in this menu. */
       .tree-row.selected {
         background: color-mix(in srgb, var(--primary) 28%, transparent);
         box-shadow: inset 3px 0 0 var(--primary);
@@ -129,6 +155,8 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
 export class SubtopicTreeComponent {
   readonly nodes = input.required<SubtopicNode[]>();
   readonly selectedId = input<number | null>(null);
+  /** The subtopic the user is reading in right now, when that differs from the one picked. */
+  readonly currentId = input<number | null>(null);
   readonly selected = output<number>();
 
   private readonly collapsedIds = signal<ReadonlySet<number>>(new Set());

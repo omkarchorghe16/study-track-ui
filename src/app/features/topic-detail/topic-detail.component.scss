@@ -153,14 +153,16 @@
 .no-answer {
   color: var(--warning-text);
 }
-.pager {
+.steps {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 14px;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
-  color: var(--muted);
+}
+.step {
+  min-width: 32px;
 }
 @media (min-width: 821px) {
   .tree-pane {
