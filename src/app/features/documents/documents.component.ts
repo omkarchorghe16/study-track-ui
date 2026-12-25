@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { catchError, concatMap, from, of, tap } from 'rxjs';
 import { StoredDocument } from '../../core/models/document.models';
@@ -19,8 +20,21 @@ interface Group {
 
 const OTHER = 'Other documents';
 const NEW = 'Not grouped yet';
+const ALREADY_KEPT = 'already kept';
 
-/** Role › topic groups by name, then what fitted nothing, then what was added since. No titles before Rearrange. */
+/** One line per reason, naming every file it applies to. */
+function problemLines(left: readonly { name: string; reason: string }[]): string[] {
+  const byReason = new Map<string, string[]>();
+  for (const each of left) {
+    byReason.set(each.reason, [...(byReason.get(each.reason) ?? []), each.name]);
+  }
+  return [...byReason].map(([reason, names]) => {
+    const list = names.join(', ');
+    return reason === ALREADY_KEPT ? `${list} ${names.length === 1 ? 'is' : 'are'} already in your documents.` : `${list}: ${reason}`;
+  });
+}
+
+/** Groups of the user's own roles, then other roles, then what fitted nothing, then what was added since. */
 function grouped(documents: readonly StoredDocument[]): Group[] {
   if (!documents.some((document) => document.arranged)) {
     return documents.length ? [{ title: '', documents: [...documents] }] : [];
@@ -30,10 +44,10 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
     const title = !document.arranged ? NEW : document.groupTopic ? `${document.groupRole} › ${document.groupTopic}` : OTHER;
     groups.set(title, [...(groups.get(title) ?? []), document]);
   }
-  const rank = (title: string) => (title === NEW ? 2 : title === OTHER ? 1 : 0);
+  const rank = ({ title, documents }: Group) => (title === NEW ? 3 : title === OTHER ? 2 : documents[0].myRole ? 0 : 1);
   return [...groups]
     .map(([title, list]) => ({ title, documents: list }))
-    .sort((a, b) => rank(a.title) - rank(b.title) || a.title.localeCompare(b.title));
+    .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
 }
 
 /** The user's own files: upload several, group them by role and topic, read them in a new tab. */
@@ -208,20 +222,20 @@ export class DocumentsComponent {
   protected onFilesChosen(event: Event): void {
     this.fileInput = event.target as HTMLInputElement;
     const chosen = Array.from(this.fileInput.files ?? []);
-    const problems: string[] = [];
+    const left: { name: string; reason: string }[] = [];
     this.files.set(
       chosen.filter((file) => {
         if (!EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension))) {
-          problems.push(`${file.name}: choose a .docx, .pdf, .md or .txt file.`);
+          left.push({ name: file.name, reason: 'choose a .docx, .pdf, .md or .txt file.' });
         } else if (file.size > MAX_FILE_BYTES) {
-          problems.push(`${file.name}: larger than 20 MB.`);
+          left.push({ name: file.name, reason: 'larger than 20 MB.' });
         } else {
           return true;
         }
         return false;
       }),
     );
-    this.problems.set(problems);
+    this.problems.set(problemLines(left));
   }
 
   /** One after another; a refused file is reported and the rest still go. */
@@ -231,6 +245,7 @@ export class DocumentsComponent {
       return;
     }
     let saved = 0;
+    const refused: { name: string; reason: string }[] = [];
     this.busy.set(true);
     this.problems.set([]);
     from(files)
@@ -243,7 +258,8 @@ export class DocumentsComponent {
               this.documents.update((documents) => [document, ...(documents ?? [])]);
             }),
             catchError((error: unknown) => {
-              this.problems.update((list) => [...list, `${file.name}: ${apiErrorMessage(error, 'Could not upload the file.')}`]);
+              const duplicate = error instanceof HttpErrorResponse && error.status === 409;
+              refused.push({ name: file.name, reason: duplicate ? ALREADY_KEPT : apiErrorMessage(error, 'Could not upload the file.') });
               return of(null);
             }),
           );
@@ -252,6 +268,7 @@ export class DocumentsComponent {
       .subscribe({
         complete: () => {
           this.busy.set(false);
+          this.problems.set(problemLines(refused));
           this.files.set([]);
           if (this.fileInput) {
             this.fileInput.value = '';

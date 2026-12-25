@@ -24,7 +24,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
         </label>
         <div class="actions-row end">
           <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
-          <button type="submit" class="btn btn-primary" [disabled]="saving() || !name.trim()">
+          <button type="submit" class="btn btn-success" [disabled]="saving() || !name.trim()">
             {{ saving() ? 'Adding…' : 'Add topic' }}
           </button>
         </div>

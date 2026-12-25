@@ -79,7 +79,7 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
       }
       <div class="actions-row end">
         <button type="button" class="btn" [disabled]="saving()" (click)="close()">Cancel</button>
-        <button type="button" class="btn btn-primary" [disabled]="saving() || !selected().size" (click)="submit()">
+        <button type="button" class="btn btn-success" [disabled]="saving() || !selected().size" (click)="submit()">
           Add {{ selected().size }} {{ selected().size === 1 ? 'role' : 'roles' }}
         </button>
       </div>

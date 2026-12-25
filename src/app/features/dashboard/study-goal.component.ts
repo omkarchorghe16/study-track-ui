@@ -26,7 +26,7 @@ import { ToastService } from '../../core/services/toast.service';
         <label class="field"><span>Target date</span><input #date type="date" [value]="goal()?.targetDate ?? ''" /></label>
         <button type="submit" class="btn btn-small btn-primary">Save</button>
         @if (goal()) {
-          <button type="button" class="btn btn-small" (click)="remove()">Remove</button>
+          <button type="button" class="btn btn-small btn-danger" (click)="remove()">Remove</button>
         }
       </form>
     </article>

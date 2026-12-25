@@ -17,7 +17,7 @@ import { NameDialogComponent } from './name-dialog.component';
         <h2>Subtopics of {{ topic().name }}</h2>
         <span class="buttons">
           @if (isAdmin()) {
-            <button type="button" class="btn btn-small btn-primary" (click)="adding.set(true)">Add subtopic</button>
+            <button type="button" class="btn btn-small btn-success" (click)="adding.set(true)">Add subtopic</button>
           }
           <button type="button" class="btn btn-small" (click)="closed.emit()">Close</button>
         </span>

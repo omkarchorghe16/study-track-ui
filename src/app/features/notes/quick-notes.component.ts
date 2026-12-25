@@ -54,7 +54,7 @@ function isChanged(card: NoteCard): boolean {
   template: `
     <div class="head">
       <h2>My notes</h2>
-      <button type="button" class="btn btn-primary" [disabled]="!notes()" (click)="add()">Add note</button>
+      <button type="button" class="btn btn-success" [disabled]="!notes()" (click)="add()">Add note</button>
     </div>
     @if (error()) {
       <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
@@ -162,11 +162,8 @@ function isChanged(card: NoteCard): boolean {
         min-height: 0;
         overflow-y: auto;
         margin: 0;
-        padding: 6px 8px;
+        padding: 0;
         list-style: none;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--sunken);
         cursor: text;
       }
       li {
@@ -174,6 +171,11 @@ function isChanged(card: NoteCard): boolean {
         align-items: flex-start;
         gap: 8px;
         padding: 2px 0;
+        border-bottom: 1px solid transparent;
+      }
+      /* A line under what is being written shows where you are, without a box around it. */
+      li:focus-within {
+        border-bottom-color: var(--primary);
       }
       li input {
         margin-top: 4px;
@@ -189,6 +191,7 @@ function isChanged(card: NoteCard): boolean {
         font-size: var(--text-md);
         resize: none;
         field-sizing: content;
+        outline: none;
       }
       .done textarea {
         color: var(--muted);

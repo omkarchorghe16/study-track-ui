@@ -35,7 +35,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         <header class="page-header">
           <div>
             <h1>Catalog</h1>
-            <p><a class="btn btn-small" routerLink="/start">Add a role</a></p>
+            <p><a class="btn btn-small btn-success" routerLink="/start">Add a role</a></p>
             <p>Pick a role and press + on a topic to add it to your topics, or − to remove it. Removing keeps your progress.</p>
           </div>
         </header>
@@ -81,7 +81,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
               </select>
             </label>
             @if (isAdmin()) {
-              <button type="button" class="btn btn-primary" (click)="addingTopic.set(true)">Add topic</button>
+              <button type="button" class="btn btn-success" (click)="addingTopic.set(true)">Add topic</button>
             }
             @if (topics().length && !loadingTopics()) {
               <button

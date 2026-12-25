@@ -6,10 +6,10 @@
         <p>Your progress, today's flashcards and where you left off.</p>
       </div>
       <div class="actions-row">
-        <button type="button" class="btn btn-small" [attr.aria-pressed]="arranging()" (click)="arranging.set(!arranging())">
+        <button type="button" class="btn" [attr.aria-pressed]="arranging()" (click)="arranging.set(!arranging())">
           {{ arranging() ? 'Done arranging' : 'Arrange widgets' }}
         </button>
-        <button type="button" class="btn btn-small" (click)="load()" [disabled]="loading()">Refresh</button>
+        <button type="button" class="btn" (click)="load()" [disabled]="loading()">Refresh</button>
       </div>
     </header>
 

@@ -69,7 +69,7 @@ const DAYS = 84;
         display: grid;
       }
       .card {
-        padding: 18px;
+        padding: 18px 20px;
       }
       p {
         margin: 10px 0 0;

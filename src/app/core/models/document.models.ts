@@ -16,6 +16,8 @@ export interface StoredDocument {
   arranged: boolean;
   groupRole?: string;
   groupTopic?: string;
+  /** Filed under a role the user is preparing for. */
+  myRole?: boolean;
 }
 
 /** What the reading page shows. Only Markdown and plain text come with their `text`; the API leaves it out otherwise. */

@@ -30,7 +30,7 @@ describe('documents page', () => {
     expect(links).toEqual(['/api/v1/documents/1/file', '/documents/2']);
   });
 
-  it('uploads several files in turn, keeping on after a refused one, then groups them', () => {
+  it('names refused files in one message, keeps on, and lists my roles first after grouping', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(DocumentsComponent);
@@ -40,22 +40,35 @@ describe('documents page', () => {
     fixture.detectChanges();
 
     const input = page.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(input, 'files', { value: [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')] });
+    const files = ['a.txt', 'b.txt', 'c.txt'].map((name) => new File([name], name));
+    Object.defineProperty(input, 'files', { value: files });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     page.querySelector<HTMLButtonElement>('.btn-primary')!.click();
-    http.expectOne('/api/v1/documents').flush({ detail: 'Already kept' }, { status: 409, statusText: 'Conflict' });
+    const conflict = { status: 409, statusText: 'Conflict' };
+    http.expectOne('/api/v1/documents').flush({ detail: 'Already kept' }, conflict);
+    http.expectOne('/api/v1/documents').flush({ detail: 'Already kept' }, conflict);
     http.expectOne('/api/v1/documents').flush(stored(2, 'TXT', []));
     fixture.detectChanges();
-    expect(page.querySelector('.load-error')?.textContent).toContain('a.txt');
+    expect(Array.from(page.querySelectorAll('.load-error'), (each) => each.textContent!.trim())).toEqual([
+      'a.txt, b.txt are already in your documents.',
+    ]);
 
     Array.from(page.querySelectorAll('button'))
       .find((each) => each.textContent!.trim() === 'Rearrange')!
       .click();
-    http
-      .expectOne('/api/v1/documents/rearrange')
-      .flush([{ ...stored(2, 'TXT', []), arranged: true, groupRole: 'Java Developer', groupTopic: 'Core Java' }]);
+    const filed = (id: number, role: string, myRole: boolean) => ({
+      ...stored(id, 'TXT', []),
+      arranged: true,
+      groupRole: role,
+      groupTopic: 'Git',
+      myRole,
+    });
+    http.expectOne('/api/v1/documents/rearrange').flush([filed(1, 'Android Developer', false), filed(2, 'Java Developer', true)]);
     fixture.detectChanges();
-    expect(page.querySelector('.page-shell h2')?.textContent).toBe('Java Developer › Core Java');
+    expect(Array.from(page.querySelectorAll('.page-shell h2'), (each) => each.textContent)).toEqual([
+      'Java Developer › Git',
+      'Android Developer › Git',
+    ]);
   });
 });

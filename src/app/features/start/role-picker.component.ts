@@ -95,7 +95,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
             </label>
           }
         </fieldset>
-        <button type="button" class="btn btn-primary" [disabled]="adding() || !selected().size" (click)="add()">
+        <button type="button" class="btn btn-success" [disabled]="adding() || !selected().size" (click)="add()">
           {{ adding() ? 'Adding ' + added() + ' of ' + selected().size + '…' : 'Add ' + selected().size + ' topics' }}
         </button>
       }

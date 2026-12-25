@@ -23,7 +23,7 @@ interface Task {
             <span
               >{{ task.text }} <small class="text-muted">{{ task.detail }}</small></span
             >
-            <a class="btn btn-small" [routerLink]="task.link" [attr.aria-label]="'Continue: ' + task.text">Continue</a>
+            <a class="btn btn-small btn-primary" [routerLink]="task.link" [attr.aria-label]="'Continue: ' + task.text">Continue</a>
           </li>
         }
       </ol>

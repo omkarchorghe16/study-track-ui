@@ -30,7 +30,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         <label class="field"
           ><span>Daily limit</span><input #limit type="number" min="0" max="100000" [value]="current.dailyLimit"
         /></label>
-        <button type="button" class="btn btn-small" (click)="setLimit(limit.value)">Save limit</button>
+        <button type="button" class="btn btn-small btn-primary" (click)="setLimit(limit.value)">Save limit</button>
       </fieldset>
       <fieldset class="card">
         <legend>AI per topic</legend>

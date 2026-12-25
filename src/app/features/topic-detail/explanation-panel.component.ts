@@ -26,7 +26,7 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
             </button>
           }
           @if (busy()) {
-            <button type="button" class="btn btn-small btn-danger" (click)="stop()">Stop</button>
+            <button type="button" class="btn btn-small" (click)="stop()">Stop</button>
           }
         </div>
         <app-explanation-view [content]="current.content"></app-explanation-view>
@@ -39,7 +39,7 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
               : 'Looking for a detailed explanation…'
           }}
         </p>
-        <button type="button" class="btn btn-small btn-danger" (click)="stop()">Stop</button>
+        <button type="button" class="btn btn-small" (click)="stop()">Stop</button>
       } @else if (stopped()) {
         <p class="text-muted" role="status">Stopped. If the AI had already started, its answer may still be saved.</p>
         <button type="button" class="btn btn-small" (click)="loadOrWrite()">Start again</button>

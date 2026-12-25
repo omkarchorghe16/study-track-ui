@@ -20,7 +20,7 @@ import { createSelection } from './selection';
   template: `
     <div class="row">
       <h2>Roles</h2>
-      <button type="button" class="btn btn-small btn-primary" (click)="adding.set(true)">Add roles</button>
+      <button type="button" class="btn btn-small btn-success" (click)="adding.set(true)">Add roles</button>
     </div>
     <app-add-roles-dialog [open]="adding()" (closed)="adding.set(false)" (added)="refresh()" />
     <p class="text-muted">Learners see a role once it is approved. Stop keeps everything already written.</p>
@@ -68,7 +68,7 @@ import { createSelection } from './selection';
                 </span>
                 <button
                   type="button"
-                  class="btn btn-small btn-danger"
+                  class="btn btn-small"
                   [attr.aria-label]="'Stop writing ' + track.name"
                   [disabled]="stopping().has(track.id)"
                   (click)="stop(track.id)"

@@ -32,7 +32,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
         }
         <div class="actions-row end">
           <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
-          <button type="button" class="btn btn-primary" [disabled]="busy() || !text().trim() || !reply().trim()" (click)="save(target)">
+          <button type="button" class="btn btn-success" [disabled]="busy() || !text().trim() || !reply().trim()" (click)="save(target)">
             {{ busy() ? 'Adding…' : 'Add question' }}
           </button>
         </div>

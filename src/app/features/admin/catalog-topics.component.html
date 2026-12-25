@@ -33,7 +33,7 @@
             </span>
             <button
               type="button"
-              class="btn btn-small btn-danger"
+              class="btn btn-small"
               [attr.aria-label]="'Stop writing ' + track.name"
               [disabled]="stopping().has(track.id)"
               (click)="stop(track.id)"
@@ -58,7 +58,12 @@
             placeholder="New topic"
             maxlength="120"
           />
-          <button type="button" class="btn btn-small" [attr.aria-label]="'Add topic to ' + track.name" (click)="addTopic(track, name)">
+          <button
+            type="button"
+            class="btn btn-small btn-success"
+            [attr.aria-label]="'Add topic to ' + track.name"
+            (click)="addTopic(track, name)"
+          >
             Add topic
           </button>
         </span>
@@ -98,7 +103,7 @@
                   </span>
                   <button
                     type="button"
-                    class="btn btn-small btn-danger"
+                    class="btn btn-small"
                     [attr.aria-label]="'Stop writing ' + topic.name"
                     [disabled]="stopping().has(track.id)"
                     (click)="stop(track.id, topic.id)"
@@ -131,7 +136,7 @@
                 @if (asking() === topic.id) {
                   <button
                     type="button"
-                    class="btn btn-small btn-danger"
+                    class="btn btn-small"
                     [attr.aria-label]="'Stop generating subtopics for ' + topic.name"
                     [disabled]="stoppingSubtopics()"
                     (click)="stoppingSubtopics.set(true)"

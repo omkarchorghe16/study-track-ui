@@ -13,7 +13,7 @@ import { ToastService } from '../../../core/services/toast.service';
       <form (submit)="$event.preventDefault(); send(note.value)">
         <label class="field"><span>What is wrong?</span><textarea #note rows="2" maxlength="1000" required></textarea></label>
         <div class="actions-row">
-          <button type="submit" class="btn btn-small">Send report</button>
+          <button type="submit" class="btn btn-small btn-primary">Send report</button>
           <button type="button" class="btn btn-small" (click)="open.set(false)">Cancel</button>
         </div>
       </form>

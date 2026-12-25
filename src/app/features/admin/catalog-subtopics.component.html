@@ -46,7 +46,7 @@
                 @if (writer.job()?.current === subtopic.catalogSubtopicId) {
                   <button
                     type="button"
-                    class="btn btn-small btn-danger"
+                    class="btn btn-small"
                     [attr.aria-label]="'Stop generating questions for ' + subtopic.path"
                     [disabled]="writer.job()?.stopping"
                     (click)="writer.stop()"

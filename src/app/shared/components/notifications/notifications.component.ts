@@ -55,12 +55,7 @@ const DUE_TOPICS = 5;
               <span class="text-muted">{{ saved(role) }}</span>
               @if (running(role)) {
                 <span role="status">Writing, or waiting its turn…</span>
-                <button
-                  type="button"
-                  class="btn btn-small btn-danger"
-                  [attr.aria-label]="'Stop ' + role.name"
-                  (click)="status.stop(role.trackId)"
-                >
+                <button type="button" class="btn btn-small" [attr.aria-label]="'Stop ' + role.name" (click)="status.stop(role.trackId)">
                   Stop
                 </button>
               } @else {

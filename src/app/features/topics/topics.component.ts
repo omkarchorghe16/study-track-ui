@@ -62,7 +62,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     <div class="actions-row">
                       <button
                         type="button"
-                        class="btn btn-small"
+                        class="btn btn-small btn-danger"
                         [attr.aria-label]="'Remove ' + topic.name"
                         (click)="setRemoved(topic, true)"
                       >
@@ -85,7 +85,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <div class="actions-row">
                     <button
                       type="button"
-                      class="btn btn-small"
+                      class="btn btn-small btn-success"
                       [attr.aria-label]="'Add back ' + topic.name"
                       (click)="setRemoved(topic, false)"
                     >
