@@ -280,8 +280,8 @@ export class ShellComponent {
   protected readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },
-    { path: '/topics', label: 'Topics', icon: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5' },
     { path: '/catalog', label: 'Catalog', icon: 'M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13' },
+    { path: '/topics', label: 'Topics', icon: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5' },
     { path: '/practice', label: 'Practice', icon: 'M12 8v5l3 2M9 2h6M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16z' },
     { path: '/saved', label: 'Saved', icon: 'M6 3h12v18l-6-4-6 4z' },
     { path: '/notes', label: 'Notes', icon: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7' },

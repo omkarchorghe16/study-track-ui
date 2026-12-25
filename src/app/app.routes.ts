@@ -8,7 +8,7 @@ export const routes: Routes = [
   {
     path: 'start',
     loadComponent: () => import('./features/start/start.component').then((module) => module.StartComponent),
-    title: 'Set up for a role · StudyTrack',
+    title: 'Add a role · StudyTrack',
   },
   {
     path: 'dashboard',

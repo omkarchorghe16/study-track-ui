@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { RolePickerComponent } from './role-picker.component';
 
-/** Sets up topics for a role at any time; the dashboard shows the same picker on a first visit. */
+/** Changes the roles of the user and adds their topics at any time; the dashboard shows the same picker on a first visit. */
 @Component({
   selector: 'app-start',
   imports: [ShellComponent, RolePickerComponent],
@@ -12,8 +12,8 @@ import { RolePickerComponent } from './role-picker.component';
       <section class="page-shell">
         <header class="page-header">
           <div>
-            <h1>Set up for a role</h1>
-            <p>Pick a role and the topics you want. You can add or remove topics later.</p>
+            <h1>Add a role</h1>
+            <p>Your roles are ticked. Pick or unpick any; each change is saved at once. Then add the topics you want.</p>
           </div>
         </header>
         <app-role-picker (done)="finish()" />

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, concatMap, from } from 'rxjs';
-import { CatalogTopic, CatalogTrack } from '../../core/models/catalog.models';
+import { CatalogRoleSummary, CatalogTopic, CatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -23,7 +23,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         <header class="page-header">
           <div>
             <h1>Catalog</h1>
-            <p><a class="btn btn-small" routerLink="/start">Set up for a role</a></p>
+            <p><a class="btn btn-small" routerLink="/start">Add a role</a></p>
             <p>Pick a role and press + on a topic to add it to your topics, or − to remove it. Removing keeps your progress.</p>
           </div>
         </header>
@@ -47,11 +47,25 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
             <label class="field track-field"
               ><span>Role</span>
               <select [value]="selectedTrackId()" (change)="selectTrack($event)">
-                @for (track of tracks(); track track.id) {
-                  <option [value]="track.id" [selected]="track.id === selectedTrackId()">
-                    {{ preferred().includes(track.id) ? '★ ' : '' }}{{ track.name }} ({{ track.topicCount }} topics)
-                  </option>
+                @if (myTracks().length || waitingRoles().length) {
+                  <optgroup label="Your roles">
+                    @for (track of myTracks(); track track.id) {
+                      <option [value]="track.id" [selected]="track.id === selectedTrackId()">
+                        {{ track.name }} ({{ track.topicCount }} topics)
+                      </option>
+                    }
+                    @for (role of waitingRoles(); track role.id) {
+                      <option disabled>{{ role.name }} (awaiting approval)</option>
+                    }
+                  </optgroup>
                 }
+                <optgroup [label]="myTracks().length || waitingRoles().length ? 'Other roles' : 'Roles'">
+                  @for (track of otherTracks(); track track.id) {
+                    <option [value]="track.id" [selected]="track.id === selectedTrackId()">
+                      {{ track.name }} ({{ track.topicCount }} topics)
+                    </option>
+                  }
+                </optgroup>
               </select>
             </label>
             @if (isAdmin()) {
@@ -220,6 +234,11 @@ export class CatalogComponent {
   protected readonly tracks = signal<CatalogTrack[]>([]);
   protected readonly preferred = signal<number[]>([]);
   protected readonly selectedTrackId = signal<number | null>(null);
+  protected readonly myTracks = computed(() => this.tracks().filter((track) => this.preferred().includes(track.id)));
+  protected readonly otherTracks = computed(() => this.tracks().filter((track) => !this.preferred().includes(track.id)));
+  private readonly roles = signal<CatalogRoleSummary[]>([]);
+  /** Picked roles the catalog does not show yet, named so that they are not missed. */
+  protected readonly waitingRoles = computed(() => this.roles().filter((role) => !role.ready && this.preferred().includes(role.id)));
   protected readonly topics = signal<CatalogTopic[]>([]);
   protected readonly isAdmin = signal(false);
   protected readonly enrollingId = signal<number | null>(null);
@@ -235,6 +254,8 @@ export class CatalogComponent {
 
   constructor() {
     this.loadTracks();
+    // Only used to name picked roles awaiting approval, so a failure leaves the dropdown without them.
+    this.catalogService.listRoles().subscribe({ next: (roles) => this.roles.set(roles), error: () => this.roles.set([]) });
     // The admin panel is optional: if this fails the page simply stays read-only.
     this.usersService.getCurrentUser().subscribe({ next: (user) => this.isAdmin.set(user.admin), error: () => this.isAdmin.set(false) });
   }

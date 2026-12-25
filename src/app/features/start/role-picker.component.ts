@@ -6,8 +6,8 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
- * "Who are you?": pick the roles you are preparing for, saved at once, and add their topics. Picked roles are highlighted
- * and come first on the next visit; the buttons keep their places while you click. Every role in the database is listed;
+ * "Who are you?": pick the roles you are preparing for, saved at once, and add their topics. Picked roles are named beside
+ * the search box, highlighted and come first on the next visit; the buttons keep their places while you click. Every role in the database is listed;
  * one not approved yet can be picked, and its topics appear once it is.
  */
 @Component({
@@ -18,10 +18,29 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       <h2 id="role-heading">Who are you preparing to be?</h2>
       <p class="text-muted hint">Pick one or more roles. Their topics are listed first for you.</p>
       @if (tracks(); as list) {
-        <label class="field find"
-          ><span>Find among {{ list.length }} roles</span
-          ><input type="search" [value]="filter()" (input)="filter.set($any($event.target).value)"
-        /></label>
+        <div class="top">
+          <label class="field find"
+            ><span>Find among {{ list.length }} roles</span
+            ><input type="search" [value]="filter()" (input)="filter.set($any($event.target).value)"
+          /></label>
+          <div class="mine" role="group" aria-label="Your roles">
+            <span class="text-muted">Your roles</span>
+            @for (track of preferredTracks(); track track.id) {
+              <button
+                type="button"
+                class="btn btn-small"
+                [class.current]="track.id === trackId()"
+                [attr.aria-label]="'Show topics of ' + track.name"
+                [disabled]="adding()"
+                (click)="choose(track.id)"
+              >
+                {{ track.name }}
+              </button>
+            } @empty {
+              <span class="text-muted">none picked yet</span>
+            }
+          </div>
+        </div>
       }
       @if (error()) {
         <app-error-banner [message]="error()" />
@@ -51,22 +70,6 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         </div>
       } @else if (!error()) {
         <p class="skeleton" role="status">Loading the roles…</p>
-      }
-      @if (preferredTracks().length) {
-        <div class="shown" role="group" aria-label="Show the topics of">
-          <span class="text-muted">Show topics of</span>
-          @for (track of preferredTracks(); track track.id) {
-            <button
-              type="button"
-              class="btn btn-small"
-              [class.current]="track.id === trackId()"
-              [disabled]="adding()"
-              (click)="choose(track.id)"
-            >
-              {{ track.name }}
-            </button>
-          }
-        </div>
       }
       @if (waiting(); as role) {
         <p class="text-muted" role="status">{{ role }} is awaiting approval; its topics appear here once it is approved.</p>
@@ -106,22 +109,29 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     .hint {
       margin-top: -6px;
     }
-    .find {
-      max-width: 320px;
-    }
     .roles {
       max-height: 180px;
       overflow: auto;
     }
-    .shown {
+    .top {
       display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .top .find {
+      flex: 0 1 320px;
+    }
+    .mine {
+      display: flex;
+      flex: 1 1 240px;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin-top: 16px;
+      margin-bottom: 14px;
       font-size: 0.8rem;
     }
-    .shown .current {
+    .mine .current {
       border-color: var(--primary);
     }
     fieldset {

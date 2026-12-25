@@ -32,7 +32,9 @@ describe('RolePickerComponent', () => {
     fixture.componentInstance.done.subscribe(done);
     const page = fixture.nativeElement as HTMLElement;
     const click = (text: string) => {
-      [...page.querySelectorAll('button')].find((button) => button.textContent!.includes(text))!.click();
+      [...page.querySelectorAll<HTMLButtonElement>('button:not(.mine button)')]
+        .find((button) => button.textContent!.includes(text))!
+        .click();
       fixture.detectChanges();
     };
     fixture.detectChanges();
@@ -60,8 +62,12 @@ describe('RolePickerComponent', () => {
     const pressed = () => [...page.querySelectorAll('[aria-pressed="true"]')].map((button) => button.textContent!.replace('✓', '').trim());
     expect(pressed()).toEqual(['Data Analyst', 'Scrum Master']);
 
+    const mine = () => [...page.querySelectorAll('.mine button')].map((button) => button.textContent!.trim());
+    expect(mine()).toEqual(['Data Analyst', 'Scrum Master']);
+
     click('Data Analyst');
     expect(pressed()).toEqual(['Scrum Master']);
+    expect(mine()).toEqual(['Scrum Master']);
     expect(catalog.setPreferredRole.mock.calls).toEqual([
       [1, true],
       [2, false],
