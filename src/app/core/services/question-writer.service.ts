@@ -88,7 +88,8 @@ export class QuestionWriterService {
     const { label, added, newSubtopics, failures } = this.job()!;
     this.job.set(null);
     const waiting = newSubtopics ? ` ${newSubtopics} new ${newSubtopics === 1 ? 'subtopic waits' : 'subtopics wait'} for approval.` : '';
-    this.toastService.showSuccess(`${label}: ${added} new ${added === 1 ? 'question' : 'questions'} added.${waiting}`);
+    const questions = added === 1 ? 'question waits' : 'questions wait';
+    this.toastService.showSuccess(`${label}: ${added} new ${questions} for approval.${waiting}`);
     if (failures.length) {
       const more = failures.length > 1 ? ` (and ${failures.length - 1} more)` : '';
       this.toastService.showError(failures[0] + more);

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiControls, AnswerReport, ContentSubtopic, PendingSubtopic } from '../models/admin.models';
+import { AiControls, AnswerReport, ContentSubtopic, PendingQuestions, PendingSubtopic } from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
 const AI_URL = '/api/v1/admin/ai';
@@ -23,6 +23,27 @@ export class AdminService {
 
   approveSubtopics(ids: number[]): Observable<void> {
     return this.http.post<void>('/api/v1/admin/catalog/subtopics/approve', { ids });
+  }
+
+  approveTracks(ids: number[]): Observable<void> {
+    return this.http.post<void>(`${CATALOG_URL}/tracks/approve`, { ids });
+  }
+
+  approveTopics(ids: number[]): Observable<void> {
+    return this.http.post<void>(`${CATALOG_URL}/topics/approve`, { ids });
+  }
+
+  /** Every question waiting for approval, by subtopic. */
+  listPendingQuestions(): Observable<PendingQuestions[]> {
+    return this.http.get<PendingQuestions[]>(`${CATALOG_URL}/drafts/pending`);
+  }
+
+  approveQuestions(ids: number[]): Observable<unknown> {
+    return this.http.post(`${CATALOG_URL}/drafts/approve`, { ids });
+  }
+
+  deleteQuestion(id: number): Observable<void> {
+    return this.http.delete<void>(`${CATALOG_URL}/questions/${id}`);
   }
 
   setSubtopicVisible(id: number, visible: boolean): Observable<void> {

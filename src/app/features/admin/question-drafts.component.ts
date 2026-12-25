@@ -10,7 +10,7 @@ import { PendingSubtopicsComponent } from './pending-subtopics.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { QuestionImportComponent } from './question-import.component';
 
-/** Add catalog questions, written by AI or imported from a file. They are published at once. */
+/** Add catalog questions, written by AI (they wait for approval) or imported from a file (published at once). */
 @Component({
   selector: 'app-question-drafts',
   imports: [ErrorBannerComponent, PendingSubtopicsComponent, QuestionImportComponent, WriteProgressComponent],

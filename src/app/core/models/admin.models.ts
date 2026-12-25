@@ -23,6 +23,15 @@ export interface ContentSubtopic {
   questions: ContentQuestion[];
 }
 
+/** GET /api/v1/admin/catalog/drafts/pending: the questions of one subtopic that wait for approval. */
+export interface PendingQuestions {
+  catalogSubtopicId: number;
+  role: string;
+  topic: string;
+  name: string;
+  questions: ContentQuestion[];
+}
+
 export interface SyncResult {
   added: number;
   /** Their subtopic is not in the person's copy of the topic. */

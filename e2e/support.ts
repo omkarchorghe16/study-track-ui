@@ -74,7 +74,27 @@ const READS: [RegExp, unknown][] = [
   [/\/catalog\/roles$/, [{ id: 1, name: 'Sample track', topicCount: 1, ready: true }]],
   [/\/catalog\/tracks$/, [{ id: 1, name: 'Sample track', topicCount: 1 }]],
   [/\/catalog\/tracks\/1\/topics$/, [{ id: 1, trackId: 1, name: 'Sample catalog topic', subtopicCount: 1, questionCount: 1 }]],
-  [/\/admin\/catalog\/visibility$/, [{ id: 1, name: 'Sample track', visible: true, topics: [] }]],
+  [
+    /\/admin\/catalog\/visibility$/,
+    [
+      { id: 1, name: 'Sample track', visible: true, topics: [{ id: 1, name: 'Sample topic', visible: false, questionCount: 1 }] },
+      { id: 2, name: 'New role', visible: false, topics: [] },
+    ],
+  ],
+  [
+    /\/admin\/catalog\/drafts\/pending$/,
+    [
+      {
+        catalogSubtopicId: 1,
+        role: 'Sample track',
+        topic: 'Sample topic',
+        name: 'Sample subtopic',
+        questions: [
+          { id: 1, question: 'What is a sample?', answer: 'An example.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true },
+        ],
+      },
+    ],
+  ],
   [/\/admin\/catalog\/writing$/, []],
   [
     /\/admin\/catalog\/subtopics\/pending$/,

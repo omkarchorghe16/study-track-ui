@@ -98,8 +98,8 @@ export class CatalogService {
   }
 
   /** Admin only: the API writes what the role, or one topic of it, is missing, in the background. */
-  startWriting(trackId: number, topicId?: number): Observable<void> {
-    return this.http.post<void>('/api/v1/admin/catalog/writing', { trackId, topicId });
+  startWriting(trackId: number, topicId?: number, topicsOnly?: boolean): Observable<void> {
+    return this.http.post<void>('/api/v1/admin/catalog/writing', { trackId, topicId, topicsOnly });
   }
 
   stopWriting(trackId: number): Observable<void> {

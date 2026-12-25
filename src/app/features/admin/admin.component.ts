@@ -1,6 +1,9 @@
 import { ReportsComponent } from './reports.component';
 import { AiControlsComponent } from './ai-controls.component';
-import { CatalogContentComponent } from './catalog-content.component';
+import { CatalogQuestionsComponent } from './catalog-questions.component';
+import { CatalogRolesComponent } from './catalog-roles.component';
+import { CatalogSubtopicsComponent } from './catalog-subtopics.component';
+import { CatalogTopicsComponent } from './catalog-topics.component';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
@@ -8,9 +11,8 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { CatalogExplanationsComponent } from '../catalog/catalog-explanations.component';
 import { CatalogImportComponent } from '../catalog/catalog-import.component';
 import { QuestionDraftsComponent } from './question-drafts.component';
-import { CatalogVisibilityComponent } from './catalog-visibility.component';
 
-type AdminSection = 'visibility' | 'content' | 'drafts' | 'import' | 'explanations' | 'ai' | 'reports';
+type AdminSection = 'roles' | 'topics' | 'subtopics' | 'questions' | 'drafts' | 'import' | 'explanations' | 'ai' | 'reports';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
 /** Admin tools, chosen from a menu at the top. The API checks the admin right on every call. */
@@ -20,11 +22,13 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
   imports: [
     EmptyStateComponent,
     ShellComponent,
-    CatalogVisibilityComponent,
+    CatalogRolesComponent,
+    CatalogTopicsComponent,
+    CatalogSubtopicsComponent,
+    CatalogQuestionsComponent,
     CatalogImportComponent,
     CatalogExplanationsComponent,
     QuestionDraftsComponent,
-    CatalogContentComponent,
     AiControlsComponent,
     ReportsComponent,
     RouterLink,
@@ -57,11 +61,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
           </nav>
           <div>
             @switch (section()) {
-              @case ('visibility') {
-                <app-catalog-visibility></app-catalog-visibility>
+              @case ('roles') {
+                <app-catalog-roles />
               }
-              @case ('content') {
-                <app-catalog-content></app-catalog-content>
+              @case ('topics') {
+                <app-catalog-topics />
+              }
+              @case ('subtopics') {
+                <app-catalog-subtopics />
+              }
+              @case ('questions') {
+                <app-catalog-questions />
               }
               @case ('ai') {
                 <app-ai-controls></app-ai-controls>
@@ -100,15 +110,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 })
 export class AdminComponent {
   protected readonly menu: readonly { id: AdminSection; label: string }[] = [
-    { id: 'visibility', label: 'Roles and topics' },
-    { id: 'content', label: 'Subtopics & questions' },
+    { id: 'roles', label: 'Roles' },
+    { id: 'topics', label: 'Topics' },
+    { id: 'subtopics', label: 'Subtopics' },
+    { id: 'questions', label: 'Questions' },
     { id: 'drafts', label: 'Add questions' },
     { id: 'import', label: 'Import CSV' },
     { id: 'explanations', label: 'AI explanations' },
     { id: 'ai', label: 'AI switches' },
     { id: 'reports', label: 'Reports' },
   ];
-  protected readonly section = signal<AdminSection>('visibility');
+  protected readonly section = signal<AdminSection>('roles');
   /** Null while the current user is being read. */
   protected readonly isAdmin = signal<boolean | null>(null);
 

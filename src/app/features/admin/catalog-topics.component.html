@@ -1,0 +1,119 @@
+<h2>Topics</h2>
+<p class="text-muted">Topics waiting for approval come first. Learners see a topic once it and its role are approved.</p>
+@if (error()) {
+  <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
+}
+@if (tracks()) {
+  <app-approval-toolbar
+    [total]="waitingIds().length"
+    [selected]="selection.ids().size"
+    [busy]="busy()"
+    (selectAll)="selectAll($event)"
+    (approveSelected)="approve(selected())"
+    (approveAll)="approve(waitingIds())"
+  />
+  <label class="field find"><span>Find a role</span><input #words type="search" (input)="find(words.value)" /></label>
+  @for (track of shown(); track track.id) {
+    <section class="card">
+      <div class="row">
+        <h3>
+          {{ track.name }}
+          @if (!track.visible) {
+            <span class="badge">Role awaiting approval</span>
+          }
+        </h3>
+        <span class="row">
+          <input #name type="text" [attr.aria-label]="'New topic for ' + track.name" placeholder="New topic" maxlength="120" />
+          <button type="button" class="btn btn-small" [attr.aria-label]="'Add topic to ' + track.name" (click)="addTopic(track, name)">
+            Add topic
+          </button>
+        </span>
+      </div>
+      <ul>
+        @for (topic of track.topics; track topic.id) {
+          <li>
+            <div class="row">
+              @if (topic.visible) {
+                <span
+                  >{{ topic.name }} <span class="text-muted">({{ topic.questionCount }} questions) ✓ Approved</span></span
+                >
+              } @else {
+                <label
+                  ><input
+                    type="checkbox"
+                    [attr.aria-label]="'Select ' + topic.name"
+                    [checked]="selection.ids().has(topic.id)"
+                    (change)="selection.toggle(topic.id)"
+                  />
+                  {{ topic.name }} <span class="badge">Awaiting approval</span></label
+                >
+              }
+              <span class="row">
+                @if (topic.visible) {
+                  <button type="button" class="btn btn-small" [attr.aria-label]="'Hide topic ' + topic.name" (click)="hide(topic)">
+                    Hide
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-small btn-primary"
+                    [attr.aria-label]="'Approve topic ' + topic.name"
+                    [disabled]="busy()"
+                    (click)="approve([topic.id])"
+                  >
+                    Approve
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn-small"
+                  [attr.aria-label]="'Generate subtopics for ' + topic.name"
+                  [disabled]="asking() !== null"
+                  (click)="generateSubtopics(topic)"
+                >
+                  @if (asking() === topic.id) {
+                    <span class="spinner" aria-hidden="true"></span> Generating…
+                  } @else {
+                    Generate subtopics
+                  }
+                </button>
+              </span>
+            </div>
+            @if (topicWriting(track.id, topic.id); as state) {
+              @if (state.subtopics.length) {
+                <app-writing-progress
+                  [name]="topic.name"
+                  [subtopics]="state.subtopics"
+                  [running]="state.running || !!writing().get(track.id)?.running"
+                  [listed]="true"
+                  (started)="write(track.id, topic.id)"
+                />
+              }
+            }
+          </li>
+        }
+      </ul>
+      @if (!track.topics.length) {
+        @if (writing().get(track.id); as state) {
+          @if (isRunning(state)) {
+            <p class="text-muted" role="status">Writing topics…</p>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-small"
+              [attr.aria-label]="'Generate topics for ' + track.name"
+              (click)="generateTopics(track.id)"
+            >
+              Generate topics
+            </button>
+          }
+        }
+      }
+    </section>
+  } @empty {
+    <p class="text-muted">No role matches.</p>
+  }
+  <app-pager [total]="matching().length" [(page)]="page" label="roles" />
+} @else if (!error()) {
+  <p class="skeleton" role="status">Loading…</p>
+}

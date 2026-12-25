@@ -47,8 +47,8 @@ export class WritingStatusService {
   }
 
   /** Each press is its own job in the API, so several run side by side. */
-  start(trackId: number, topicId?: number): void {
-    this.follow(this.catalogService.startWriting(trackId, topicId), 'Could not start writing.');
+  start(trackId: number, topicId?: number, topicsOnly?: boolean): void {
+    this.follow(this.catalogService.startWriting(trackId, topicId, topicsOnly), 'Could not start writing.');
   }
 
   stop(trackId: number): void {

@@ -1,0 +1,146 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Observable } from 'rxjs';
+import { AdminCatalogTopic, AdminCatalogTrack, TopicWriting } from '../../core/models/catalog.models';
+import { AdminService } from '../../core/services/admin.service';
+import { apiErrorMessage } from '../../core/services/api-error';
+import { CatalogDraftsService } from '../../core/services/catalog-drafts.service';
+import { CatalogService } from '../../core/services/catalog.service';
+import { ToastService } from '../../core/services/toast.service';
+import { WritingStatusService, isWriting } from '../../core/services/writing-status.service';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
+import { ApprovalToolbarComponent } from './approval-toolbar.component';
+import { createSelection } from './selection';
+import { WritingProgressComponent } from './writing-progress.component';
+
+/** Topics under their role: roles with topics waiting for approval first, then newest first. */
+@Component({
+  selector: 'app-catalog-topics',
+  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent, WritingProgressComponent],
+  templateUrl: './catalog-topics.component.html',
+  styleUrl: './catalog-topics.component.scss',
+})
+export class CatalogTopicsComponent {
+  private readonly adminService = inject(AdminService);
+  private readonly catalogService = inject(CatalogService);
+  private readonly draftsService = inject(CatalogDraftsService);
+  private readonly toastService = inject(ToastService);
+  private readonly status = inject(WritingStatusService);
+
+  protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
+  protected readonly search = signal('');
+  protected readonly page = signal(0);
+  protected readonly matching = computed(() => {
+    const words = this.search().trim().toLowerCase();
+    return (this.tracks() ?? []).filter((track) => track.name.toLowerCase().includes(words));
+  });
+  protected readonly shown = computed(() => pageOf(this.matching(), this.page()));
+  protected readonly waitingIds = computed(() =>
+    (this.tracks() ?? []).flatMap((track) => track.topics.filter((topic) => !topic.visible).map((topic) => topic.id)),
+  );
+  protected readonly selection = createSelection();
+  protected readonly selected = computed(() => [...this.selection.ids()]);
+  protected readonly busy = signal(false);
+  /** The topic whose subtopics the AI is being asked for. */
+  protected readonly asking = signal<number | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly writing = this.status.states;
+  protected readonly isRunning = isWriting;
+
+  constructor() {
+    this.load();
+    this.status.refresh();
+    effect(() => {
+      if (this.status.saved()) {
+        untracked(() => this.load());
+      }
+    });
+  }
+
+  protected load(): void {
+    this.error.set(null);
+    this.catalogService.listCatalogVisibility().subscribe({
+      next: (tracks) => {
+        const waits = (track: AdminCatalogTrack) => Number(track.topics.some((topic) => !topic.visible));
+        this.tracks.set(
+          tracks
+            .map((track) => ({ ...track, topics: [...track.topics].sort((a, b) => Number(a.visible) - Number(b.visible) || b.id - a.id) }))
+            .sort((a, b) => waits(b) - waits(a) || b.id - a.id),
+        );
+      },
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the topics.')),
+    });
+  }
+
+  protected find(words: string): void {
+    this.search.set(words);
+    this.page.set(0);
+  }
+
+  protected topicWriting(trackId: number, topicId: number): TopicWriting | undefined {
+    return this.writing()
+      .get(trackId)
+      ?.topics.find((topic) => topic.topicId === topicId);
+  }
+
+  protected selectAll(all: boolean): void {
+    this.selection.set(all ? this.waitingIds() : []);
+  }
+
+  protected approve(ids: number[]): void {
+    this.save(this.adminService.approveTopics(ids), ids.length === 1 ? 'Topic approved.' : `${ids.length} topics approved.`);
+  }
+
+  protected hide(topic: AdminCatalogTopic): void {
+    this.save(this.catalogService.setTopicVisible(topic.id, false), `${topic.name} is now hidden.`);
+  }
+
+  protected addTopic(track: AdminCatalogTrack, field: HTMLInputElement): void {
+    const name = field.value.trim();
+    if (name) {
+      this.save(this.catalogService.addTopic(track.id, name, null), `${name} added.`);
+      field.value = '';
+    }
+  }
+
+  protected generateTopics(trackId: number): void {
+    this.status.start(trackId, undefined, true);
+  }
+
+  protected write(trackId: number, topicId: number): void {
+    this.status.start(trackId, topicId);
+  }
+
+  protected generateSubtopics(topic: AdminCatalogTopic): void {
+    this.asking.set(topic.id);
+    this.draftsService.addMissingSubtopics(topic.id).subscribe({
+      next: (names) => {
+        this.asking.set(null);
+        const found = names.length === 1 ? 'new subtopic waits' : 'new subtopics wait';
+        this.toastService.showSuccess(`${topic.name}: ${names.length} ${found} for approval on the Subtopics tab.`);
+        this.status.refresh();
+      },
+      error: (error: unknown) => {
+        this.asking.set(null);
+        this.toastService.showError(apiErrorMessage(error, 'Could not write subtopics.'));
+      },
+    });
+  }
+
+  private save(change: Observable<void>, done: string): void {
+    this.busy.set(true);
+    change.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.selection.set([]);
+        this.toastService.showSuccess(done);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toastService.showError(apiErrorMessage(error, 'Could not save the change.'));
+        this.load();
+      },
+    });
+  }
+}

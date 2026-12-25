@@ -1,0 +1,89 @@
+<app-pending-subtopics (changed)="refresh()" />
+<h2>Subtopics</h2>
+<p class="text-muted">
+  Pick a role and a topic to see its subtopics. Untick one to hide it from learners; deleting removes it from the catalog for good.
+</p>
+@if (error()) {
+  <app-error-banner [message]="error()" />
+}
+<app-catalog-topic-picker [tracks]="tracks()" (topicChange)="selectTopic($event)" />
+<app-write-progress />
+
+@if (topicId() !== null) {
+  @if (content(); as subtopics) {
+    <div class="row">
+      <p class="text-muted">{{ topicName() }}: {{ subtopics.length }} subtopics</p>
+      <button type="button" class="btn btn-small btn-primary" [disabled]="asking()" (click)="generateSubtopics()">
+        @if (asking()) {
+          <span class="spinner" aria-hidden="true"></span> Generating…
+        } @else {
+          Generate subtopics
+        }
+      </button>
+    </div>
+    @for (subtopic of subtopics; track subtopic.catalogSubtopicId) {
+      <section class="card">
+        <div class="row">
+          @if (subtopic.pending) {
+            <span
+              >{{ subtopic.path }} <span class="badge">Awaiting approval</span>
+              <span class="text-muted">({{ subtopic.questions.length }} questions)</span></span
+            >
+          } @else {
+            <label [class.off]="!subtopic.visible"
+              ><input #shown type="checkbox" [checked]="subtopic.visible" (change)="showSubtopic(subtopic, shown.checked)" />
+              {{ subtopic.path }}
+              <span class="text-muted"
+                >({{ subtopic.questions.length }} {{ subtopic.questions.length === 1 ? 'question' : 'questions' }})</span
+              ></label
+            >
+          }
+          <span class="row">
+            @if (subtopic.pending) {
+              <button
+                type="button"
+                class="btn btn-small btn-primary"
+                [attr.aria-label]="'Approve subtopic ' + subtopic.path"
+                (click)="showSubtopic(subtopic, true)"
+              >
+                Approve
+              </button>
+            }
+            @if (isLeaf(subtopic)) {
+              <button
+                type="button"
+                class="btn btn-small"
+                [attr.aria-label]="'Generate questions for ' + subtopic.path"
+                [disabled]="!!writer.job()"
+                (click)="generateQuestions(subtopic)"
+              >
+                @if (writer.job()?.current === subtopic.catalogSubtopicId) {
+                  <span class="spinner" aria-hidden="true"></span> Generating…
+                } @else {
+                  Generate questions
+                }
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-small btn-danger"
+              [attr.aria-label]="'Delete subtopic ' + subtopic.path"
+              (click)="doomed.set(subtopic)"
+            >
+              Delete
+            </button>
+          </span>
+        </div>
+      </section>
+    }
+  } @else if (!error()) {
+    <p class="skeleton" role="status">Loading…</p>
+  }
+}
+<app-confirm-dialog
+  [open]="!!doomed()"
+  heading="Delete from the catalog?"
+  [message]="doomed()?.path ?? ''"
+  (confirmed)="deleteDoomed()"
+  (cancelled)="doomed.set(null)"
+></app-confirm-dialog>

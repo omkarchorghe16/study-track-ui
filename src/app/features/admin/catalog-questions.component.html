@@ -1,0 +1,124 @@
+<h2>
+  Questions waiting for approval
+  @if (pending()) {
+    ({{ waitingCount() }})
+  }
+</h2>
+<p class="text-muted">New AI-written questions stay hidden from learners until approved. AI answers can be wrong.</p>
+@if (error()) {
+  <app-error-banner [message]="error()" [retryable]="true" (retry)="reload()" />
+}
+@if (pending(); as groups) {
+  <app-approval-toolbar
+    [total]="waitingCount()"
+    [selected]="selectedCount()"
+    [busy]="busy()"
+    (selectAll)="selectAll($event)"
+    (approveSelected)="approveSelected()"
+    (approveAll)="approve(groups)"
+  />
+  @for (group of shown(); track group.catalogSubtopicId) {
+    <section class="card">
+      <div class="row">
+        <label
+          ><input
+            type="checkbox"
+            [attr.aria-label]="'Select ' + group.name + ' in ' + group.topic"
+            [checked]="selection.ids().has(group.catalogSubtopicId)"
+            (change)="selection.toggle(group.catalogSubtopicId)"
+          />
+          <strong>{{ group.name }}</strong>
+          <span class="text-muted">{{ group.role }} › {{ group.topic }} · {{ group.questions.length }} waiting</span></label
+        >
+        <button
+          type="button"
+          class="btn btn-small btn-primary"
+          [attr.aria-label]="'Approve questions of ' + group.name"
+          [disabled]="busy()"
+          (click)="approve([group])"
+        >
+          Approve
+        </button>
+      </div>
+      <details>
+        <summary [attr.aria-label]="'Read the questions of ' + group.name">Read the questions</summary>
+        <ol>
+          @for (question of group.questions; track question.id) {
+            <li>
+              <strong>{{ question.question }}</strong>
+              <div class="text-muted">{{ question.answer }}</div>
+              <button
+                type="button"
+                class="btn btn-small btn-danger"
+                [attr.aria-label]="'Delete question: ' + question.question"
+                [disabled]="busy()"
+                (click)="reject(question.id)"
+              >
+                Delete
+              </button>
+            </li>
+          }
+        </ol>
+      </details>
+    </section>
+  }
+  <app-pager [total]="groups.length" [(page)]="page" label="subtopics" />
+} @else if (!error()) {
+  <p class="skeleton" role="status">Loading…</p>
+}
+
+<h2>Questions by topic</h2>
+<app-catalog-topic-picker [tracks]="tracks()" (topicChange)="selectTopic($event)" />
+<app-write-progress />
+<p><button type="button" class="btn btn-small" (click)="sendToMyTopics()">Send new questions to my topics</button></p>
+@if (topicId() !== null) {
+  @if (content()) {
+    <p>
+      <button type="button" class="btn btn-small btn-primary" [disabled]="!!writer.job() || !leaves().length" (click)="generateAll()">
+        Generate questions for every subtopic
+      </button>
+    </p>
+    @for (subtopic of leaves(); track subtopic.catalogSubtopicId) {
+      <section class="card">
+        <div class="row">
+          <span
+            >{{ subtopic.path }}
+            <span class="text-muted">({{ subtopic.questions.length }} questions, {{ waitingIn(subtopic) }} waiting)</span></span
+          >
+          <button
+            type="button"
+            class="btn btn-small"
+            [attr.aria-label]="'Generate questions for ' + subtopic.path"
+            [disabled]="!!writer.job()"
+            (click)="generate(subtopic)"
+          >
+            @if (writer.job()?.current === subtopic.catalogSubtopicId) {
+              <span class="spinner" aria-hidden="true"></span> Generating…
+            } @else {
+              Generate questions
+            }
+          </button>
+        </div>
+        @if (subtopic.questions.length) {
+          <details>
+            <summary [attr.aria-label]="'Read the questions of all of ' + subtopic.path">Read the questions</summary>
+            <ol>
+              @for (question of subtopic.questions; track question.id) {
+                <li>
+                  {{ question.question }}
+                  @if (question.draft) {
+                    <span class="badge">Awaiting approval</span>
+                  }
+                </li>
+              }
+            </ol>
+          </details>
+        }
+      </section>
+    } @empty {
+      <p class="text-muted">This topic has no subtopics yet.</p>
+    }
+  } @else if (!error()) {
+    <p class="skeleton" role="status">Loading…</p>
+  }
+}

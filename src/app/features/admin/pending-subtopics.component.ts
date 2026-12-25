@@ -6,26 +6,39 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { QuestionWriterService } from '../../core/services/question-writer.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ApprovalToolbarComponent } from './approval-toolbar.component';
+import { createSelection } from './selection';
 
 /** Everything waiting for the admin's approval, shown first whatever role and topic are picked. */
 @Component({
   selector: 'app-pending-subtopics',
-  imports: [ConfirmDialogComponent],
+  imports: [ApprovalToolbarComponent, ConfirmDialogComponent],
   template: `
     @if (pending().length) {
       <section class="card waiting" aria-labelledby="waiting-heading">
-        <div class="row">
-          <h2 id="waiting-heading">Waiting for approval ({{ pending().length }})</h2>
-          <button type="button" class="btn btn-primary btn-small" [disabled]="busy()" (click)="approve(pending())">Approve all</button>
-        </div>
-        <p class="text-muted">New subtopics stay hidden from learners until approved. Their questions come with them.</p>
+        <h2 id="waiting-heading">Waiting for approval ({{ pending().length }})</h2>
+        <p class="text-muted">New subtopics stay hidden from learners until approved.</p>
+        <app-approval-toolbar
+          [total]="pending().length"
+          [selected]="selection.ids().size"
+          [busy]="busy()"
+          (selectAll)="selectAll($event)"
+          (approveSelected)="approveSelected()"
+          (approveAll)="approve(pending())"
+        />
         <!-- Focusable so that the keyboard can scroll a long list. -->
         <ul tabindex="0" aria-labelledby="waiting-heading">
           @for (each of pending(); track each.catalogSubtopicId) {
             <li class="row">
-              <span
-                ><strong>{{ each.name }}</strong>
-                <span class="text-muted">{{ each.role }} › {{ each.topic }} · {{ each.questions }} questions</span></span
+              <label
+                ><input
+                  type="checkbox"
+                  [attr.aria-label]="'Select ' + each.name + ' in ' + each.topic"
+                  [checked]="selection.ids().has(each.catalogSubtopicId)"
+                  (change)="selection.toggle(each.catalogSubtopicId)"
+                />
+                <strong>{{ each.name }}</strong>
+                <span class="text-muted">{{ each.role }} › {{ each.topic }} · {{ each.questions }} questions</span></label
               >
               <span class="row">
                 <button
@@ -103,6 +116,7 @@ export class PendingSubtopicsComponent {
   protected readonly pending = signal<PendingSubtopic[]>([]);
   protected readonly doomed = signal<PendingSubtopic | null>(null);
   protected readonly busy = signal(false);
+  protected readonly selection = createSelection();
 
   constructor() {
     this.reload();
@@ -121,6 +135,14 @@ export class PendingSubtopicsComponent {
     });
   }
 
+  protected selectAll(all: boolean): void {
+    this.selection.set(all ? this.pending().map((each) => each.catalogSubtopicId) : []);
+  }
+
+  protected approveSelected(): void {
+    this.approve(this.pending().filter((each) => this.selection.ids().has(each.catalogSubtopicId)));
+  }
+
   protected approve(subtopics: PendingSubtopic[]): void {
     const done = subtopics.length === 1 ? `“${subtopics[0].name}” approved.` : `${subtopics.length} subtopics approved.`;
     this.run(this.adminService.approveSubtopics(subtopics.map((each) => each.catalogSubtopicId)), done);
@@ -136,6 +158,7 @@ export class PendingSubtopicsComponent {
     change.subscribe({
       next: () => {
         this.busy.set(false);
+        this.selection.set([]);
         this.toastService.showSuccess(done);
         this.reload();
         this.changed.emit();

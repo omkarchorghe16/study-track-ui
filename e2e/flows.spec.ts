@@ -86,7 +86,10 @@ test('a mock interview asks without answers and then reviews', async ({ page }) 
 });
 
 for (const [section, heading] of [
-  ['Subtopics & questions', 'Subtopics and questions'],
+  ['Roles', 'Roles'],
+  ['Topics', 'Topics'],
+  ['Subtopics', 'Subtopics'],
+  ['Questions', 'Questions by topic'],
   ['AI switches', 'AI switches and limit'],
   ['Reports', 'Reported answers'],
 ]) {
@@ -94,8 +97,8 @@ for (const [section, heading] of [
     const errors = collectErrors(page);
     await page.goto('/admin');
     await page.getByRole('button', { name: section, exact: true }).click();
-    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await expect(page.locator('.skeleton')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(page.locator('.skeleton:visible')).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -152,7 +155,7 @@ test('both side menus can be minimised, and stay so after a reload', async ({ pa
 
 test('what waits for approval is shown first on both admin pages', async ({ page }) => {
   await page.goto('/admin');
-  for (const section of ['Subtopics & questions', 'Add questions']) {
+  for (const section of ['Subtopics', 'Add questions']) {
     await page.getByRole('button', { name: section, exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Waiting for approval (1)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve all' })).toBeVisible();

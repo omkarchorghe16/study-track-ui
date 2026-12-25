@@ -4,8 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
 import { AiControlsComponent } from './ai-controls.component';
 import { ToastService } from '../../core/services/toast.service';
-import { CatalogContentComponent } from './catalog-content.component';
-import { CatalogVisibilityComponent } from './catalog-visibility.component';
+import { CatalogQuestionsComponent } from './catalog-questions.component';
+import { CatalogRolesComponent } from './catalog-roles.component';
+import { CatalogSubtopicsComponent } from './catalog-subtopics.component';
 
 describe('admin tools', () => {
   let http: HttpTestingController;
@@ -48,16 +49,17 @@ describe('admin tools', () => {
     http.expectOne('/api/v1/admin/ai').flush(controls);
   });
 
-  it('shows nothing until a role and topic are picked, then adds questions and asks before deleting', () => {
-    const fixture = TestBed.createComponent(CatalogContentComponent);
+  const visibility = '/api/v1/admin/catalog/visibility';
+  const question = { id: 7, question: 'Why?', answer: 'Because.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true };
+  const button = (page: HTMLElement, label: string) => page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  it('shows no subtopics until a role and topic are picked, then asks before deleting', () => {
+    const fixture = TestBed.createComponent(CatalogSubtopicsComponent);
     http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
-    http
-      .expectOne('/api/v1/admin/catalog/visibility')
-      .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java', questionCount: 1 }] }]);
+    http.expectOne(visibility).flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java', questionCount: 1 }] }]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const [role, topicSelect] = Array.from(page.querySelectorAll('select'));
-    expect(role.selectedOptions[0].textContent).toBe('Select role');
+    const [role, topic] = Array.from(page.querySelectorAll('select'));
     expect(page.querySelector('section')).toBeNull();
     const pick = (select: HTMLSelectElement, value: string) => {
       select.value = value;
@@ -65,87 +67,68 @@ describe('admin tools', () => {
       fixture.detectChanges();
     };
     pick(role, '1');
-    expect(page.querySelector('section')!.textContent).toContain('Java');
-    pick(topicSelect, '9');
-    http.expectOne('/api/v1/admin/catalog/topics/9/content').flush([
-      {
-        catalogSubtopicId: 3,
-        path: 'Basics',
-        visible: true,
-        questions: [{ id: 7, question: 'Why?', answer: 'Because.', difficulty: 'EASY', type: 'THEORY', draft: false, visible: true }],
-      },
-    ]);
+    pick(topic, '9');
+    const content = '/api/v1/admin/catalog/topics/9/content';
+    http.expectOne(content).flush([{ catalogSubtopicId: 3, path: 'Basics', visible: true, questions: [] }]);
     fixture.detectChanges();
 
-    expect(page.textContent).toContain('(1 question)');
-    expect(page.textContent).not.toContain('Why?');
-    const buttons = () => Array.from(page.querySelectorAll('button'));
-    page.querySelector<HTMLButtonElement>('button[aria-label="Add questions to Basics"]')!.click();
-    http.expectOne('/api/v1/admin/catalog/subtopics/3/drafts').flush([{ id: 8 }, { id: 9 }]);
-    fixture.detectChanges();
-    http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
-    expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Basics: 2 new questions added.');
-    http
-      .expectOne('/api/v1/admin/catalog/visibility')
-      .flush([{ id: 1, name: 'Developer', visible: true, topics: [{ id: 9, name: 'Java' }] }]);
-    http
-      .expectOne('/api/v1/admin/catalog/topics/9/content')
-      .flush([{ catalogSubtopicId: 3, path: 'Basics', visible: true, questions: [] }]);
-    fixture.detectChanges();
-    buttons()
-      .find((button) => button.textContent!.trim() === 'Delete')!
-      .click();
+    button(page, 'Delete subtopic Basics').click();
     fixture.detectChanges();
     http.expectNone('/api/v1/admin/catalog/subtopics/3');
-
-    buttons()
-      .find((button) => button.closest('app-confirm-dialog') && button.textContent!.trim() === 'Delete')!
+    Array.from(page.querySelectorAll('button'))
+      .find((each) => each.closest('app-confirm-dialog') && each.textContent!.trim() === 'Delete')!
       .click();
     http.expectOne({ method: 'DELETE', url: '/api/v1/admin/catalog/subtopics/3' }).flush(null);
-    http.expectOne('/api/v1/admin/catalog/topics/9/content').flush([]);
+    http.expectOne(content).flush([]);
     http.expectOne('/api/v1/admin/catalog/subtopics/pending').flush([]);
   });
 
-  it('expands only the roles with something left to approve', () => {
-    const fixture = TestBed.createComponent(CatalogVisibilityComponent);
-    http.expectOne('/api/v1/admin/catalog/writing').flush([]);
-    const topic = (id: number, visible: boolean) => ({ id, name: `Topic ${id}`, visible, questionCount: 0 });
-    http.expectOne('/api/v1/admin/catalog/visibility').flush([
-      { id: 1, name: 'Done', visible: true, topics: [topic(1, true)] },
-      { id: 2, name: 'Waiting', visible: true, topics: [topic(2, false)] },
-    ]);
-    fixture.detectChanges();
-
-    const page = fixture.nativeElement as HTMLElement;
-    const roles = () => Array.from(page.querySelectorAll('button[aria-expanded]'), (button) => button.getAttribute('aria-expanded'));
-    expect(roles()).toEqual(['true', 'false']);
-    page.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')[1].click();
-    fixture.detectChanges();
-    expect(roles()).toEqual(['true', 'true']);
-  });
-
-  it('saves an approval only when Approve is pressed', () => {
-    const fixture = TestBed.createComponent(CatalogVisibilityComponent);
-    http.expectOne('/api/v1/admin/catalog/writing').flush([]);
-    const tracks = (visible: boolean) => [{ id: 1, name: 'New role', visible, topics: [] }];
-    http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(false));
+  it('approves the waiting questions of the ticked subtopics only', () => {
+    const fixture = TestBed.createComponent(CatalogQuestionsComponent);
+    const group = (id: number, name: string) => ({
+      catalogSubtopicId: id,
+      role: 'Developer',
+      topic: 'Java',
+      name,
+      questions: [{ ...question, id: id * 10 }],
+    });
+    http.expectOne('/api/v1/admin/catalog/drafts/pending').flush([group(1, 'Records'), group(2, 'Streams')]);
+    http.expectOne(visibility).flush([]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const approve = () => page.querySelector<HTMLButtonElement>('button[aria-label="Approve role New role"]');
 
-    expect(approve()).toBeNull();
-    page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    page.querySelector<HTMLInputElement>('input[aria-label="Select Streams in Java"]')!.click();
     fixture.detectChanges();
-    http.expectNone('/api/v1/admin/catalog/tracks/1');
-    approve()!.click();
-    http.expectOne('/api/v1/admin/catalog/tracks/1').flush(null);
-    http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(true));
-    fixture.detectChanges();
-    expect(approve()).toBeNull();
+    Array.from(page.querySelectorAll('button'))
+      .find((each) => each.textContent!.trim() === 'Approve selected (1)')!
+      .click();
+    const approval = http.expectOne('/api/v1/admin/catalog/drafts/approve');
+    expect(approval.request.body).toEqual({ ids: [20] });
+    approval.flush({ approved: 1, added: 0 });
+    http.expectOne('/api/v1/admin/catalog/drafts/pending').flush([]);
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Question approved.');
   });
 
-  it('writes what a role is missing and ticks the subtopics saved', () => {
-    const fixture = TestBed.createComponent(CatalogVisibilityComponent);
+  it('lists waiting roles first, newest first, and approves all of them', () => {
+    const fixture = TestBed.createComponent(CatalogRolesComponent);
+    http.expectOne('/api/v1/admin/catalog/writing').flush([]);
+    const role = (id: number, visible: boolean) => ({ id, name: `Role ${id}`, visible, topics: [] });
+    http.expectOne(visibility).flush([role(1, false), role(2, true), role(3, false)]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(Array.from(page.querySelectorAll('section strong'), (each) => each.textContent)).toEqual(['Role 3', 'Role 1', 'Role 2']);
+    Array.from(page.querySelectorAll('button'))
+      .find((each) => each.textContent!.trim() === 'Approve all')!
+      .click();
+    const approval = http.expectOne('/api/v1/admin/catalog/tracks/approve');
+    expect(approval.request.body).toEqual({ ids: [3, 1] });
+    approval.flush(null);
+    http.expectOne(visibility).flush([role(1, true)]);
+  });
+
+  it('writes what a role is missing and can stop it', () => {
+    const fixture = TestBed.createComponent(CatalogRolesComponent);
     const state = (running: boolean) => [
       {
         trackId: 1,
@@ -169,9 +152,6 @@ describe('admin tools', () => {
       .flush([{ id: 1, name: 'Tester', visible: false, topics: [{ id: 4, name: 'Basics', visible: true, questionCount: 3 }] }]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const ticks = () => Array.from(page.querySelectorAll<HTMLInputElement>('details input'), (input) => input.checked);
-    expect(ticks()).toEqual([true, false]);
-
     page.querySelector<HTMLButtonElement>('button[aria-label="Write 1 pending for Tester"]')!.click();
     const start = http.expectOne({ method: 'POST', url: '/api/v1/admin/catalog/writing' });
     expect(start.request.body).toEqual({ trackId: 1 });
