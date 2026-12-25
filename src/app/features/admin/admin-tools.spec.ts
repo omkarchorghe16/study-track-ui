@@ -108,7 +108,7 @@ describe('admin tools', () => {
 
   it('expands only the roles with something left to approve', () => {
     const fixture = TestBed.createComponent(CatalogVisibilityComponent);
-    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
+    http.expectOne('/api/v1/admin/catalog/writing').flush([]);
     const topic = (id: number, visible: boolean) => ({ id, name: `Topic ${id}`, visible, questionCount: 0 });
     http.expectOne('/api/v1/admin/catalog/visibility').flush([
       { id: 1, name: 'Done', visible: true, topics: [topic(1, true)] },
@@ -126,7 +126,7 @@ describe('admin tools', () => {
 
   it('saves an approval only when Approve is pressed', () => {
     const fixture = TestBed.createComponent(CatalogVisibilityComponent);
-    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
+    http.expectOne('/api/v1/admin/catalog/writing').flush([]);
     const tracks = (visible: boolean) => [{ id: 1, name: 'New role', visible, topics: [] }];
     http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(false));
     fixture.detectChanges();
@@ -142,6 +142,45 @@ describe('admin tools', () => {
     http.expectOne('/api/v1/admin/catalog/visibility').flush(tracks(true));
     fixture.detectChanges();
     expect(approve()).toBeNull();
+  });
+
+  it('writes what a role is missing and ticks the subtopics saved', () => {
+    const fixture = TestBed.createComponent(CatalogVisibilityComponent);
+    const state = (running: boolean) => [
+      {
+        trackId: 1,
+        running,
+        message: null,
+        topics: [
+          {
+            topicId: 4,
+            running: false,
+            subtopics: [
+              { id: 7, name: 'Saved one', questions: 3, writing: false },
+              { id: 8, name: 'Left one', questions: 0, writing: running },
+            ],
+          },
+        ],
+      },
+    ];
+    http.expectOne('/api/v1/admin/catalog/writing').flush(state(false));
+    http
+      .expectOne('/api/v1/admin/catalog/visibility')
+      .flush([{ id: 1, name: 'Tester', visible: false, topics: [{ id: 4, name: 'Basics', visible: true, questionCount: 3 }] }]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const ticks = () => Array.from(page.querySelectorAll<HTMLInputElement>('details input'), (input) => input.checked);
+    expect(ticks()).toEqual([true, false]);
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Write pending questions for Tester"]')!.click();
+    const start = http.expectOne({ method: 'POST', url: '/api/v1/admin/catalog/writing' });
+    expect(start.request.body).toEqual({ trackId: 1 });
+    start.flush(null);
+    http.expectOne('/api/v1/admin/catalog/writing').flush(state(true));
+    fixture.detectChanges();
+
+    expect(page.querySelector('button[aria-label="Stop writing Tester"]')).not.toBeNull();
+    fixture.destroy();
   });
 
   it('lists roles by department when the dialog opens and adds the picked ones', () => {
@@ -169,9 +208,8 @@ describe('admin tools', () => {
 
     const add = http.expectOne('/api/v1/admin/catalog/roles');
     expect(add.request.body).toEqual({ roles: [{ name: 'Data Scientist', department: 'Data and AI' }] });
-    add.flush([{ id: 5, name: 'Data Scientist', status: 'PENDING', active: true }]);
+    add.flush([{ id: 5, name: 'Data Scientist' }]);
     expect(closed).toHaveBeenCalled();
-    http.expectOne('/api/v1/admin/catalog/roles/progress').flush([]);
   });
 
   it('selects all, including AI suggestions, and saves them in one call', () => {

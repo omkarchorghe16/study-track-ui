@@ -4,7 +4,6 @@ import { Subscription } from 'rxjs';
 import { CatalogRole } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
-import { RoleProgressService } from '../../core/services/role-progress.service';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { RoleSuggestBoxComponent } from './role-suggest-box.component';
@@ -17,7 +16,7 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
   return [...groups].map(([name, grouped]) => ({ name, roles: grouped }));
 }
 
-/** Pick listed or AI-suggested roles, by department; they are saved at once and the AI writes their topics afterwards. */
+/** Pick listed or AI-suggested roles, by department; they are only saved; their topics are written when asked. */
 @Component({
   selector: 'app-add-roles-dialog',
   imports: [DialogComponent, ErrorBannerComponent, RoleSuggestBoxComponent],
@@ -31,7 +30,7 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
       }
       @if (roles()) {
         <p class="text-muted">
-          Roles are saved first, then the AI writes their topics in the background. Approve them to show them to learners.
+          Adding only saves the roles. Then press “Write topics and questions” next to a role, and approve it to show it to learners.
         </p>
         @if (everyRole().length) {
           <label class="all">
@@ -123,7 +122,6 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
 })
 export class AddRolesDialogComponent {
   private readonly catalogService = inject(CatalogService);
-  private readonly progressService = inject(RoleProgressService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly open = input(false);
@@ -217,7 +215,7 @@ export class AddRolesDialogComponent {
     }
   }
 
-  /** One call saves every picked role; the popup then closes and the progress panel takes over. */
+  /** One call saves every picked role, and the popup closes. */
   protected submit(): void {
     const roles = this.everyRole().filter((role) => this.selected().has(role.name));
     this.error.set(null);
@@ -226,9 +224,8 @@ export class AddRolesDialogComponent {
       .addRoles(roles)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (saved) => {
+        next: () => {
           this.saving.set(false);
-          this.progressService.follow(saved);
           this.added.emit();
           this.closed.emit();
         },

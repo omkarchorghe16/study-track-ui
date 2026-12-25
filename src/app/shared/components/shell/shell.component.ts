@@ -5,7 +5,6 @@ import { LayoutPreferencesService } from '../../../core/services/layout-preferen
 import { UsersService } from '../../../core/services/users.service';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
-import { RoleProgressComponent } from '../role-progress/role-progress.component';
 
 interface NavLink {
   path: string;
@@ -17,7 +16,7 @@ interface NavLink {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, ToastHostComponent, CommandPaletteComponent, RoleProgressComponent],
+  imports: [RouterLink, RouterLinkActive, ToastHostComponent, CommandPaletteComponent],
   host: { '[class.focus]': 'focus()' },
   template: `
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -74,7 +73,6 @@ interface NavLink {
     </div>
     <app-command-palette #palette></app-command-palette>
     <app-toast-host></app-toast-host>
-    <app-role-progress />
   `,
   styles: [
     `

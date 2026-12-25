@@ -2,7 +2,15 @@ import { SyncResult } from '../models/admin.models';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { AdminCatalogTrack, CatalogImportResult, CatalogTopic, CatalogTrack, CatalogRole, RoleProgress } from '../models/catalog.models';
+import {
+  AdminCatalogTrack,
+  CatalogImportResult,
+  CatalogTopic,
+  CatalogTrack,
+  CatalogRole,
+  AddedRole,
+  RoleWriting,
+} from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
 const CATALOG_URL = '/api/v1/catalog';
@@ -73,17 +81,23 @@ export class CatalogService {
     return this.http.get<CatalogRole[]>('/api/v1/admin/catalog/roles');
   }
 
-  /** Admin only: saves the roles, hidden; the API writes their topics afterwards. */
-  addRoles(roles: CatalogRole[]): Observable<RoleProgress[]> {
-    return this.http.post<RoleProgress[]>('/api/v1/admin/catalog/roles', { roles });
+  /** Admin only: saves the roles, hidden and without topics. */
+  addRoles(roles: CatalogRole[]): Observable<AddedRole[]> {
+    return this.http.post<AddedRole[]>('/api/v1/admin/catalog/roles', { roles });
   }
 
-  listRoleProgress(): Observable<RoleProgress[]> {
-    return this.http.get<RoleProgress[]>('/api/v1/admin/catalog/roles/progress');
+  /** Admin only: what each role has saved and what is being written. */
+  listWriting(): Observable<RoleWriting[]> {
+    return this.http.get<RoleWriting[]>('/api/v1/admin/catalog/writing');
   }
 
-  retryRoleTopics(id: number): Observable<RoleProgress> {
-    return this.http.post<RoleProgress>(`/api/v1/admin/catalog/roles/${id}/topics`, null);
+  /** Admin only: the API writes what the role, or one topic of it, is missing, in the background. */
+  startWriting(trackId: number, topicId?: number): Observable<void> {
+    return this.http.post<void>('/api/v1/admin/catalog/writing', { trackId, topicId });
+  }
+
+  stopWriting(trackId: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/admin/catalog/writing/${trackId}`);
   }
 
   /** Admin only: roles the AI proposes for a question; nothing is saved. */

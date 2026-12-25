@@ -38,14 +38,31 @@ export interface AdminCatalogTopic {
   questionCount: number;
 }
 
-/** A role whose topics are still being written, or could not be. */
-export interface RoleProgress {
+export interface AddedRole {
   id: number;
   name: string;
-  status: 'PENDING' | 'FAILED';
-  message?: string;
-  /** The API has it queued; a pending role that is not can be retried. */
-  active: boolean;
+}
+
+export interface SubtopicWriting {
+  id: number;
+  name: string;
+  /** Published questions saved in the database. */
+  questions: number;
+  writing: boolean;
+}
+
+export interface TopicWriting {
+  topicId: number;
+  running: boolean;
+  subtopics: SubtopicWriting[];
+}
+
+/** What a role has saved and what is being written for it. */
+export interface RoleWriting {
+  trackId: number;
+  running: boolean;
+  message: string | null;
+  topics: TopicWriting[];
 }
 
 export interface AdminCatalogTrack {
