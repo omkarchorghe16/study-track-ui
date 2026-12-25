@@ -24,8 +24,7 @@ describe('quick notes', () => {
 
   it('creates a new note when its field is left, then sends what was typed during the save', () => {
     const { http, fixture, page } = open([]);
-    page.querySelector<HTMLButtonElement>('.btn-primary')!.click();
-    fixture.detectChanges();
+    expect(page.querySelectorAll('textarea').length).toBe(6);
 
     const body = write(page, 'Learn');
     body.dispatchEvent(new Event('blur'));
@@ -43,14 +42,15 @@ describe('quick notes', () => {
     http.verify();
   });
 
-  it('saves a tick at once and moves the note below the open ones', () => {
-    const { http, fixture, page } = open([note(1, 'First', false), note(2, 'Second', false)]);
+  it('saves a tick at once and leaves the note in its square, oldest first', () => {
+    // The API lists the newest first.
+    const { http, fixture, page } = open([note(2, 'Second', false), note(1, 'First', false)]);
 
     page.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     fixture.detectChanges();
 
-    expect(http.expectOne('/api/v1/notes/1').request.body.done).toBe(true);
-    const titles = [...page.querySelectorAll<HTMLInputElement>('.title')].map((input) => input.value);
-    expect(titles).toEqual(['Second', 'First']);
+    expect(http.expectOne('/api/v1/notes/1').request.body).toEqual({ title: '', body: 'First', done: true });
+    const bodies = [...page.querySelectorAll('textarea')].map((box) => box.value);
+    expect(bodies).toEqual(['First', 'Second', '', '', '', '']);
   });
 });

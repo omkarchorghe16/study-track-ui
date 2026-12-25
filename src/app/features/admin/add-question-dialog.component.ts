@@ -40,6 +40,9 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
     </app-dialog>
   `,
   styles: `
+    textarea {
+      font-family: inherit;
+    }
     .end {
       justify-content: flex-end;
     }

@@ -15,7 +15,7 @@ const stored = (id: number, fileType: string, topics: string[]) => ({
 });
 
 describe('documents page', () => {
-  it('lists a file under each of its topics, opens a PDF directly and others on the reading page', () => {
+  it('shows each file once, opens a PDF directly and others on the reading page', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(DocumentsComponent);
@@ -25,9 +25,7 @@ describe('documents page', () => {
     http.match('/api/v1/users/me').forEach((request) => request.flush({ admin: false }));
     fixture.detectChanges();
 
-    const headings = [...page.querySelectorAll('.group h2')].map((heading) => heading.textContent);
-    expect(headings).toEqual(['Java', 'Spring', 'No topic found']);
-    const links = [...page.querySelectorAll('li a:not(.btn)')].map((link) => link.getAttribute('href'));
-    expect(links).toEqual(['/api/v1/documents/1/file', '/api/v1/documents/1/file', '/documents/2']);
+    const links = [...page.querySelectorAll('a.open')].map((link) => link.getAttribute('href'));
+    expect(links).toEqual(['/api/v1/documents/1/file', '/documents/2']);
   });
 });

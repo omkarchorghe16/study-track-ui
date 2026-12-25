@@ -4,15 +4,15 @@ import { RouterLink } from '@angular/router';
 import { DocumentView } from '../../core/models/document.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { DocumentsService, documentFileUrl } from '../../core/services/documents.service';
-import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { WordViewComponent } from './word-view.component';
 
-/** Reads one document: a Word file with its formatting and pictures, Markdown and text as written. */
+/** Reads one document: a Word file laid out as written, Markdown and text as typed, a PDF in the browser. */
 @Component({
   selector: 'app-document-view',
   standalone: true,
-  imports: [ErrorBannerComponent, RichContentComponent, RouterLink, ShellComponent],
+  imports: [ErrorBannerComponent, RouterLink, ShellComponent, WordViewComponent],
   template: `
     <app-shell>
       <section class="page-shell reading">
@@ -26,15 +26,19 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
             </div>
             <a class="btn" [href]="fileUrl()">Download</a>
           </header>
-          <article class="card">
-            @if (document.text !== null) {
-              <pre>{{ document.text }}</pre>
-            } @else if (document.fileType === 'PDF') {
-              <p><a class="btn btn-primary" [href]="pdfUrl()">Open the PDF</a></p>
+          @if (document.fileType === 'DOCX') {
+            @if (wordFile(); as file) {
+              <app-word-view [file]="file" />
             } @else {
-              <app-rich-content [html]="document.html" [allowInlineImages]="true" emptyText="This document is empty." />
+              <p class="skeleton" role="status">Opening the document…</p>
             }
-          </article>
+          } @else if (document.fileType === 'PDF') {
+            <p><a class="btn btn-primary" [href]="pdfUrl()">Open the PDF</a></p>
+          } @else {
+            <article class="card">
+              <pre>{{ document.text }}</pre>
+            </article>
+          }
         } @else {
           <p class="skeleton" role="status">Opening the document…</p>
         }
@@ -44,8 +48,6 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   styles: [
     `
       .reading {
-        max-width: var(--reading-width, 860px);
-        margin: 0 auto;
         overflow-wrap: anywhere;
       }
       article {
@@ -58,10 +60,6 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         line-height: 1.7;
         white-space: pre-wrap;
       }
-      /* Word keeps code as indented lines, which HTML would otherwise close up. */
-      app-rich-content {
-        white-space: break-spaces;
-      }
     `,
   ],
 })
@@ -73,6 +71,7 @@ export class DocumentViewComponent {
   readonly id = input.required<string>();
 
   protected readonly view = signal<DocumentView | null>(null);
+  protected readonly wordFile = signal<Blob | null>(null);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
@@ -84,11 +83,22 @@ export class DocumentViewComponent {
 
   protected load(): void {
     this.error.set(null);
+    this.wordFile.set(null);
     this.documentsService.viewDocument(Number(this.id())).subscribe({
       next: (view) => {
         this.view.set(view);
         this.title.setTitle(`${view.fileName} · StudyTrack`);
+        if (view.fileType === 'DOCX') {
+          this.readWordFile();
+        }
       },
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not open the document.')),
+    });
+  }
+
+  private readWordFile(): void {
+    this.documentsService.readFile(Number(this.id())).subscribe({
+      next: (file) => this.wordFile.set(file),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not open the document.')),
     });
   }

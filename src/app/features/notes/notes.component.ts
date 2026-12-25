@@ -18,7 +18,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
   imports: [EmptyStateComponent, ErrorBannerComponent, QuickNotesComponent, ShellComponent, RouterLink, RichContentComponent],
   template: `
     <app-shell>
-      <section class="page-shell notes">
+      <section class="page-shell">
         <header class="page-header">
           <div>
             <h1>Notes</h1>
@@ -52,10 +52,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
   `,
   styles: [
     `
-      .notes {
-        max-width: var(--reading-width, 860px);
-        margin: 0 auto;
-      }
       article {
         padding: 18px;
         margin-bottom: 12px;

@@ -14,11 +14,10 @@ export interface StoredDocument {
   topics: DocumentTopic[];
 }
 
-/** What the reading page shows: `html` for Word, `text` for Markdown and plain text. */
+/** What the reading page shows. Only Markdown and plain text come with their `text`; the API leaves it out otherwise. */
 export interface DocumentView {
   id: number;
   fileName: string;
   fileType: StoredDocument['fileType'];
-  html: string | null;
-  text: string | null;
+  text?: string;
 }

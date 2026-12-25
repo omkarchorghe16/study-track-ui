@@ -51,6 +51,10 @@ const attempt = {
   questions: [{ itemId: 1, title: 'What is a sample?', difficulty: 'EASY', subtopicName: 'Sample subtopic' }],
 };
 
+/** A one-line Word file. */
+const SAMPLE_DOCX =
+  'UEsDBBQAAAAIAAFrmV3mdcR+0gAAAIsBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH2QvVLDMAzHX8XnlasVGBh6SToAKzD0BXSOkvjw11luad++Sls6cIVR+n/8ZLebQ/BqT4Vdip1+NI3e9O32mImVKJE7Pdea1wBsZwrIJmWKooypBKwylgky2i+cCJ6a5hlsipViXdWlQ/ftK42481W9HWR9oRTyrNXLxbiwOo05e2exig77OPyirK4EI8mzh2eX+UEMGu4SFuVvwDX3Ic8ubiD1iaW+YxAXfKcywJDsLkjS/F9z5840js7SLb+05ZIsMbs4BW9uSkAXf+6H83f3J1BLAwQUAAAACAABa5ldXzOVUpUAAAAHAQAACwAAAF9yZWxzLy5yZWxzjc87DsIwDAbgq0Q+QJ0yMKCmXVi6Ii4QJW5T0TzkhNftycBAEQOjf//6LHfDw6/iRpyXGBS0jYSh70606lKD7JaURW2ErMCVkg6I2TjyOjcxUaibKbLXpY48Y9LmomfCnZR75E8DtqYYrQIebQvi/Ez0jx2naTF0jObqKZQfJ74aVdY8U1Fwj2zRvuOmsoB9h5sX+xdQSwMEFAAAAAgAAWuZXUs5HqaHAAAAtAAAABEAAAB3b3JkL2RvY3VtZW50LnhtbEXOwQ6DMAgG4Fdpep+4HXYwWp9gD9FZpiYWGorTvf2sO+zyEfgDoe33uJg3Sp6ZOnutatu7dmsCD2tEUnPElJuts5NqagDyMGH0ueKEdGQvluj1aGWEjSUk4QFznmmMC9zq+g7Rz2TLySeHT6mpIAV1Dx/wsiajuGvVQhkV5TSd/tbg/5L7AlBLAQIUAxQAAAAIAAFrmV3mdcR+0gAAAIsBAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAAWuZXV8zlVKVAAAABwEAAAsAAAAAAAAAAAAAAIABAwEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAAWuZXUs5HqaHAAAAtAAAABEAAAAAAAAAAAAAAIABwQEAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAADAAMAuQAAAHcCAAAAAA==';
+
 /** Path (without the query) to the answer of a GET. The first match wins. */
 const READS: [RegExp, unknown][] = [
   [/\/users\/me$/, { id: 1, displayName: 'Tester', admin: true }],
@@ -69,7 +73,8 @@ const READS: [RegExp, unknown][] = [
       },
     ],
   ],
-  [/\/documents\/1$/, { id: 1, fileName: 'sample-notes.docx', fileType: 'DOCX', html: '<h2>Sample</h2><p>Made-up text.</p>', text: null }],
+  [/\/documents\/1$/, { id: 1, fileName: 'sample-notes.docx', fileType: 'DOCX' }],
+  [/\/documents\/1\/file$/, Buffer.from(SAMPLE_DOCX, 'base64')],
   [/\/topics$/, [topic]],
   [/\/topics\/1$/, topic],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
@@ -224,7 +229,8 @@ export async function stubApi(target: Page): Promise<string[]> {
     if (!match) {
       unknown.push(path);
     }
-    await route.fulfill(!match || match[1] === null ? { status: 204 } : { json: match[1] });
+    const body = match?.[1];
+    await route.fulfill(body === undefined || body === null ? { status: 204 } : Buffer.isBuffer(body) ? { body } : { json: body });
   });
   return unknown;
 }
@@ -234,7 +240,8 @@ export function collectErrors(target: Page): string[] {
   const errors: string[] = [];
   target.on('pageerror', (error) => errors.push(error.message));
   target.on('console', (message) => {
-    if (message.type() === 'error') {
+    // The trace recorder's own script is refused by the locked frame a Word file is drawn in.
+    if (message.type() === 'error' && !message.text().startsWith("Blocked script execution in 'about:blank'")) {
       errors.push(message.text());
     }
   });

@@ -320,3 +320,9 @@ test('catalog subtopics open below the cards, and a topic is renamed in a popup 
   await expect(popup).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('a Word document is drawn on its reading page', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('/documents/1');
+  await expect(page.frameLocator('iframe[title="Document"]').getByText('Made-up text.')).toBeVisible();
+});

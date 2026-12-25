@@ -8,6 +8,8 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** A pause in typing this long saves the note; leaving the field saves at once. */
 export const SAVE_PAUSE_MS = 1000;
+/** This many squares are always there to write in; "Add note" gives more. */
+const SQUARES = 6;
 
 interface NoteCard extends NoteDraft {
   /** Stays the same when a new note gets its id. */
@@ -36,52 +38,55 @@ const isChanged = (card: NoteCard): boolean =>
     @if (error()) {
       <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
     } @else if (notes(); as list) {
-      @for (note of list; track note.key) {
-        <article class="card" [class.done]="note.done">
-          <div class="row">
-            <input type="checkbox" [checked]="note.done" [attr.aria-label]="'Done: ' + name(note)" (change)="toggle(note.key)" />
-            <input
-              class="input title"
-              type="text"
-              maxlength="200"
-              placeholder="Title"
-              aria-label="Note title"
-              [value]="note.title"
-              (input)="edit(note.key, 'title', $event)"
+      <div class="squares">
+        @for (note of list; track note.key) {
+          <article class="card" [class.done]="note.done">
+            <div class="row">
+              <input
+                type="checkbox"
+                [checked]="note.done"
+                [disabled]="isBlank(note)"
+                [attr.aria-label]="'Done: note ' + ($index + 1)"
+                (change)="toggle(note.key)"
+              />
+              <span class="status text-muted" aria-live="polite">
+                @switch (note.state) {
+                  @case ('saving') {
+                    Saving…
+                  }
+                  @case ('saved') {
+                    Saved
+                  }
+                  @case ('failed') {
+                    <span class="load-error">Not saved.</span>
+                    <button type="button" class="btn btn-small" (click)="save(note.key)">Try again</button>
+                  }
+                }
+              </span>
+              @if (!isBlank(note) || list.length > squares) {
+                <button
+                  type="button"
+                  class="btn btn-small btn-danger"
+                  [attr.aria-label]="'Delete note ' + ($index + 1)"
+                  (click)="askDelete(note)"
+                >
+                  Delete
+                </button>
+              }
+            </div>
+            <textarea
+              class="input"
+              maxlength="20000"
+              placeholder="Type or paste anything"
+              [attr.aria-label]="'Note ' + ($index + 1)"
+              [attr.data-key]="note.key"
+              [value]="note.body"
+              (input)="edit(note.key, $event)"
               (blur)="save(note.key)"
-            />
-            <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete ' + name(note)" (click)="askDelete(note)">
-              Delete
-            </button>
-          </div>
-          <textarea
-            class="input"
-            rows="3"
-            maxlength="20000"
-            placeholder="Type or paste anything"
-            aria-label="Note text"
-            [value]="note.body"
-            (input)="edit(note.key, 'body', $event)"
-            (blur)="save(note.key)"
-          ></textarea>
-          <p class="status text-muted" aria-live="polite">
-            @switch (note.state) {
-              @case ('saving') {
-                Saving…
-              }
-              @case ('saved') {
-                Saved
-              }
-              @case ('failed') {
-                <span class="load-error">Not saved.</span>
-                <button type="button" class="btn btn-small" (click)="save(note.key)">Try again</button>
-              }
-            }
-          </p>
-        </article>
-      } @empty {
-        <p class="text-muted">Nothing here yet. Add a note for something you want to learn or do.</p>
-      }
+            ></textarea>
+          </article>
+        }
+      </div>
     } @else {
       <p class="skeleton" role="status">Loading your notes…</p>
     }
@@ -109,31 +114,34 @@ const isChanged = (card: NoteCard): boolean =>
         justify-content: space-between;
         margin-bottom: 12px;
       }
-      article {
-        padding: 14px;
-        margin-bottom: 12px;
+      .squares {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 12px;
       }
-      .title {
+      article {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        aspect-ratio: 1;
+        padding: 14px;
+      }
+      .row {
+        min-height: 32px;
+      }
+      .status {
         flex: 1;
-        min-width: 0;
-        font-weight: 600;
+        font-size: var(--text-xs);
       }
       textarea {
+        flex: 1;
         width: 100%;
-        margin-top: 8px;
-        resize: vertical;
-        field-sizing: content;
-        max-height: 60vh;
+        resize: none;
+        font-family: inherit;
       }
-      .done .title,
       .done textarea {
         color: var(--muted);
         text-decoration: line-through;
-      }
-      .status {
-        min-height: 1.2em;
-        margin: 4px 0 0;
-        font-size: var(--text-xs);
       }
     `,
   ],
@@ -147,6 +155,7 @@ export class QuickNotesComponent {
   protected readonly notes = signal<NoteCard[] | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly toDelete = signal<number | null>(null);
+  protected readonly squares = SQUARES;
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly deleted = new Set<number>();
   private nextKey = 0;
@@ -161,32 +170,28 @@ export class QuickNotesComponent {
     this.error.set(null);
     this.notes.set(null);
     this.notesService.listNotes().subscribe({
-      next: (notes) => this.notes.set(this.ordered(notes.map((note) => this.toCard(note)))),
+      // The API lists the newest first; oldest first keeps a note in the square it was written in.
+      next: (notes) => this.notes.set(this.filled([...notes].reverse().map((note) => this.toCard(note)))),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load your notes.')),
     });
   }
 
-  protected name(note: NoteCard): string {
-    return note.title.trim() || 'untitled note';
+  /** An empty square that was never saved. */
+  protected isBlank(note: NoteCard): boolean {
+    return note.id === null && !note.body.trim() && !note.done;
   }
 
   protected add(): void {
-    const card: NoteCard = {
-      key: this.nextKey++,
-      id: null,
-      title: '',
-      body: '',
-      done: false,
-      saved: { title: '', body: '', done: false },
-      state: 'idle',
-    };
-    this.notes.update((list) => [card, ...(list ?? [])]);
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLInputElement>('.title')?.focus(), { injector: this.injector });
+    const card = this.blank();
+    this.notes.update((list) => [...(list ?? []), card]);
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLTextAreaElement>(`textarea[data-key="${card.key}"]`)?.focus(), {
+      injector: this.injector,
+    });
   }
 
-  protected edit(key: number, field: 'title' | 'body', event: Event): void {
+  protected edit(key: number, event: Event): void {
     const state = this.find(key)?.state === 'saving' ? 'saving' : 'idle';
-    this.patch(key, { [field]: (event.target as HTMLInputElement).value, state });
+    this.patch(key, { body: (event.target as HTMLTextAreaElement).value, state });
     clearTimeout(this.timers.get(key));
     this.timers.set(
       key,
@@ -198,7 +203,6 @@ export class QuickNotesComponent {
     const card = this.find(key);
     if (card) {
       this.patch(key, { done: !card.done });
-      this.notes.update((list) => this.ordered(list ?? []));
       this.save(key);
     }
   }
@@ -229,7 +233,7 @@ export class QuickNotesComponent {
 
   /** An empty note goes without asking. */
   protected askDelete(card: NoteCard): void {
-    if (card.title.trim() || card.body.trim()) {
+    if (card.body.trim()) {
       this.toDelete.set(card.key);
     } else {
       this.discard(card.key);
@@ -257,7 +261,7 @@ export class QuickNotesComponent {
     }
     clearTimeout(this.timers.get(key));
     this.timers.delete(key);
-    this.notes.update((list) => (list ?? []).filter((each) => each.key !== key));
+    this.notes.update((list) => this.filled((list ?? []).filter((each) => each.key !== key)));
     if (card.state === 'saving') {
       // Deleted when the save returns, so a note still being created does not stay behind.
       this.deleted.add(key);
@@ -275,13 +279,19 @@ export class QuickNotesComponent {
     });
   }
 
+  /** A note has one box; a title written before that becomes its first line with the next change. */
   private toCard(note: Note): NoteCard {
-    return { ...draftOf(note), key: this.nextKey++, id: note.id, saved: draftOf(note), state: 'idle' };
+    const draft = { title: '', body: [note.title, note.body].filter(Boolean).join('\n'), done: note.done };
+    return { ...draft, key: this.nextKey++, id: note.id, saved: draft, state: 'idle' };
   }
 
-  /** Open notes first, ticked ones last; otherwise as they were. */
-  private ordered(list: NoteCard[]): NoteCard[] {
-    return [...list].sort((a, b) => Number(a.done) - Number(b.done));
+  private blank(): NoteCard {
+    const draft = { title: '', body: '', done: false };
+    return { ...draft, key: this.nextKey++, id: null, saved: draft, state: 'idle' };
+  }
+
+  private filled(list: NoteCard[]): NoteCard[] {
+    return [...list, ...Array.from({ length: Math.max(0, SQUARES - list.length) }, () => this.blank())];
   }
 
   private find(key: number): NoteCard | undefined {

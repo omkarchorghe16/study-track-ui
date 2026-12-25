@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { StoredDocument } from '../../core/models/document.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { DocumentsService, documentFileUrl } from '../../core/services/documents.service';
@@ -11,46 +11,18 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const EXTENSIONS = ['.docx', '.pdf', '.md', '.markdown', '.txt'];
-const NO_TOPIC = 'No topic found';
-const SHOWN_ROLES = 3;
-
-interface TopicGroup {
-  name: string;
-  roles: string;
-  documents: StoredDocument[];
-}
-
-/** A file appears under each of its topics; files with none come last. */
-function groupByTopic(documents: readonly StoredDocument[]): TopicGroup[] {
-  const groups = new Map<string, TopicGroup>();
-  for (const document of documents) {
-    const topics = document.topics.length ? document.topics : [{ name: NO_TOPIC, roles: [] as string[] }];
-    for (const topic of topics) {
-      let group = groups.get(topic.name);
-      if (!group) {
-        const more = topic.roles.length - SHOWN_ROLES;
-        const roles = topic.roles.slice(0, SHOWN_ROLES).join(', ') + (more > 0 ? ` and ${more} more` : '');
-        group = { name: topic.name, roles, documents: [] };
-        groups.set(topic.name, group);
-      }
-      group.documents.push(document);
-    }
-  }
-  return [...groups.values()].sort((a, b) => Number(a.name === NO_TOPIC) - Number(b.name === NO_TOPIC) || a.name.localeCompare(b.name));
-}
-
-/** The user's own files: upload, see them by topic, read them in a new tab. */
+/** The user's own files: upload, one card each, read them in a new tab. */
 @Component({
   selector: 'app-documents',
   standalone: true,
   imports: [ConfirmDialogComponent, DatePipe, EmptyStateComponent, ErrorBannerComponent, ShellComponent],
   template: `
     <app-shell>
-      <section class="page-shell documents">
+      <section class="page-shell">
         <header class="page-header">
           <div>
             <h1>Documents</h1>
-            <p>Your own files, grouped by the topics found in their names and headings.</p>
+            <p>Your own files. Open one to read it in a new tab.</p>
           </div>
         </header>
 
@@ -70,39 +42,27 @@ function groupByTopic(documents: readonly StoredDocument[]): TopicGroup[] {
         @if (error()) {
           <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
         } @else if (documents()) {
-          @for (group of groups(); track group.name) {
-            <section class="card group">
-              <h2>{{ group.name }}</h2>
-              @if (group.roles) {
-                <p class="text-muted">{{ group.roles }}</p>
-              }
-              <ul>
-                @for (document of group.documents; track document.id) {
-                  <li>
-                    <div>
-                      <a [href]="openUrl(document)" target="_blank" rel="noopener">{{ document.fileName }}</a>
-                      <span class="text-muted">
-                        {{ size(document.sizeBytes) }} · added {{ document.uploadedAt | date: 'mediumDate' }}
-                      </span>
-                    </div>
-                    <span class="actions-row">
-                      <a class="btn btn-small" [href]="fileUrl(document.id)" [attr.aria-label]="'Download ' + document.fileName"
-                        >Download</a
-                      >
-                      <button
-                        type="button"
-                        class="btn btn-small btn-danger"
-                        [attr.aria-label]="'Delete ' + document.fileName"
-                        (click)="toDelete.set(document)"
-                      >
-                        Delete
-                      </button>
-                    </span>
-                  </li>
-                }
-              </ul>
-            </section>
-          } @empty {
+          <ul class="files">
+            @for (document of documents(); track document.id) {
+              <li class="card">
+                <span class="badge">{{ document.fileType }}</span>
+                <a class="open" [href]="openUrl(document)" target="_blank" rel="noopener">{{ document.fileName }}</a>
+                <span class="text-muted">{{ size(document.sizeBytes) }} · added {{ document.uploadedAt | date: 'mediumDate' }}</span>
+                <span class="actions-row">
+                  <a class="btn btn-small" [href]="fileUrl(document.id)" [attr.aria-label]="'Download ' + document.fileName">Download</a>
+                  <button
+                    type="button"
+                    class="btn btn-small btn-danger"
+                    [attr.aria-label]="'Delete ' + document.fileName"
+                    (click)="toDelete.set(document)"
+                  >
+                    Delete
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+          @if (!documents()!.length) {
             <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
           }
         } @else {
@@ -120,40 +80,45 @@ function groupByTopic(documents: readonly StoredDocument[]): TopicGroup[] {
   `,
   styles: [
     `
-      .documents {
-        max-width: var(--reading-width, 860px);
-        margin: 0 auto;
-      }
-      .upload,
-      .group {
+      .upload {
         padding: 18px;
-        margin-bottom: 12px;
+        margin-bottom: 16px;
       }
-      .group h2,
-      .group p {
-        margin: 0 0 6px;
-      }
-      ul {
+      .files {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
         margin: 0;
         padding: 0;
         list-style: none;
       }
       li {
+        position: relative;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
+        flex-direction: column;
+        align-items: flex-start;
         gap: 8px;
-        padding: 10px 0;
-        border-top: 1px solid var(--border);
+        min-height: 180px;
+        padding: 16px;
         overflow-wrap: anywhere;
       }
       li .text-muted {
-        display: block;
         font-size: var(--text-xs);
       }
-      li a:not(.btn) {
+      .open {
         color: var(--primary);
+        font-size: var(--text-md);
         font-weight: 600;
+      }
+      /* The whole card opens the file; its buttons stay above. */
+      .open::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .actions-row {
+        position: relative;
+        margin-top: auto;
       }
     `,
   ],
@@ -168,7 +133,6 @@ export class DocumentsComponent {
   protected readonly file = signal<File | null>(null);
   protected readonly busy = signal(false);
   protected readonly toDelete = signal<StoredDocument | null>(null);
-  protected readonly groups = computed(() => groupByTopic(this.documents() ?? []));
   private fileInput: HTMLInputElement | null = null;
 
   constructor() {
@@ -228,8 +192,7 @@ export class DocumentsComponent {
           this.fileInput.value = '';
         }
         this.documents.update((documents) => [saved, ...(documents ?? [])]);
-        const topics = saved.topics.map((topic) => topic.name).join(', ');
-        this.toastService.showSuccess(topics ? `Saved under ${topics}.` : 'Saved. No topic was found in its headings.');
+        this.toastService.showSuccess(`${saved.fileName} saved.`);
       },
       error: (error: unknown) => {
         this.busy.set(false);

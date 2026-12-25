@@ -28,6 +28,11 @@ export class DocumentsService {
     return this.http.get<DocumentView>(`${DOCUMENTS_URL}/${id}`);
   }
 
+  /** The original file's bytes, to draw a Word file on the page. */
+  readFile(id: number): Observable<Blob> {
+    return this.http.get(documentFileUrl(id), { responseType: 'blob' });
+  }
+
   deleteDocument(id: number): Observable<void> {
     return this.http.delete<void>(`${DOCUMENTS_URL}/${id}`);
   }
