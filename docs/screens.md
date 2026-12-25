@@ -58,3 +58,5 @@ write it. There is no "mark complete": a subtopic or topic is complete when all 
 
 Topics are grouped in a box for each role they were added from. In the catalog + is green and − red, and Add all / Remove all does every
 topic of the chosen role. An added topic's card opens it.
+
+While the AI writes an explanation, Stop ends the wait; the server may still finish and save it.

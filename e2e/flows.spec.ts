@@ -226,3 +226,12 @@ test('a catalog card opens the topic already added', async ({ page }) => {
   await page.getByText('1 subtopics · 1 questions').click({ force: true });
   await expect(page).toHaveURL(/\/topics\/1$/);
 });
+
+test('writing an AI answer can be stopped and started again', async ({ page }) => {
+  // Never answered, so the panel stays busy until stopped.
+  await page.route('**/api/v1/items/1/explanation', () => undefined);
+  await page.goto('/topics/1');
+  await page.getByRole('button', { name: /^AI answer/ }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+});

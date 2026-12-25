@@ -1,4 +1,5 @@
 import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Explanation, ExplanationContent } from '../../core/models/explanation.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ExplanationsService } from '../../core/services/explanations.service';
@@ -24,6 +25,9 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
               {{ busy() ? 'Rewriting…' : 'Rewrite' }}
             </button>
           }
+          @if (busy()) {
+            <button type="button" class="btn btn-small btn-danger" (click)="stop()">Stop</button>
+          }
         </div>
         <app-explanation-view [content]="current.content"></app-explanation-view>
       } @else if (busy()) {
@@ -35,6 +39,10 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
               : 'Looking for a detailed explanation…'
           }}
         </p>
+        <button type="button" class="btn btn-small btn-danger" (click)="stop()">Stop</button>
+      } @else if (stopped()) {
+        <p class="text-muted" role="status">Stopped. If the AI had already started, its answer may still be saved.</p>
+        <button type="button" class="btn btn-small" (click)="loadOrWrite()">Start again</button>
       } @else if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
         <button type="button" class="btn btn-small" (click)="loadOrWrite()">Try again</button>
@@ -86,6 +94,9 @@ export class ExplanationPanelComponent {
   protected readonly writing = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly isAdmin = signal(false);
+  protected readonly stopped = signal(false);
+  /** The call being waited for. */
+  private request?: Subscription;
 
   constructor() {
     this.usersService.getCurrentUser().subscribe({ next: (user) => this.isAdmin.set(user.admin), error: () => this.isAdmin.set(false) });
@@ -101,7 +112,9 @@ export class ExplanationPanelComponent {
     this.busy.set(true);
     this.writing.set(false);
     this.error.set(null);
-    this.explanationsService.getExplanation(itemId).subscribe({
+    this.stopped.set(false);
+    this.request?.unsubscribe();
+    this.request = this.explanationsService.getExplanation(itemId).subscribe({
       next: (saved) => {
         if (saved) {
           this.show(saved);
@@ -117,15 +130,24 @@ export class ExplanationPanelComponent {
     const itemId = this.itemId();
     this.busy.set(true);
     this.error.set(null);
-    this.explanationsService.deleteExplanation(itemId).subscribe({
+    this.stopped.set(false);
+    this.request = this.explanationsService.deleteExplanation(itemId).subscribe({
       next: () => this.write(itemId),
       error: (error: unknown) => this.fail(error, 'Could not remove the old explanation.'),
     });
   }
 
+  /** Stops waiting. An answer already on screen stays there. */
+  protected stop(): void {
+    this.request?.unsubscribe();
+    this.busy.set(false);
+    this.writing.set(false);
+    this.stopped.set(true);
+  }
+
   private write(itemId: number): void {
     this.writing.set(true);
-    this.explanationsService.findOrCreateExplanation(itemId).subscribe({
+    this.request = this.explanationsService.findOrCreateExplanation(itemId).subscribe({
       next: (explanation) => this.show(explanation),
       error: (error: unknown) => this.fail(error, 'Could not write the explanation.'),
     });
