@@ -15,7 +15,6 @@ import {
   itemTypeLabel,
 } from '../../core/models/item.models';
 import { ExplanationContent } from '../../core/models/explanation.models';
-import { ImportJob } from '../../core/models/import.models';
 import { Topic } from '../../core/models/topic.models';
 import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
@@ -34,7 +33,6 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/subtopic-tree.component';
 import { ExplanationPanelComponent } from './explanation-panel.component';
-import { QuestionsCsvDialogComponent } from './questions-csv-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 const PAGE_SIZE = 20;
@@ -62,7 +60,6 @@ const NEXT_AFTER_CORRECT_MS = 900;
     ConfirmDialogComponent,
     ProgressBarComponent,
     RichContentComponent,
-    QuestionsCsvDialogComponent,
     ExplanationPanelComponent,
   ],
   templateUrl: './topic-detail.component.html',
@@ -148,7 +145,6 @@ export class TopicDetailComponent {
 
   /** Explanations of the opened questions, so the listen button can read them after the answer. */
   private readonly explanationContents = new Map<number, ExplanationContent>();
-  protected readonly csvDialogOpen = signal(false);
   protected readonly deleteBusy = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
@@ -460,23 +456,6 @@ export class TopicDetailComponent {
         this.deleteError.set(apiErrorMessage(error, 'Could not delete the item.'));
       },
     });
-  }
-
-  // ---- Imported questions ----
-
-  protected onQuestionsImported(job: ImportJob): void {
-    if (job.status === 'COMPLETED') {
-      this.toastService.showSuccess(`${job.candidates.approved} questions imported.`);
-    } else {
-      this.toastService.showError('The CSV import did not finish.');
-    }
-    this.refreshAfterNewQuestions();
-  }
-
-  private refreshAfterNewQuestions(): void {
-    this.reloadTree();
-    this.loadTopic(this.id(), false);
-    this.loadItems(this.subtopic() ?? null);
   }
 
   // ---- Loading ----

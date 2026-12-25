@@ -13,7 +13,6 @@
       </div>
       @if (topic(); as current) {
         <div class="actions-row header-actions">
-          <button type="button" class="btn" (click)="csvDialogOpen.set(true)">Import CSV</button>
           @if (current.itemCount) {
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
             <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
@@ -392,12 +391,6 @@
     </div>
   </section>
 
-  <app-questions-csv-dialog
-    [open]="csvDialogOpen()"
-    [topicId]="id()"
-    (imported)="onQuestionsImported($event)"
-    (closed)="csvDialogOpen.set(false)"
-  ></app-questions-csv-dialog>
   <app-confirm-dialog
     [open]="!!deletingItem()"
     heading="Delete question?"

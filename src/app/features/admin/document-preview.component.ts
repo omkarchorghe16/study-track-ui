@@ -45,21 +45,22 @@ function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
   return [...topics.values()];
 }
 
-/** Admin only: reads a Word document with AI and shows its questions by topic, formatting kept. Saves nothing. */
+/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Saves nothing. */
 @Component({
   selector: 'app-document-preview',
   standalone: true,
   imports: [RichContentComponent],
   template: `
     <section class="card panel" aria-labelledby="document-preview-heading">
-      <h2 id="document-preview-heading">Preview questions from a Word document</h2>
+      <h2 id="document-preview-heading">Preview questions from a Word or PDF document</h2>
       <p class="text-muted">
         For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
-        pictures shown are your document's. Its text is sent to your AI provider. <b>Nothing is saved yet.</b>
+        pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider.
+        <b>Nothing is saved yet.</b>
       </p>
       <label class="field"
-        ><span>Word file (.docx)</span>
-        <input type="file" accept=".docx" [disabled]="busy()" (change)="onFileChosen($event)" />
+        ><span>Word or PDF file (.docx or .pdf)</span>
+        <input type="file" accept=".docx,.pdf" [disabled]="busy()" (change)="onFileChosen($event)" />
       </label>
       <button type="button" class="btn btn-primary" [disabled]="!file() || busy() || finished()" (click)="read()">
         {{ next() ? 'Continue reading' : 'Read document' }}
@@ -177,8 +178,8 @@ export class DocumentPreviewComponent {
     if (!chosen) {
       return;
     }
-    if (!chosen.name.toLowerCase().endsWith('.docx')) {
-      this.error.set('Choose a .docx file.');
+    if (!/\.(docx|pdf)$/i.test(chosen.name)) {
+      this.error.set('Choose a .docx or .pdf file.');
     } else if (chosen.size > MAX_FILE_BYTES) {
       this.error.set('The file is larger than 20 MB. Split it into smaller files.');
     } else {
