@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ResumePoint } from '../../core/models/progress.models';
@@ -12,16 +12,18 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { environment } from '../../../environments/environment';
 import { ActivityChartComponent } from './activity-chart.component';
 import { ActivityCalendarComponent } from './activity-calendar.component';
-import { StudyPlanComponent } from './study-plan.component';
+import { StudyGoalComponent } from './study-goal.component';
 import { ProgressRingComponent } from './progress-ring.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { RolePickerComponent } from '../start/role-picker.component';
 import { TodayListComponent } from './today-list.component';
+import { WIDGET_NAMES, WidgetId, moveTo, readOrder, saveOrder } from './widget-order';
 
 /**
  * Overall progress, "continue where you left off", flashcards due today with the streak, progress per topic and the
- * review history. Lists show five entries at a time. Numbers come from GET /stats/overview.
+ * review history. Lists show five entries at a time. Numbers come from GET /stats/overview. The user can reorder the
+ * widgets; this browser remembers the order.
  */
 @Component({
   selector: 'app-dashboard',
@@ -34,7 +36,7 @@ import { TodayListComponent } from './today-list.component';
     ProgressBarComponent,
     ProgressRingComponent,
     ActivityChartComponent,
-    StudyPlanComponent,
+    StudyGoalComponent,
     ActivityCalendarComponent,
     TodayListComponent,
     RolePickerComponent,
@@ -64,8 +66,39 @@ export class DashboardComponent {
   protected readonly shownStudy = computed(() => pageOf(this.topicsToStudy(), this.studyPage()));
   protected readonly shownTopics = computed(() => pageOf(this.activeTopics(), this.topicPage()));
 
+  protected readonly today = viewChild(TodayListComponent);
+  protected readonly order = signal(readOrder());
+  protected readonly arranging = signal(false);
+  protected readonly names = WIDGET_NAMES;
+  private dragged: WidgetId | null = null;
+
   constructor() {
     this.load();
+  }
+
+  protected move(id: WidgetId, to: number): void {
+    this.order.set(moveTo(this.order(), id, to));
+    saveOrder(this.order());
+  }
+
+  protected startDrag(id: WidgetId, event: DragEvent): void {
+    this.dragged = id;
+    // Firefox only drags an element that carries data.
+    event.dataTransfer?.setData('text/plain', id);
+  }
+
+  protected dragOver(event: DragEvent): void {
+    if (this.dragged) {
+      event.preventDefault();
+    }
+  }
+
+  protected drop(at: number, event: DragEvent): void {
+    event.preventDefault();
+    if (this.dragged) {
+      this.move(this.dragged, at);
+      this.dragged = null;
+    }
   }
 
   protected load(): void {
@@ -82,14 +115,5 @@ export class DashboardComponent {
         this.loadError.set(apiErrorMessage(error, 'Could not load your progress.'));
       },
     });
-  }
-
-  /** The item if one was opened, else the subtopic, else the topic. */
-  protected continueLink(resume: ResumePoint): (string | number)[] {
-    return resume.itemId ? ['/items', resume.itemId] : ['/topics', resume.topicId];
-  }
-
-  protected continueQuery(resume: ResumePoint): Record<string, number> | null {
-    return !resume.itemId && resume.subtopicId ? { subtopic: resume.subtopicId } : null;
   }
 }

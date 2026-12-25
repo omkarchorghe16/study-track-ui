@@ -338,3 +338,16 @@ test('questions are read only once words are typed', async ({ page }) => {
   await expect(search.getByText('What is a sample?')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test('dashboard widgets can be moved, stay moved, and each day says how long was studied', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Arrange widgets' }).click();
+  await page.getByRole('button', { name: 'Move Study goal earlier' }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.reload();
+  await expect(page.locator('.widget h2').first()).toHaveText('Study goal');
+  await page.locator('app-activity-calendar li').first().hover();
+  await expect(page.locator('app-activity-calendar .tooltip')).toContainText('1 h 5 min studied');
+  expect(errors).toEqual([]);
+});

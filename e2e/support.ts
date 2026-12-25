@@ -25,7 +25,7 @@ const subtopicNode = {
   difficultyCounts: { easy: 1, easyDone: 0, medium: 0, mediumDone: 0, hard: 0, hardDone: 0 },
   children: [],
 };
-const progress = { status: 'LEARNING', bookmarked: true, reviewCount: 1 };
+const progress = { status: 'LEARNING', bookmarked: true, reviewCount: 1, studySeconds: 3900 };
 const question = { id: 1, subtopicId: 1, itemType: 'QUESTION', title: 'What is a sample?', difficulty: 'EASY' };
 const item = {
   ...question,
@@ -199,17 +199,22 @@ const READS: [RegExp, unknown][] = [
       currentStreakDays: 0,
       longestStreakDays: 1,
       topics: [{ id: 1, name: 'Sample topic', archived: false, ...counts, dueCount: 1, newCount: 0 }],
-      reviewsPerDay: [{ date: '2026-01-15', reviewCount: 1 }],
+      reviewsPerDay: [{ date: '2026-01-15', reviewCount: 1, studySeconds: 3900 }],
     },
   ],
-  [/\/stats\/activity$/, [{ date: '2026-01-15', reviewCount: 1 }]],
+  [/\/stats\/activity$/, [{ date: '2026-01-15', reviewCount: 1, studySeconds: 3900 }]],
   [/\/stats\/weak-areas$/, [{ ...where, weakness: 60, signalCount: 2 }]],
   [/\/study-goal$/, { targetDate: '2026-03-01', daysLeft: 45, questionsLeft: 1, questionsPerDay: 1 }],
   [/\/sessions\/recent$/, [{ topicId: 1, topicName: 'Sample topic', updatedAt: AT }]],
   [/\/sessions\/resume$/, { topicId: 1, topicName: 'Sample topic', updatedAt: AT }],
   [
     /\/reviews\/due$/,
-    { topicId: 1, dueCount: 1, newCount: 0, items: [{ ...item, subtopicName: 'Sample subtopic', status: 'LEARNING', reviewCount: 1 }] },
+    {
+      topicId: 1,
+      dueCount: 1,
+      newCount: 0,
+      items: [{ ...item, subtopicName: 'Sample subtopic', status: 'LEARNING', reviewCount: 1, studySeconds: 3900 }],
+    },
   ],
   [/\/practice$/, [attempt]],
   [/\/practice\/1$/, attempt],

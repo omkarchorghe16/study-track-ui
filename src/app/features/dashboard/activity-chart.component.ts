@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { DailyReviewCount } from '../../core/models/stats.models';
+import { studyHours } from '../../shared/util/study-hours';
 
 /**
  * Reviews per day as a column chart (one series, so no legend). Each column is focusable and shows a
@@ -11,27 +12,32 @@ import { DailyReviewCount } from '../../core/models/stats.models';
   standalone: true,
   imports: [DatePipe],
   template: `
-    <div class="plot" role="group" [attr.aria-label]="summary()">
-      <span class="max-label" aria-hidden="true">{{ maxCount() }}</span>
-      <ol class="columns">
-        @for (day of days(); track day.date; let last = $last) {
-          <li class="slot" tabindex="0" [attr.aria-label]="(day.date | date: 'EEE d MMM') + ': ' + day.reviewCount + ' reviews'">
-            @if (day.reviewCount) {
-              <span class="column" [style.height.%]="heightOf(day.reviewCount)"></span>
-            }
-            @if (last && day.reviewCount) {
-              <span class="tip-label" [style.bottom.%]="heightOf(day.reviewCount)">{{ day.reviewCount }}</span>
-            }
-            <span class="tooltip" aria-hidden="true"
-              >{{ day.date | date: 'EEE d MMM' }} · {{ day.reviewCount }} review{{ day.reviewCount === 1 ? '' : 's' }}</span
-            >
-          </li>
+    <div class="frame">
+      <span class="y-title" aria-hidden="true">Reviews</span>
+      <div class="y-ticks" aria-hidden="true">
+        @for (tick of ticks(); track tick) {
+          <span [style.bottom.%]="heightOf(tick)">{{ tick }}</span>
         }
-      </ol>
+      </div>
+      <div class="plot" role="group" [attr.aria-label]="summary()">
+        <ol class="columns">
+          @for (day of days(); track day.date) {
+            <li class="slot" tabindex="0" [attr.aria-label]="(day.date | date: 'EEE d MMM') + ': ' + describe(day)">
+              @if (day.reviewCount) {
+                <span class="column" [style.height.%]="heightOf(day.reviewCount)"></span>
+              }
+              <span class="tooltip" aria-hidden="true">{{ day.date | date: 'EEE d MMM y' }} · {{ describe(day) }}</span>
+            </li>
+          }
+        </ol>
+      </div>
     </div>
     <div class="axis" aria-hidden="true">
-      <span>{{ days()[0]?.date | date: 'd MMM' }}</span><span>Today</span>
+      <span>{{ days()[0]?.date | date: 'd MMM' }}</span>
+      <span>{{ days()[middle()]?.date | date: 'd MMM' }}</span>
+      <span>{{ days()[days().length - 1]?.date | date: 'd MMM' }}</span>
     </div>
+    <p class="x-title" aria-hidden="true">Date</p>
     <details class="table-view">
       <summary>Show as table</summary>
       <table>
@@ -39,6 +45,7 @@ import { DailyReviewCount } from '../../core/models/stats.models';
           <tr>
             <th scope="col">Day</th>
             <th scope="col">Reviews</th>
+            <th scope="col">Studied</th>
           </tr>
         </thead>
         <tbody>
@@ -46,6 +53,7 @@ import { DailyReviewCount } from '../../core/models/stats.models';
             <tr>
               <td>{{ day.date | date: 'EEE d MMM' }}</td>
               <td>{{ day.reviewCount }}</td>
+              <td>{{ hours(day.studySeconds) }}</td>
             </tr>
           }
         </tbody>
@@ -57,19 +65,35 @@ import { DailyReviewCount } from '../../core/models/stats.models';
       :host {
         display: block;
       }
-      .plot {
-        position: relative;
-        height: 120px;
-        padding-top: 14px;
-        border-bottom: 1px solid var(--border);
-        background: linear-gradient(var(--border), var(--border)) 0 14px/100% 1px no-repeat;
+      .frame {
+        display: grid;
+        grid-template-columns: auto 28px 1fr;
+        gap: 4px;
       }
-      .max-label {
-        position: absolute;
-        top: 0;
-        right: 0;
+      .y-title {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        text-align: center;
         color: var(--muted);
         font-size: var(--text-xs);
+      }
+      .y-ticks {
+        position: relative;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: var(--text-xs);
+        text-align: right;
+      }
+      .y-ticks span {
+        position: absolute;
+        right: 0;
+        transform: translateY(50%);
+      }
+      .plot {
+        height: 140px;
+        padding-top: 14px;
+        border-bottom: 1px solid var(--border);
+        border-left: 1px solid var(--border);
       }
       .columns {
         list-style: none;
@@ -99,13 +123,6 @@ import { DailyReviewCount } from '../../core/models/stats.models';
         min-height: 2px;
         border-radius: 4px 4px 0 0;
         background: var(--primary);
-      }
-      .tip-label {
-        position: absolute;
-        left: 50%;
-        transform: translate(-50%, -2px);
-        color: var(--text);
-        font-size: var(--text-xs);
       }
       .tooltip {
         position: absolute;
@@ -139,7 +156,13 @@ import { DailyReviewCount } from '../../core/models/stats.models';
       .axis {
         display: flex;
         justify-content: space-between;
-        margin-top: 4px;
+        margin: 4px 0 0 46px;
+        color: var(--muted);
+        font-size: var(--text-xs);
+      }
+      .x-title {
+        margin: 2px 0 0;
+        text-align: center;
         color: var(--muted);
         font-size: var(--text-xs);
       }
@@ -165,11 +188,19 @@ export class ActivityChartComponent {
   readonly days = input.required<DailyReviewCount[]>();
 
   protected readonly maxCount = computed(() => Math.max(1, ...this.days().map((day) => day.reviewCount)));
+  /** The top, the middle and nothing. */
+  protected readonly ticks = computed(() => [...new Set([0, Math.round(this.maxCount() / 2), this.maxCount()])]);
+  protected readonly middle = computed(() => Math.floor(this.days().length / 2));
+  protected readonly hours = studyHours;
   protected readonly summary = computed(() => {
     const total = this.days().reduce((sum, day) => sum + day.reviewCount, 0);
     const activeDays = this.days().filter((day) => day.reviewCount > 0).length;
     return `Reviews per day, last ${this.days().length} days: ${total} reviews on ${activeDays} days`;
   });
+
+  protected describe(day: DailyReviewCount): string {
+    return `${day.reviewCount} review${day.reviewCount === 1 ? '' : 's'}, ${studyHours(day.studySeconds)} studied`;
+  }
 
   protected heightOf(count: number): number {
     return (count / this.maxCount()) * 100;

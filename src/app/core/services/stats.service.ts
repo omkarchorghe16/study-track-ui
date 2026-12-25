@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { DailyReviewCount, StatsOverview, StudyGoal, WeakArea } from '../models/stats.models';
+import { DailyReviewCount, StatsOverview, StudyGoal } from '../models/stats.models';
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
@@ -16,8 +16,8 @@ export class StatsService {
     return this.http.get<DailyReviewCount[]>('/api/v1/stats/activity', { params: { days } });
   }
 
-  listWeakAreas(): Observable<WeakArea[]> {
-    return this.http.get<WeakArea[]>('/api/v1/stats/weak-areas');
+  addStudyTime(seconds: number): Observable<void> {
+    return this.http.post<void>('/api/v1/stats/study-time', { seconds });
   }
 
   /** null when no goal is set. */

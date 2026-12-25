@@ -5,7 +5,12 @@
         <h1>Dashboard</h1>
         <p>Your progress, today's flashcards and where you left off.</p>
       </div>
-      <button type="button" class="btn btn-small" (click)="load()" [disabled]="loading()">Refresh</button>
+      <div class="actions-row">
+        <button type="button" class="btn btn-small" [attr.aria-pressed]="arranging()" (click)="arranging.set(!arranging())">
+          {{ arranging() ? 'Done arranging' : 'Arrange widgets' }}
+        </button>
+        <button type="button" class="btn btn-small" (click)="load()" [disabled]="loading()">Refresh</button>
+      </div>
     </header>
 
     @if (loadError()) {
@@ -33,137 +38,183 @@
           </div>
         </app-empty-state>
       } @else {
-        <app-today-list [topics]="activeTopics()" />
-        <div class="top-grid">
-          <article class="card overall" aria-labelledby="overall-heading">
-            <h2 id="overall-heading" class="eyebrow">Overall progress</h2>
-            <div class="overall-body">
-              <app-progress-ring [value]="stats.percentDone"></app-progress-ring>
-              <dl class="legend">
-                <div>
-                  <dt><span class="dot done" aria-hidden="true"></span>Done</dt>
-                  <dd>{{ stats.doneItems }}</dd>
-                </div>
-                <div>
-                  <dt><span class="dot learning" aria-hidden="true"></span>Learning</dt>
-                  <dd>{{ stats.learningItems }}</dd>
-                </div>
-                <div>
-                  <dt><span class="dot new" aria-hidden="true"></span>Not started</dt>
-                  <dd>{{ stats.notStartedItems }}</dd>
-                </div>
-                <div>
-                  <dt>Subtopics complete</dt>
-                  <dd>{{ stats.completedSubtopics }} / {{ stats.totalSubtopics }}</dd>
-                </div>
-              </dl>
-            </div>
-          </article>
-
-          <article class="card continue" aria-labelledby="continue-heading">
-            <h2 id="continue-heading" class="eyebrow">Continue where you left off</h2>
-            <ul class="study-list">
-              @for (place of shownRecent(); track place.topicId) {
-                <li>
-                  <span class="place">
-                    <strong>{{ place.topicIcon || '📘' }} {{ place.topicName }}</strong>
-                    <span class="text-muted">
-                      {{ place.subtopicName ?? 'No subtopic opened yet' }}
-                      @if (place.itemTitle) {
-                        › {{ place.itemTitle }}
-                      }
-                    </span>
-                  </span>
-                  <a
-                    class="btn btn-small btn-primary"
-                    [routerLink]="continueLink(place)"
-                    [queryParams]="continueQuery(place)"
-                    [attr.aria-label]="'Continue ' + place.topicName"
-                    >Continue</a
+        <div class="widgets">
+          @for (id of order(); track id) {
+            <div
+              class="widget"
+              [class]="'widget-' + id"
+              [class.arranging]="arranging()"
+              [attr.draggable]="arranging()"
+              (dragstart)="startDrag(id, $event)"
+              (dragover)="dragOver($event)"
+              (drop)="drop($index, $event)"
+            >
+              @if (arranging()) {
+                <div class="move">
+                  <span>{{ names[id] }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    [attr.aria-label]="'Move ' + names[id] + ' earlier'"
+                    [disabled]="$first"
+                    (click)="move(id, $index - 1)"
                   >
-                </li>
-              } @empty {
-                <li class="text-muted">Open an item and it will be waiting here next time.</li>
-              }
-            </ul>
-            <app-pager [total]="recent().length" [(page)]="recentPage" label="places" />
-          </article>
-
-          <article class="card today" aria-labelledby="today-heading">
-            <h2 id="today-heading" class="eyebrow">Flashcards</h2>
-            <div class="today-numbers">
-              <p>
-                <strong>{{ stats.dueToday }}</strong><span>due</span>
-              </p>
-              <p>
-                <strong>{{ stats.newItems }}</strong><span>new</span>
-              </p>
-              <p>
-                <strong>{{ stats.currentStreakDays }}</strong><span>day streak</span>
-              </p>
-            </div>
-            <p class="text-muted small">
-              {{ stats.reviewsToday }} reviewed today · best streak {{ stats.longestStreakDays }} day{{
-                stats.longestStreakDays === 1 ? '' : 's'
-              }}
-            </p>
-            @if (topicsToStudy().length) {
-              <ul class="study-list">
-                @for (topic of shownStudy(); track topic.id) {
-                  <li>
-                    <a [routerLink]="['/topics', topic.id]">{{ topic.icon || '📘' }} {{ topic.name }}</a>
-                    <a
-                      class="btn btn-small btn-primary"
-                      [routerLink]="['/study', topic.id]"
-                      [attr.aria-label]="
-                        'Flashcards ' +
-                        (topic.dueCount + topic.newCount) +
-                        ' for ' +
-                        topic.name +
-                        ': ' +
-                        topic.dueCount +
-                        ' due, ' +
-                        topic.newCount +
-                        ' new'
-                      "
-                    >
-                      Flashcards {{ topic.dueCount + topic.newCount }}
-                    </a>
-                  </li>
-                }
-              </ul>
-              <app-pager [total]="topicsToStudy().length" [(page)]="studyPage" label="flashcard topics" />
-            } @else {
-              <p class="text-muted small">All caught up. New cards appear as reviews come due.</p>
-            }
-          </article>
-        </div>
-
-        <app-study-plan></app-study-plan>
-
-        <div class="history-grid">
-          <app-activity-calendar></app-activity-calendar>
-          <article class="card" aria-labelledby="activity-heading">
-            <h2 id="activity-heading" class="eyebrow">Flashcard reviews, last 30 days</h2>
-            <app-activity-chart [days]="stats.reviewsPerDay"></app-activity-chart>
-          </article>
-        </div>
-
-        <article class="card topics-card" aria-labelledby="topics-heading">
-          <h2 id="topics-heading" class="eyebrow">Topics</h2>
-          <ul class="topic-progress">
-            @for (topic of shownTopics(); track topic.id) {
-              <li>
-                <div class="topic-line">
-                  <a [routerLink]="['/topics', topic.id]">{{ topic.icon || '📘' }} {{ topic.name }}</a>
-                  <span class="text-muted">{{ topic.doneItemCount }} / {{ topic.itemCount }} · {{ topic.percentDone }}%</span>
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    [attr.aria-label]="'Move ' + names[id] + ' later'"
+                    [disabled]="$last"
+                    (click)="move(id, $index + 1)"
+                  >
+                    ›
+                  </button>
                 </div>
-                <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-              </li>
-            }
-          </ul>
-          <app-pager [total]="activeTopics().length" [(page)]="topicPage" label="topics" />
-        </article>
+              }
+              @switch (id) {
+                @case ('today') {
+                  <app-today-list [topics]="activeTopics()" />
+                }
+                @case ('goal') {
+                  <app-study-goal (changed)="today()?.load()" />
+                }
+                @case ('overall') {
+                  <article class="card overall" aria-labelledby="overall-heading">
+                    <h2 id="overall-heading" class="eyebrow">Overall progress</h2>
+                    <div class="overall-body">
+                      <app-progress-ring [value]="stats.percentDone"></app-progress-ring>
+                      <dl class="legend">
+                        <div>
+                          <dt><span class="dot done" aria-hidden="true"></span>Done</dt>
+                          <dd>{{ stats.doneItems }}</dd>
+                        </div>
+                        <div>
+                          <dt><span class="dot learning" aria-hidden="true"></span>Learning</dt>
+                          <dd>{{ stats.learningItems }}</dd>
+                        </div>
+                        <div>
+                          <dt><span class="dot new" aria-hidden="true"></span>Not started</dt>
+                          <dd>{{ stats.notStartedItems }}</dd>
+                        </div>
+                        <div>
+                          <dt>Subtopics complete</dt>
+                          <dd>{{ stats.completedSubtopics }} / {{ stats.totalSubtopics }}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </article>
+                }
+                @case ('continue') {
+                  <article class="card continue" aria-labelledby="continue-heading">
+                    <h2 id="continue-heading" class="eyebrow">Continue where you left off</h2>
+                    <ul class="study-list">
+                      @for (place of shownRecent(); track place.topicId) {
+                        <li>
+                          <span class="place">
+                            <strong>{{ place.topicIcon || '📘' }} {{ place.topicName }}</strong>
+                            <span class="text-muted">
+                              {{ place.subtopicName ?? 'No subtopic opened yet' }}
+                              @if (place.itemTitle) {
+                                › {{ place.itemTitle }}
+                              }
+                            </span>
+                          </span>
+                          <a
+                            class="btn btn-small btn-primary"
+                            [routerLink]="['/topics', place.topicId]"
+                            [queryParams]="place.subtopicId ? { subtopic: place.subtopicId } : null"
+                            [attr.aria-label]="'Continue ' + place.topicName"
+                            >Continue</a
+                          >
+                        </li>
+                      } @empty {
+                        <li class="text-muted">Open an item and it will be waiting here next time.</li>
+                      }
+                    </ul>
+                    <app-pager [total]="recent().length" [(page)]="recentPage" label="places" />
+                  </article>
+                }
+                @case ('flashcards') {
+                  <article class="card today" aria-labelledby="today-heading">
+                    <h2 id="today-heading" class="eyebrow">Flashcards</h2>
+                    <div class="today-numbers">
+                      <p>
+                        <strong>{{ stats.dueToday }}</strong><span>due</span>
+                      </p>
+                      <p>
+                        <strong>{{ stats.newItems }}</strong><span>new</span>
+                      </p>
+                      <p>
+                        <strong>{{ stats.currentStreakDays }}</strong><span>day streak</span>
+                      </p>
+                    </div>
+                    <p class="text-muted small">
+                      {{ stats.reviewsToday }} reviewed today · best streak {{ stats.longestStreakDays }} day{{
+                        stats.longestStreakDays === 1 ? '' : 's'
+                      }}
+                    </p>
+                    @if (topicsToStudy().length) {
+                      <ul class="study-list">
+                        @for (topic of shownStudy(); track topic.id) {
+                          <li>
+                            <a [routerLink]="['/topics', topic.id]">{{ topic.icon || '📘' }} {{ topic.name }}</a>
+                            <a
+                              class="btn btn-small btn-primary"
+                              [routerLink]="['/study', topic.id]"
+                              [attr.aria-label]="
+                                'Flashcards ' +
+                                (topic.dueCount + topic.newCount) +
+                                ' for ' +
+                                topic.name +
+                                ': ' +
+                                topic.dueCount +
+                                ' due, ' +
+                                topic.newCount +
+                                ' new'
+                              "
+                            >
+                              Flashcards {{ topic.dueCount + topic.newCount }}
+                            </a>
+                          </li>
+                        }
+                      </ul>
+                      <app-pager [total]="topicsToStudy().length" [(page)]="studyPage" label="flashcard topics" />
+                    } @else {
+                      <p class="text-muted small">All caught up. New cards appear as reviews come due.</p>
+                    }
+                  </article>
+                }
+                @case ('calendar') {
+                  <app-activity-calendar />
+                }
+                @case ('chart') {
+                  <article class="card" aria-labelledby="activity-heading">
+                    <h2 id="activity-heading" class="eyebrow">Flashcard reviews, last 30 days</h2>
+                    <app-activity-chart [days]="stats.reviewsPerDay"></app-activity-chart>
+                  </article>
+                }
+                @case ('topics') {
+                  <article class="card topics-card" aria-labelledby="topics-heading">
+                    <h2 id="topics-heading" class="eyebrow">Topics</h2>
+                    <ul class="topic-progress">
+                      @for (topic of shownTopics(); track topic.id) {
+                        <li>
+                          <div class="topic-line">
+                            <a [routerLink]="['/topics', topic.id]">{{ topic.icon || '📘' }} {{ topic.name }}</a>
+                            <span class="text-muted">{{ topic.doneItemCount }} / {{ topic.itemCount }} · {{ topic.percentDone }}%</span>
+                          </div>
+                          <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
+                        </li>
+                      }
+                    </ul>
+                    <app-pager [total]="activeTopics().length" [(page)]="topicPage" label="topics" />
+                  </article>
+                }
+              }
+            </div>
+          }
+        </div>
       }
     }
   </section>

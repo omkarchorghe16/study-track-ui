@@ -20,6 +20,8 @@ export interface DailyReviewCount {
   /** yyyy-MM-dd in the API's time zone. */
   date: string;
   reviewCount: number;
+  /** Seconds active on study pages that day. */
+  studySeconds: number;
 }
 
 /** Response of GET /api/v1/stats/overview. */
@@ -39,16 +41,6 @@ export interface StatsOverview {
   topics: TopicProgress[];
   /** The last 30 days, oldest first. */
   reviewsPerDay: DailyReviewCount[];
-}
-
-/** One row of GET /api/v1/stats/weak-areas; weakness is 0 to 100. */
-export interface WeakArea {
-  topicId: number;
-  topicName: string;
-  subtopicId: number;
-  subtopicName: string;
-  weakness: number;
-  signalCount: number;
 }
 
 /** Response of /api/v1/study-goal. */

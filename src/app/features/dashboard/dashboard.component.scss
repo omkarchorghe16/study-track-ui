@@ -4,17 +4,46 @@
 .card h2 {
   margin: 0 0 14px;
 }
-.top-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+/* Widgets wrap and stretch, so any order fills the rows. */
+.widgets {
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 16px;
 }
-.history-grid {
-  margin: 16px 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.widget {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 calc(33.333% - 16px);
+  min-width: min(100%, 280px);
+}
+.widget > :last-child {
+  flex: 1;
+}
+.widget-today,
+.widget-goal,
+.widget-calendar,
+.widget-chart {
+  flex-basis: calc(50% - 16px);
+}
+.widget-topics {
+  flex-basis: 100%;
+}
+.widget.arranging {
+  cursor: grab;
+  outline: 1px dashed var(--border-strong);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.move {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: var(--text-xs);
+}
+.move span {
+  margin-right: auto;
 }
 .overall-body {
   display: flex;
@@ -116,8 +145,8 @@ button.chip:disabled {
   cursor: progress;
 }
 @media (max-width: 820px) {
-  .history-grid {
-    grid-template-columns: 1fr;
+  .widget {
+    flex-basis: 100%;
   }
 }
 .empty-actions {

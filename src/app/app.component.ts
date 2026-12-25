@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { StudyTimeService } from './core/services/study-time.service';
 
 @Component({
   selector: 'app-root',
@@ -29,4 +30,9 @@ import { RouterOutlet } from '@angular/router';
 })
 export class AppComponent {
   protected readonly offline = signal(!navigator.onLine);
+
+  constructor() {
+    // Starts counting study time, whichever page the app opens on.
+    inject(StudyTimeService);
+  }
 }

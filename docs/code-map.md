@@ -7,7 +7,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Route | Files | Services |
 |---|---|---|
-| `/dashboard` (also `/`) | `features/dashboard/` | stats (with study goal), progress |
+| `/dashboard` (also `/`) | `features/dashboard/` (`widget-order.ts`: the user's order; study time counted by `core/services/study-time.service.ts`) | stats (with study goal), progress |
 | `/start` | `features/start/` (role picker, also shown on an empty dashboard) | catalog |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
 | `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `flow-diagram.component.ts`) | users |
