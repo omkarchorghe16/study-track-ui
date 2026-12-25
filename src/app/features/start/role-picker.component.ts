@@ -1,4 +1,4 @@
-import { Component, WritableSignal, computed, inject, output, signal } from '@angular/core';
+import { Component, WritableSignal, computed, inject, input, output, signal } from '@angular/core';
 import { catchError, concatMap, forkJoin, from, of, tap, toArray } from 'rxjs';
 import { CatalogRoleSummary, CatalogTopic } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
@@ -6,7 +6,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
- * "Who are you?": pick the roles you are preparing for, saved at once, and add their topics. Picked roles are named beside
+ * "Who are you?": pick the roles you are preparing for, saved at once, and, where topics are shown, add their topics. Picked roles are named beside
  * the search box, highlighted and come first on the next visit; the buttons keep their places while you click. Every role in the database is listed;
  * one not approved yet can be picked, and its topics appear once it is.
  */
@@ -26,16 +26,20 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <div class="mine" role="group" aria-label="Your roles">
             <span class="text-muted">Your roles</span>
             @for (track of preferredTracks(); track track.id) {
-              <button
-                type="button"
-                class="btn btn-small"
-                [class.current]="track.id === trackId()"
-                [attr.aria-label]="'Show topics of ' + track.name"
-                [disabled]="adding()"
-                (click)="choose(track.id)"
-              >
-                {{ track.name }}
-              </button>
+              @if (showTopics()) {
+                <button
+                  type="button"
+                  class="btn btn-small btn-primary"
+                  [class.current]="track.id === trackId()"
+                  [attr.aria-label]="'Show topics of ' + track.name"
+                  [disabled]="adding()"
+                  (click)="choose(track.id)"
+                >
+                  {{ track.name }}
+                </button>
+              } @else {
+                <span class="chosen">{{ track.name }}</span>
+              }
             } @empty {
               <span class="text-muted">none picked yet</span>
             }
@@ -71,10 +75,10 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       } @else if (!error()) {
         <p class="skeleton" role="status">Loading the roles…</p>
       }
-      @if (waiting(); as role) {
+      @if (showTopics() && waiting(); as role) {
         <p class="text-muted" role="status">{{ role }} is awaiting approval; its topics appear here once it is approved.</p>
       }
-      @if (topics(); as list) {
+      @if (showTopics() && topics(); as list) {
         <fieldset [disabled]="adding()">
           <legend>Topics to add</legend>
           @for (topic of list; track topic.id) {
@@ -132,7 +136,14 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       font-size: 0.8rem;
     }
     .mine .current {
-      border-color: var(--primary);
+      outline: 2px solid var(--accent);
+    }
+    .chosen {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--primary-solid);
+      color: white;
+      font-weight: 700;
     }
     fieldset {
       border: 0;
@@ -155,6 +166,8 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 export class RolePickerComponent {
   private readonly catalog = inject(CatalogService);
 
+  /** Off, picking a role only saves it: no topics are offered below. */
+  readonly showTopics = input(true);
   /** Emitted after at least one topic was added. */
   readonly done = output<void>();
   /** Emitted after the picked roles changed on the server, so lists ordered by them can reload. */
@@ -197,7 +210,7 @@ export class RolePickerComponent {
     const picked = !this.preferred().has(trackId);
     this.mark(this.preferred, trackId, picked);
     this.mark(this.saving, trackId, true);
-    if (picked) {
+    if (picked && this.showTopics()) {
       this.choose(trackId);
     } else if (this.trackId() === trackId) {
       this.trackId.set(null);

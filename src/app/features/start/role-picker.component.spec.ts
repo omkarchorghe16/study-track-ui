@@ -81,4 +81,22 @@ describe('RolePickerComponent', () => {
     expect(listTopics).not.toHaveBeenCalled();
     expect(page.textContent).toContain('Tester is awaiting approval');
   });
+
+  it('only saves the pick when topics are not shown', () => {
+    const { catalog } = setUp(() => of({}));
+    const listTopics = vi.spyOn(catalog, 'listTrackTopics');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: CatalogService, useValue: catalog }] });
+    const fixture = TestBed.createComponent(RolePickerComponent);
+    fixture.componentRef.setInput('showTopics', false);
+    fixture.detectChanges();
+    const own = fixture.nativeElement as HTMLElement;
+    [...own.querySelectorAll('button')].find((button) => button.textContent!.includes('Scrum Master'))!.click();
+    fixture.detectChanges();
+
+    expect(catalog.setPreferredRole).toHaveBeenLastCalledWith(1, true);
+    expect(listTopics).not.toHaveBeenCalled();
+    expect(own.querySelector('fieldset')).toBeNull();
+    expect([...own.querySelectorAll('.chosen')].map((chip) => chip.textContent!.trim())).toEqual(['Data Analyst', 'Scrum Master']);
+  });
 });
