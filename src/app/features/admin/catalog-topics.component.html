@@ -12,7 +12,7 @@
     (approveSelected)="approve(selected())"
     (approveAll)="approve(waitingIds())"
   />
-  <label class="field find"><span>Find by role or topic</span><input #words type="search" (input)="find(words.value)" /></label>
+  <label class="field field-search"><span>Find by role or topic</span><input #words type="search" (input)="find(words.value)" /></label>
   @for (track of shown(); track track.id) {
     <section class="card">
       <div class="row">
@@ -50,19 +50,11 @@
               Generate topics
             </button>
           }
-          <input
-            class="input"
-            #name
-            type="text"
-            [attr.aria-label]="'New topic for ' + track.name"
-            placeholder="New topic"
-            maxlength="120"
-          />
           <button
             type="button"
             class="btn btn-small btn-success"
             [attr.aria-label]="'Add topic to ' + track.name"
-            (click)="addTopic(track, name)"
+            (click)="addingTo.set(track)"
           >
             Add topic
           </button>
@@ -174,9 +166,6 @@
           </li>
         }
       </ul>
-      @if (job?.message && !job!.running) {
-        <p class="text-muted">Last run: {{ job!.message }}</p>
-      }
     </section>
   } @empty {
     <p class="text-muted">No role matches.</p>
@@ -185,3 +174,12 @@
 } @else if (!error()) {
   <p class="skeleton" role="status">Loading…</p>
 }
+<app-name-dialog
+  [open]="!!addingTo()"
+  [heading]="'Add topic to ' + (addingTo()?.name ?? '')"
+  label="Topic name"
+  action="Add topic"
+  [save]="saveTopic"
+  (saved)="topicAdded($event)"
+  (closed)="addingTo.set(null)"
+/>

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { EMPTY, Observable, catchError, concatMap, from, map, mergeMap, of, takeWhile, tap, toArray } from 'rxjs';
+import { EMPTY, Observable, catchError, concatMap, expand, from, map, mergeMap, of, takeWhile, tap, toArray } from 'rxjs';
 import { apiErrorMessage } from './api-error';
 import { CatalogDraftsService } from './catalog-drafts.service';
 import { ToastService } from './toast.service';
@@ -21,7 +21,11 @@ export interface WriteJob {
   added: number;
   newSubtopics: number;
   failures: string[];
+  /** How many questions were asked for, when a number was. */
+  wanted?: number;
 }
+
+const PER_CALL = 20;
 
 /**
  * Has the AI add questions, one subtopic at a time. It carries on while the admin is on another page. The job is
@@ -51,6 +55,41 @@ export class QuestionWriterService {
         map((lists) => lists.flat()),
       ),
     );
+  }
+
+  /** Writes up to `wanted` questions for one subtopic, at most 20 a call, until the AI has no more new ones. */
+  startCounted(label: string, target: WriteTarget, wanted: number): void {
+    if (this.job()) {
+      return;
+    }
+    this.job.set({
+      label,
+      current: target.catalogSubtopicId,
+      stopping: false,
+      done: 0,
+      total: 0,
+      added: 0,
+      newSubtopics: 0,
+      failures: [],
+      wanted,
+    });
+    const ask = () => this.draftsService.generateDrafts(target.catalogSubtopicId, Math.min(PER_CALL, wanted - this.job()!.added));
+    ask()
+      .pipe(
+        expand((questions) => (questions.length && this.job()!.added < wanted && !this.job()!.stopping ? ask() : EMPTY)),
+        // After expand, so that it sees every answer and counts it before the next one is asked for.
+        tap((questions) => {
+          this.change({ added: this.job()!.added + questions.length });
+          this.written.update((count) => count + 1);
+        }),
+      )
+      .subscribe({
+        error: (error: unknown) => {
+          this.change({ failures: [`${target.path}: ${apiErrorMessage(error, 'Could not write questions.')}`] });
+          this.finish();
+        },
+        complete: () => this.finish(),
+      });
   }
 
   stop(): void {

@@ -11,9 +11,11 @@ import { QuestionWriterService } from '../../../core/services/question-writer.se
           <span class="spinner" aria-hidden="true"></span>
           <p>
             {{
-              job.current === null
-                ? job.label + ': looking for missing subtopics…'
-                : job.label + ': writing questions, ' + job.done + ' of ' + job.total + ' subtopics done, ' + job.added + ' added…'
+              job.wanted
+                ? job.label + ': writing questions, ' + job.added + ' of ' + job.wanted + ' added…'
+                : job.current === null
+                  ? job.label + ': looking for missing subtopics…'
+                  : job.label + ': writing questions, ' + job.done + ' of ' + job.total + ' subtopics done, ' + job.added + ' added…'
             }}
           </p>
           <button type="button" class="btn btn-small" [disabled]="job.stopping" (click)="writer.stop()">

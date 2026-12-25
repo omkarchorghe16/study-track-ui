@@ -20,8 +20,14 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
         </label>
         <div class="actions-row end">
           <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
-          <button type="submit" class="btn btn-primary" [disabled]="saving() || !name.trim()">
-            {{ saving() ? 'Saving…' : 'Save' }}
+          <button
+            type="submit"
+            class="btn"
+            [class.btn-primary]="!action()"
+            [class.btn-success]="!!action()"
+            [disabled]="saving() || !name.trim()"
+          >
+            {{ saving() ? 'Saving…' : action() || 'Save' }}
           </button>
         </div>
       </form>
@@ -39,6 +45,8 @@ export class NameDialogComponent {
   readonly label = input.required<string>();
   readonly initial = input('');
   readonly maxLength = input(120);
+  /** The button for adding something; left out, it is "Save". */
+  readonly action = input('');
   readonly save = input.required<(name: string) => Observable<unknown>>();
   readonly saved = output<string>();
   readonly closed = output<void>();

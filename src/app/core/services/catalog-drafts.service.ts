@@ -30,9 +30,10 @@ export class CatalogDraftsService {
     return this.http.post<string[]>(`${ADMIN_URL}/topics/${catalogTopicId}/subtopics/missing`, null);
   }
 
-  /** Asks the AI for 10 to 20 new questions; can take a minute when the provider limits the rate. */
-  generateDrafts(catalogSubtopicId: number): Observable<QuestionDraft[]> {
-    return this.http.post<QuestionDraft[]>(`${ADMIN_URL}/subtopics/${catalogSubtopicId}/drafts`, null);
+  /** Asks the AI for new questions, at most `count` (20) or 10 to 20; can take a minute when the provider limits the rate. */
+  generateDrafts(catalogSubtopicId: number, count?: number): Observable<QuestionDraft[]> {
+    const params: Record<string, number> = count ? { count } : {};
+    return this.http.post<QuestionDraft[]>(`${ADMIN_URL}/subtopics/${catalogSubtopicId}/drafts`, null, { params });
   }
 
   /** A prompt asking an AI chat for the topic's missing questions; empty when every subtopic has enough. */

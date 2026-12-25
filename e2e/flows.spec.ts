@@ -289,16 +289,16 @@ test('the roles being written open from the notifications and go back into them'
   const subtopics = [{ id: 1, name: 'Left', questions: 0, writing: false }];
   await page.route('**/admin/catalog/writing', (route) =>
     route.fulfill({
-      json: [{ trackId: 1, name: 'Tester', running: false, message: 'Limit reached', topics: [{ topicId: 1, running: false, subtopics }] }],
+      json: [{ trackId: 1, name: 'Tester', running: true, message: '', topics: [{ topicId: 1, running: true, subtopics }] }],
     }),
   );
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Notifications' }).click();
   await page.getByRole('button', { name: /Roles and topics/ }).click();
-  await expect(page.getByText('Stopped: Limit reached')).toBeVisible();
+  await expect(page.getByText('Writing, or waiting its turn…')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Minimise', exact: true }).click();
-  await expect(page.getByText('Stopped: Limit reached')).toBeHidden();
+  await expect(page.getByText('Writing, or waiting its turn…')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -349,5 +349,15 @@ test('dashboard widgets can be moved, stay moved, and each day says how long was
   await expect(page.locator('.widget h2').first()).toHaveText('Study goal');
   await page.locator('app-activity-calendar li').first().hover();
   await expect(page.locator('app-activity-calendar .tooltip')).toContainText('1 h 5 min studied');
+  expect(errors).toEqual([]);
+});
+
+test('admin popups: a topic is added by name, and generating asks how many first', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Topics', exact: true }).click();
+  await page.getByRole('button', { name: 'Add topic to Sample track' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Topic name')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });

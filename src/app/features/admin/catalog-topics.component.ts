@@ -8,6 +8,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { WritingStatusService, isWriting } from '../../core/services/writing-status.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { NameDialogComponent } from '../catalog/name-dialog.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { matchesWords } from '../../shared/util/matches-words';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
@@ -16,7 +17,7 @@ import { createSelection } from './selection';
 /** Topics under their role: roles with topics waiting for approval first, then newest first. */
 @Component({
   selector: 'app-catalog-topics',
-  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent],
+  imports: [ApprovalToolbarComponent, ErrorBannerComponent, NameDialogComponent, PagerComponent],
   templateUrl: './catalog-topics.component.html',
   styleUrl: './catalog-topics.component.scss',
 })
@@ -29,6 +30,8 @@ export class CatalogTopicsComponent {
 
   protected readonly tracks = signal<AdminCatalogTrack[] | null>(null);
   protected readonly search = signal('');
+  /** The role a topic is being added to. */
+  protected readonly addingTo = signal<AdminCatalogTrack | null>(null);
   protected readonly page = signal(0);
   /** Each role with the topics whose name, together with the role's, has every word typed. */
   protected readonly matching = computed(() => {
@@ -102,12 +105,13 @@ export class CatalogTopicsComponent {
     this.save(this.catalogService.setTopicVisible(topic.id, false), `${topic.name} is now hidden.`);
   }
 
-  protected addTopic(track: AdminCatalogTrack, field: HTMLInputElement): void {
-    const name = field.value.trim();
-    if (name) {
-      this.save(this.catalogService.addTopic(track.id, name, null), `${name} added.`);
-      field.value = '';
-    }
+  /** The popup stays open and shows the API's reason, such as a name the role already has. */
+  protected readonly saveTopic = (name: string) => this.catalogService.addTopic(this.addingTo()!.id, name, null);
+
+  protected topicAdded(name: string): void {
+    this.addingTo.set(null);
+    this.toastService.showSuccess(`${name} added.`);
+    this.load();
   }
 
   protected generateTopics(trackId: number): void {

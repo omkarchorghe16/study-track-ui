@@ -6,6 +6,12 @@
  *   .btn-edit          edit      .btn-success  add
  *   .btn-small         inside rows and cards      .icon-btn  icon only, with an aria-label
  */
+/* A search box above a list: short, the same on every tab. */
+.field.field-search {
+  max-width: 320px;
+  margin-bottom: 12px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

@@ -10,6 +10,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { matchesWords } from '../../shared/util/matches-words';
 import { AddQuestionDialogComponent } from './add-question-dialog.component';
+import { GenerateQuestionsDialogComponent } from './generate-questions-dialog.component';
 import { PendingSubtopicsComponent } from './pending-subtopics.component';
 
 const PAGE = 20;
@@ -26,6 +27,7 @@ interface Group {
     AddQuestionDialogComponent,
     ConfirmDialogComponent,
     ErrorBannerComponent,
+    GenerateQuestionsDialogComponent,
     PagerComponent,
     PendingSubtopicsComponent,
     WriteProgressComponent,
@@ -72,6 +74,7 @@ export class CatalogSubtopicsComponent {
   protected readonly page = signal(0);
   protected readonly doomed = signal<SubtopicRow | null>(null);
   protected readonly addingTo = signal<SubtopicRow | null>(null);
+  protected readonly generatingFor = signal<SubtopicRow | null>(null);
   protected readonly error = signal<string | null>(null);
   /** Every word typed has to be in the role, the topic or the path. Waiting ones are listed above instead. */
   protected readonly matching = computed(() =>
@@ -112,8 +115,12 @@ export class CatalogSubtopicsComponent {
     });
   }
 
-  protected generateQuestions(row: SubtopicRow): void {
-    this.writer.start(row.path, [row]);
+  protected generateQuestions(count: number): void {
+    const row = this.generatingFor();
+    if (row) {
+      this.generatingFor.set(null);
+      this.writer.startCounted(row.path, row, count);
+    }
   }
 
   protected showSubtopic(row: SubtopicRow, visible: boolean): void {

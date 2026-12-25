@@ -1,9 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounce, map, of, switchMap, timer } from 'rxjs';
 import { FoundQuestion, FoundQuestions } from '../../core/models/admin.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
+import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 
@@ -18,10 +20,10 @@ interface Group {
 /** Finds any catalog question by words. Nothing is read until something is typed, then one page at a time. */
 @Component({
   selector: 'app-question-search',
-  imports: [ErrorBannerComponent, PagerComponent],
+  imports: [ConfirmDialogComponent, ErrorBannerComponent, PagerComponent],
   template: `
     <h2>Find questions</h2>
-    <label class="field"
+    <label class="field field-search"
       ><span>Find by role, topic, subtopic or question</span><input #words type="search" (input)="find(words.value)" />
     </label>
     @if (error()) {
@@ -37,10 +39,36 @@ interface Group {
           <ul>
             @for (question of group.questions; track question.id) {
               <li>
-                <strong>{{ question.question }}</strong>
-                @if (question.draft) {
-                  &ngsp;<span class="badge">Awaiting approval</span>
-                }
+                <div class="found">
+                  <span>
+                    <strong>{{ question.question }}</strong>
+                    @if (question.draft) {
+                      &ngsp;<span class="badge">Awaiting approval</span>
+                    }
+                  </span>
+                  <button
+                    type="button"
+                    class="icon-btn delete-btn"
+                    title="Delete"
+                    [attr.aria-label]="'Delete question: ' + question.question"
+                    (click)="doomed.set(question)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </div>
                 @if (question.answer) {
                   <details>
                     <summary>Answer</summary>
@@ -56,6 +84,13 @@ interface Group {
     } @else if (!error()) {
       <p class="skeleton" role="status">Searching…</p>
     }
+    <app-confirm-dialog
+      [open]="!!doomed()"
+      heading="Delete this question?"
+      [message]="(doomed()?.question ?? '') + ' — it leaves the catalog; copies learners already have are kept.'"
+      (confirmed)="deleteDoomed()"
+      (cancelled)="doomed.set(null)"
+    />
   `,
   styles: `
     .card {
@@ -75,6 +110,12 @@ interface Group {
       border-top: 1px solid var(--border);
       overflow-wrap: anywhere;
     }
+    .found {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .answer {
       white-space: pre-wrap;
     }
@@ -82,6 +123,9 @@ interface Group {
 })
 export class QuestionSearchComponent {
   private readonly adminService = inject(AdminService);
+  private readonly toastService = inject(ToastService);
+  readonly deleted = output<void>();
+  protected readonly doomed = signal<FoundQuestion | null>(null);
   private readonly asked = new Subject<{ search: string; page: number; wait: number }>();
 
   protected readonly pageSize = PAGE;
@@ -130,6 +174,23 @@ export class QuestionSearchComponent {
     this.found.set(null);
     this.error.set(null);
     this.asked.next({ search, page: 0, wait: TYPING_PAUSE_MS });
+  }
+
+  protected deleteDoomed(): void {
+    const doomed = this.doomed();
+    if (!doomed) {
+      return;
+    }
+    this.doomed.set(null);
+    this.adminService.deleteQuestion(doomed.id).subscribe({
+      next: () => {
+        this.toastService.showSuccess('Question deleted.');
+        this.deleted.emit();
+        // The last one of a page leaves the page empty, so step back.
+        this.turn(this.found()?.items.length === 1 ? Math.max(0, this.page() - 1) : this.page());
+      },
+      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not delete the question.')),
+    });
   }
 
   protected turn(page: number): void {

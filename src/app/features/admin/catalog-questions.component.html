@@ -9,7 +9,6 @@
   <app-error-banner [message]="error()" [retryable]="true" (retry)="reload()" />
 }
 @if (pending(); as groups) {
-  <p><button type="button" class="btn btn-small" (click)="sendToMyTopics()">Send new questions to my topics</button></p>
   <app-approval-toolbar
     [total]="waitingCount()"
     [selected]="selectedCount()"
@@ -64,4 +63,4 @@
 } @else if (!error()) {
   <p class="skeleton" role="status">Loading…</p>
 }
-<app-question-search />
+<app-question-search (deleted)="reload()" />

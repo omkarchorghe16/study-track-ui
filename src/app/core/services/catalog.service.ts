@@ -64,10 +64,6 @@ export class CatalogService {
     return this.http.post<SyncResult>(`/api/v1/catalog/topics/${catalogTopicId}/sync`, null);
   }
 
-  syncAll(): Observable<SyncResult> {
-    return this.http.post<SyncResult>('/api/v1/catalog/sync', null);
-  }
-
   enrollInTopic(catalogTopicId: number): Observable<Topic> {
     return this.http.post<Topic>(`${CATALOG_URL}/topics/${catalogTopicId}/enroll`, null);
   }

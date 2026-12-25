@@ -3,7 +3,6 @@ import { Observable } from 'rxjs';
 import { PendingQuestions } from '../../core/models/admin.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
-import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
@@ -35,7 +34,6 @@ import { createSelection } from './selection';
 })
 export class CatalogQuestionsComponent {
   private readonly adminService = inject(AdminService);
-  private readonly catalogService = inject(CatalogService);
   private readonly toastService = inject(ToastService);
 
   protected readonly pending = signal<PendingQuestions[] | null>(null);
@@ -79,16 +77,6 @@ export class CatalogQuestionsComponent {
 
   protected reject(questionId: number): void {
     this.run(this.adminService.deleteQuestion(questionId), 'Question deleted.');
-  }
-
-  protected sendToMyTopics(): void {
-    this.catalogService.syncAll().subscribe({
-      next: ({ added, skipped }) =>
-        this.toastService.showSuccess(
-          `Added ${added} new questions to your topics${skipped ? `; ${skipped} have no matching subtopic` : ''}.`,
-        ),
-      error: (error: unknown) => this.toastService.showError(apiErrorMessage(error, 'Could not send the questions.')),
-    });
   }
 
   private picked(): PendingQuestions[] {

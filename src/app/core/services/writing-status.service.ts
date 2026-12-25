@@ -32,9 +32,9 @@ export class WritingStatusService {
   readonly stopping = signal<ReadonlySet<number>>(new Set());
   /** Goes up when topics or questions were saved, so lists of them can reload. */
   readonly saved = signal(0);
-  /** Roles being written, or whose last job stopped early. */
-  readonly noteworthy = computed(() => [...this.states().values()].filter((state) => isWriting(state) || !!state.message));
-  readonly writing = computed(() => this.noteworthy().filter(isWriting).length);
+  /** Roles being written. A job that stopped early is not reported: what it saved stays. */
+  readonly noteworthy = computed(() => [...this.states().values()].filter(isWriting));
+  readonly writing = computed(() => this.noteworthy().length);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopFollowing());
@@ -50,7 +50,13 @@ export class WritingStatusService {
 
   /** Each press is its own job in the API, so several run side by side. */
   start(trackId: number, topicId?: number, topicsOnly?: boolean): void {
-    this.follow(this.catalogService.startWriting(trackId, topicId, topicsOnly), 'Could not start writing.');
+    const request = this.catalogService.startWriting(trackId, topicId, topicsOnly);
+    if (topicsOnly) {
+      // Generating topics never reports a failure on screen.
+      request.subscribe({ next: () => this.refresh(), error: () => this.refresh() });
+    } else {
+      this.follow(request, 'Could not start writing.');
+    }
   }
 
   stop(trackId: number, topicId?: number): void {

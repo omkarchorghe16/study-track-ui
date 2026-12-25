@@ -7,7 +7,9 @@
 <app-write-progress />
 
 @if (subtopics()) {
-  <label class="field"><span>Find by role, topic or subtopic</span><input #words type="search" (input)="find(words.value)" /></label>
+  <label class="field field-search"
+    ><span>Find by role, topic or subtopic</span><input #words type="search" (input)="find(words.value)"
+  /></label>
   <p class="text-muted" role="status">{{ matching().length }} subtopics</p>
   @for (group of groups(); track group.title) {
     <section class="card">
@@ -35,7 +37,7 @@
                   class="btn btn-small"
                   [attr.aria-label]="'Generate questions for ' + subtopic.path + ' in ' + group.title"
                   [disabled]="!!writer.job()"
-                  (click)="generateQuestions(subtopic)"
+                  (click)="generatingFor.set(subtopic)"
                 >
                   @if (writer.job()?.current === subtopic.catalogSubtopicId) {
                     <span class="spinner" aria-hidden="true"></span> Generating…
@@ -75,6 +77,7 @@
 } @else if (!error()) {
   <p class="skeleton" role="status">Loading…</p>
 }
+<app-generate-questions-dialog [subtopic]="generatingFor()" (generate)="generateQuestions($event)" (closed)="generatingFor.set(null)" />
 <app-add-question-dialog [subtopic]="addingTo()" (added)="questionAdded($event)" (closed)="addingTo.set(null)" />
 <app-confirm-dialog
   [open]="!!doomed()"

@@ -36,7 +36,7 @@ import { createSelection } from './selection';
         (approveSelected)="approve(selected())"
         (approveAll)="approve(waitingIds())"
       />
-      <label class="field"><span>Find a role</span><input #words type="search" (input)="find(words.value)" /></label>
+      <label class="field field-search"><span>Find a role</span><input #words type="search" (input)="find(words.value)" /></label>
       @for (track of shown(); track track.id) {
         @let state = writing().get(track.id);
         <section class="card">
@@ -108,9 +108,6 @@ import { createSelection } from './selection';
               }
             </span>
           </div>
-          @if (state?.message && !isRunning(state!)) {
-            <p class="stopped">Last run: {{ reason(track, state!.message!) }}</p>
-          }
         </section>
       } @empty {
         <p class="text-muted">{{ list.length ? 'No role matches.' : 'No roles yet.' }}</p>
@@ -131,11 +128,6 @@ import { createSelection } from './selection';
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-    .stopped {
-      color: var(--negative-text);
-      font-size: var(--text-sm);
-      margin: 4px 0;
     }
   `,
 })
@@ -203,11 +195,6 @@ export class CatalogRolesComponent {
   /** How many parts of the role still have no questions. */
   protected pending(state: RoleWriting): number {
     return subtopicsOf(state).filter((subtopic) => !subtopic.questions).length;
-  }
-
-  /** A role with topics fails on one of their parts, whose name is left out here. */
-  protected reason(track: AdminCatalogTrack, message: string): string {
-    return track.topics.length ? message.replace(/^[^:]*: /, '') : message;
   }
 
   protected selectAll(all: boolean): void {

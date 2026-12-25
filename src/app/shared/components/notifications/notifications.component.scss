@@ -86,9 +86,6 @@ h3 {
   flex-basis: 100%;
   margin: 0;
 }
-.stopped {
-  color: var(--negative-text);
-}
 @media (max-width: 900px) {
   /* Hidden from sight only: it still names the button. */
   .label {

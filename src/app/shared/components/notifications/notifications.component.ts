@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import { TopicProgress } from '../../../core/models/stats.models';
 import { StatsService } from '../../../core/services/stats.service';
-import { WritingStatusService, isWriting, subtopicsOf } from '../../../core/services/writing-status.service';
+import { WritingStatusService, subtopicsOf } from '../../../core/services/writing-status.service';
 import { DialogComponent } from '../dialog/dialog.component';
 
 const DUE_TOPICS = 5;
@@ -53,22 +53,10 @@ const DUE_TOPICS = 5;
             <section>
               <h3>{{ role.name }}</h3>
               <span class="text-muted">{{ saved(role) }}</span>
-              @if (running(role)) {
-                <span role="status">Writing, or waiting its turn…</span>
-                <button type="button" class="btn btn-small" [attr.aria-label]="'Stop ' + role.name" (click)="status.stop(role.trackId)">
-                  Stop
-                </button>
-              } @else {
-                <span class="stopped">Stopped: {{ role.message }}</span>
-                <button
-                  type="button"
-                  class="btn btn-small"
-                  [attr.aria-label]="'Write pending for ' + role.name"
-                  (click)="status.start(role.trackId)"
-                >
-                  Write pending
-                </button>
-              }
+              <span role="status">Writing, or waiting its turn…</span>
+              <button type="button" class="btn btn-small" [attr.aria-label]="'Stop ' + role.name" (click)="status.stop(role.trackId)">
+                Stop
+              </button>
             </section>
           } @empty {
             <p class="text-muted">Nothing is being written.</p>
@@ -95,11 +83,7 @@ export class NotificationsComponent {
       .slice(0, DUE_TOPICS),
   );
   protected readonly count = computed(() => this.due().length + (this.admin() && this.status.noteworthy().length ? 1 : 0));
-  protected readonly rolesSummary = computed(() => {
-    const writing = this.status.writing();
-    const stopped = this.status.noteworthy().length - writing;
-    return [writing ? `${writing} being written` : '', stopped ? `${stopped} stopped` : ''].filter(Boolean).join(', ');
-  });
+  protected readonly rolesSummary = computed(() => `${this.status.writing()} being written`);
 
   constructor() {
     this.loadDue();
@@ -124,8 +108,6 @@ export class NotificationsComponent {
     this.open.set(false);
     this.roles.set(true);
   }
-
-  protected running = isWriting;
 
   protected saved(role: Parameters<typeof subtopicsOf>[0]): string {
     const subtopics = subtopicsOf(role);

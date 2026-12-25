@@ -15,11 +15,6 @@ h3 {
   gap: 8px;
 }
 
-.find {
-  max-width: 320px;
-  margin-bottom: 12px;
-}
-
 ul {
   list-style: none;
   margin: 8px 0;
@@ -31,15 +26,6 @@ li {
   border-top: 1px solid var(--border);
 }
 
-input[type='text'] {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--surface-2, transparent);
-  color: inherit;
-  font: inherit;
-}
-
 .names li {
   padding: 2px 0;
   border: 0;
@@ -47,13 +33,4 @@ input[type='text'] {
 
 details {
   font-size: var(--text-sm);
-}
-
-/* The new topic box and its button stay on one line. */
-.add {
-  flex-wrap: nowrap;
-}
-
-.add .input {
-  width: 200px;
 }
