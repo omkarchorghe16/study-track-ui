@@ -5,6 +5,7 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import {
   AdminCatalogTrack,
   CatalogImportResult,
+  DocumentPreview,
   CatalogTopic,
   CatalogTrack,
   CatalogRole,
@@ -76,6 +77,13 @@ export class CatalogService {
     const body = new FormData();
     body.append('file', file, file.name);
     return this.http.post<CatalogImportResult>('/api/v1/admin/catalog/import', body);
+  }
+
+  /** Admin only: reads one part (from 0) of a Word document with AI. Saves nothing. */
+  previewDocument(file: File, part: number): Observable<DocumentPreview> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<DocumentPreview>('/api/v1/admin/catalog/documents/preview', body, { params: { part } });
   }
 
   /** Admin only: every track and topic, hidden ones included. */

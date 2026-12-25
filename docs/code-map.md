@@ -11,7 +11,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/start` | `features/start/` (role picker, also shown on an empty dashboard) | catalog |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
 | `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `flow-diagram.component.ts`) | users |
-| `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, catalog-drafts, explanations, users, toast |
+| `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`; `document-preview.component.ts` previews a Word file below Import CSV) | catalog, catalog-drafts, explanations, users, toast |
 | `/topics` | `features/topics/` | topics, toast |
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
@@ -29,7 +29,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Service | Calls |
 |---|---|
-| `catalog` | `/catalog/*`, `/admin/catalog/import`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
+| `catalog` | `/catalog/*`, `/admin/catalog/import`, `/documents/preview`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
 | `explanations` | `/items/{id}/explanation`, `/admin/catalog/explanations/prefill` and `/status` |
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/subtopics/{id}/items`, `/topics/{id}/items` |

@@ -23,19 +23,29 @@ Object.entries({ bash, cpp, csharp, css, go, java, javascript, json, kotlin, pyt
 );
 hljs.configure({ ignoreUnescapedHTML: true });
 
-const purifier = DOMPurify();
-purifier.addHook('afterSanitizeAttributes', (node) => {
-  if (node.tagName === 'IMG' && !MEDIA_URL_PATTERN.test(node.getAttribute('src') ?? '')) {
-    node.remove();
-  } else if (node.tagName === 'A' && node.hasAttribute('href')) {
-    node.setAttribute('target', '_blank');
-    node.setAttribute('rel', 'noopener noreferrer nofollow');
-  }
-});
+/** A picture carried inside the HTML, as a document preview sends it. Raster formats only: none can run script. */
+const INLINE_IMAGE_PATTERN = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function createPurifier(allowInlineImages: boolean) {
+  const created = DOMPurify();
+  created.addHook('afterSanitizeAttributes', (node) => {
+    const source = node.getAttribute('src') ?? '';
+    if (node.tagName === 'IMG' && !MEDIA_URL_PATTERN.test(source) && !(allowInlineImages && INLINE_IMAGE_PATTERN.test(source))) {
+      node.remove();
+    } else if (node.tagName === 'A' && node.hasAttribute('href')) {
+      node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noopener noreferrer nofollow');
+    }
+  });
+  return created;
+}
+
+const purifier = createPurifier(false);
+const previewPurifier = createPurifier(true);
 
 /** Same rules as the API's HtmlSanitizer: no scripts, styles, forms or frames, and only API images. */
-function purify(html: string): string {
-  return purifier.sanitize(html, {
+function purify(html: string, allowInlineImages: boolean): string {
+  return (allowInlineImages ? previewPurifier : purifier).sanitize(html, {
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'svg', 'math'],
     FORBID_ATTR: ['style'],
     ADD_ATTR: ['target'],
@@ -101,6 +111,18 @@ function purify(html: string): string {
         border-left: 3px solid var(--border);
         color: var(--muted);
       }
+      app-rich-content .rich-content table {
+        display: block;
+        max-width: 100%;
+        margin: 0 0 0.8em;
+        border-collapse: collapse;
+        overflow-x: auto;
+      }
+      app-rich-content .rich-content :is(th, td) {
+        padding: 4px 8px;
+        border: 1px solid var(--border);
+        vertical-align: top;
+      }
       app-rich-content .rich-content a {
         color: var(--primary);
         text-decoration: underline;
@@ -121,11 +143,13 @@ export class RichContentComponent {
 
   readonly html = input<string | null | undefined>(null);
   readonly emptyText = input('—');
+  /** Only for a preview of something not saved yet, whose pictures travel inside the HTML. */
+  readonly allowInlineImages = input(false);
 
   /** DOMPurify output is trusted so Angular keeps the attributes it allows (classes, data-*, target). */
   protected readonly safeHtml = computed<SafeHtml | null>(() => {
     const html = this.html();
-    const clean = html ? purify(html) : '';
+    const clean = html ? purify(html, this.allowInlineImages()) : '';
     return clean.trim() ? this.sanitizer.bypassSecurityTrustHtml(clean) : null;
   });
 

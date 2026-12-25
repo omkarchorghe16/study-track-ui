@@ -11,6 +11,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { CatalogExplanationsComponent } from '../catalog/catalog-explanations.component';
 import { CatalogImportComponent } from '../catalog/catalog-import.component';
 import { QuestionDraftsComponent } from './question-drafts.component';
+import { DocumentPreviewComponent } from './document-preview.component';
 
 type AdminSection = 'roles' | 'topics' | 'subtopics' | 'questions' | 'drafts' | 'import' | 'explanations' | 'ai' | 'reports';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -27,6 +28,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     CatalogSubtopicsComponent,
     CatalogQuestionsComponent,
     CatalogImportComponent,
+    DocumentPreviewComponent,
     CatalogExplanationsComponent,
     QuestionDraftsComponent,
     AiControlsComponent,
@@ -84,6 +86,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
               }
               @case ('import') {
                 <app-catalog-import></app-catalog-import>
+                <app-document-preview></app-document-preview>
               }
               @case ('explanations') {
                 <app-catalog-explanations></app-catalog-explanations>

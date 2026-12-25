@@ -97,3 +97,21 @@ export interface CatalogRoleSummary {
   topicCount: number;
   ready: boolean;
 }
+
+/** One question found in a Word document; `topic` is null for text the AI did not recognise as a question. */
+export interface DocumentPreviewItem {
+  topic: string | null;
+  subtopic: string | null;
+  newTopic: boolean;
+  newSubtopic: boolean;
+  /** Roles that already have the topic. */
+  roles: string[];
+  questionHtml: string | null;
+  answerHtml: string | null;
+}
+
+export interface DocumentPreview {
+  /** How many parts the document is read in; each is one AI call. */
+  parts: number;
+  items: DocumentPreviewItem[];
+}

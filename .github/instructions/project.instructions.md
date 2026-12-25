@@ -42,7 +42,7 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
   actions with `ConfirmDialogComponent`. Shared button, field and badge classes live in `src/styles.scss`.
 - Render stored HTML only through `RichContentComponent`, which cleans it with DOMPurify before
   trusting it; never call `bypassSecurityTrustHtml` anywhere else. Keep its allowed tags in step with
-  the API's `HtmlSanitizer`. Its styles are unencapsulated (inserted HTML has no scoping attributes), so
+  the API's `HtmlSanitizer`. `allowInlineImages` (raster `data:` pictures) is only for the Word preview on `/admin`, which is not saved. Its styles are unencapsulated (inserted HTML has no scoping attributes), so
   every selector there starts with `app-rich-content`.
 - Editors that accept images use `mediaEditorModules` (`shared/editor/quill-media.ts`): images are
   uploaded through `MediaService` and referenced as `/api/v1/media/{id}`, never base64.
