@@ -23,7 +23,7 @@
     } @else if (finished()) {
       <div class="card summary" role="status">
         <h2>Session done</h2>
-        <p>You went through {{ cards().length }} card{{ cards().length === 1 ? '' : 's' }}.</p>
+        <p>You went through {{ cards().length }} card{{ cards().length === 1 ? '' : 's' }} and marked {{ got().size }} “Got it”.</p>
         <div class="actions-row">
           <button type="button" class="btn btn-primary" (click)="load()">{{ hasMore() ? 'Study more' : 'Start again' }}</button>
           <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
@@ -98,11 +98,18 @@
         }
       </article>
 
+      @if (saveError()) {
+        <p class="form-error" role="alert">{{ saveError() }}</p>
+      }
       <div class="actions-row moves">
         <button type="button" class="btn" [disabled]="position() === 0" (click)="move(-1)">‹ Previous</button>
         @if (!revealed()) {
           <button type="button" class="btn btn-primary" aria-keyshortcuts="Space" (click)="revealed.set(true)">
             Show answer <kbd>Space</kbd>
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary" [disabled]="saving() || got().has(card.id)" (click)="gotIt(card)">
+            {{ got().has(card.id) ? '✓ Got it' : 'Got it' }}
           </button>
         }
         <button type="button" class="btn" (click)="move(1)">Next ›</button>

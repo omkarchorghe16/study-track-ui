@@ -255,8 +255,10 @@ test('a flashcard can be heard, taken to the AI and left without rating it', asy
   await expect(page.getByRole('heading', { name: 'Discuss with AI' })).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(page.getByRole('button', { name: /Good|Again/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Next ›' }).click();
-  await expect(page.getByText('You went through 1 card.')).toBeVisible();
+  const review = page.waitForRequest((request) => request.url().endsWith('/reviews') && request.method() === 'POST');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  expect((await review).postDataJSON()).toEqual({ itemId: 1, result: 'GOOD' });
+  await expect(page.getByText('You went through 1 card and marked 1 “Got it”.')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

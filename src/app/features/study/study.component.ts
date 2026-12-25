@@ -21,8 +21,9 @@ import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.com
 const CARDS_PER_SESSION = 100;
 
 /**
- * Flashcards for one topic: cards due today first, then new ones. Show the question, reveal the answer, move on with
- * Previous and Next. Each card can be read aloud and taken to the AI.
+ * Flashcards for one topic: cards due today first, then new ones. Show the question and reveal the answer; Got it records
+ * a successful review, so the API schedules the next one, and Previous and Next only move. Each card can be read aloud
+ * and taken to the AI.
  */
 @Component({
   selector: 'app-study',
@@ -60,6 +61,10 @@ export class StudyComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly hasMore = signal(false);
+  /** Cards marked Got it in this session; each is recorded once. */
+  protected readonly got = signal<ReadonlySet<number>>(new Set());
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
   /** The card whose AI help is open. */
   private readonly aiCard = signal<number | null>(null);
 
@@ -80,6 +85,8 @@ export class StudyComponent {
     this.loading.set(true);
     this.loadError.set(null);
     this.position.set(0);
+    this.got.set(new Set());
+    this.saveError.set(null);
     this.revealed.set(false);
     this.aiCard.set(null);
     forkJoin([this.topicsService.getTopic(topicId), this.progressService.listDueItems(topicId, CARDS_PER_SESSION)]).subscribe({
@@ -116,8 +123,32 @@ export class StudyComponent {
     }
   }
 
+  /** Records the card as known and goes on. A failed save stays on the card. */
+  protected gotIt(card: DueItem): void {
+    if (this.saving() || this.got().has(card.id)) {
+      return;
+    }
+    this.saving.set(true);
+    this.saveError.set(null);
+    this.progressService.recordReview(card.id, 'GOOD').subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.got.update((ids) => new Set(ids).add(card.id));
+        // Only when still on that card: Previous or Next may have been pressed meanwhile.
+        if (this.current()?.id === card.id) {
+          this.move(1);
+        }
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.saveError.set(apiErrorMessage(error, 'Could not save your progress.'));
+      },
+    });
+  }
+
   protected move(step: 1 | -1): void {
     this.speechService.stop();
+    this.saveError.set(null);
     this.revealed.set(false);
     this.aiCard.set(null);
     this.position.update((position) => position + step);
