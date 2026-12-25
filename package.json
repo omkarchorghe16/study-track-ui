@@ -14,7 +14,8 @@
     "lint:styles": "stylelint \"src/**/*.scss\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",
-    "lint:all": "npm run lint && npm run lint:styles && npm run format:check"
+    "lint:all": "npm run lint && npm run lint:styles && npm run format:check && npm run check:ui",
+    "check:ui": "node scripts/check-ui-standards.mjs"
   },
   "private": true,
   "dependencies": {

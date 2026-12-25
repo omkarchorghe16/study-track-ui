@@ -12,7 +12,7 @@
   border-radius: 10px;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 svg {
   flex: none;
@@ -32,7 +32,7 @@ svg {
   background: var(--sunken);
   border: 1px solid var(--primary);
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 .menu {
   position: fixed;
@@ -57,7 +57,7 @@ svg {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -67,7 +67,7 @@ svg {
 }
 .empty {
   padding: 8px 10px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .roles {
   max-height: 50vh;
@@ -80,12 +80,11 @@ svg {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 h3 {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.9rem;
 }
 .stopped {
   color: var(--negative-text);

@@ -21,7 +21,7 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
           <h3><span aria-hidden="true">✨</span> Detailed explanation</h3>
           <span class="text-muted by">AI · {{ current.model }}</span>
           @if (isAdmin()) {
-            <button type="button" class="btn btn-small btn-ghost" [disabled]="busy()" (click)="rewrite()">
+            <button type="button" class="btn btn-small" [disabled]="busy()" (click)="rewrite()">
               {{ busy() ? 'Rewriting…' : 'Rewrite' }}
             </button>
           }
@@ -58,7 +58,7 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
       }
       .panel p {
         margin: 0 0 8px;
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
       }
       .panel-head {
         display: flex;
@@ -69,12 +69,11 @@ import { ExplanationViewComponent } from '../../shared/components/explanation-vi
       }
       .panel-head h3 {
         margin: 0;
-        font-size: 0.9rem;
       }
       .by {
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
       }
-      .panel-head .btn-ghost {
+      .panel-head .btn {
         margin-left: auto;
       }
     `,

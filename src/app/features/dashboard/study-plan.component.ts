@@ -29,7 +29,7 @@ import { ToastService } from '../../core/services/toast.service';
           <label class="field"><span>Target date</span><input #date type="date" [value]="goal()?.targetDate ?? ''" /></label>
           <button type="submit" class="btn btn-small btn-primary">Save</button>
           @if (goal()) {
-            <button type="button" class="btn btn-small btn-ghost" (click)="remove()">Remove</button>
+            <button type="button" class="btn btn-small" (click)="remove()">Remove</button>
           }
         </form>
       </article>
@@ -68,11 +68,11 @@ import { ToastService } from '../../core/services/toast.service';
         padding: 18px;
       }
       .big strong {
-        font-size: 2rem;
+        font-size: var(--text-2xl);
       }
       p {
         margin: 6px 0;
-        font-size: 0.85rem;
+        font-size: var(--text-md);
       }
       form {
         display: flex;
@@ -91,7 +91,7 @@ import { ToastService } from '../../core/services/toast.service';
         justify-content: space-between;
         gap: 12px;
         padding: 6px 0;
-        font-size: 0.85rem;
+        font-size: var(--text-md);
       }
       li a {
         font-weight: 600;

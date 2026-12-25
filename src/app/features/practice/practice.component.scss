@@ -12,13 +12,13 @@ fieldset {
   margin: 0;
 }
 legend {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .check {
   display: block;
   padding: 3px 0;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 .choices {
   display: flex;
@@ -29,7 +29,6 @@ legend {
   justify-self: start;
 }
 h2 {
-  font-size: 1rem;
   margin: 24px 0 10px;
 }
 .history {
@@ -46,7 +45,7 @@ h2 {
   gap: 12px;
   align-items: center;
   padding: 12px 14px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 .history a {
   font-weight: 700;
@@ -68,7 +67,7 @@ h2 {
   display: grid;
   justify-items: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 .trend i {
   width: 100%;

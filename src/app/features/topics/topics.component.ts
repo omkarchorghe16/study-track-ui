@@ -137,23 +137,23 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         align-items: center;
         gap: 10px;
         font-weight: 700;
-        font-size: 1rem;
+        font-size: var(--text-lg);
       }
       .topic-link:hover .topic-name {
         color: var(--accent);
       }
       .topic-icon {
-        font-size: 1.4rem;
+        font-size: var(--text-xl);
       }
       .topic-description {
         margin: 0;
         color: var(--muted);
-        font-size: 0.78rem;
+        font-size: var(--text-sm);
       }
       .topic-counts {
         margin: 0;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
       }
       /* The whole card opens the topic; its buttons stay above the link. */
       .topic-card {
@@ -182,18 +182,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         align-items: center;
         gap: 10px;
         margin: 0 0 12px;
-        font-size: 0.95rem;
       }
       .role-group .topic-grid {
         margin-bottom: 14px;
       }
       .role-count {
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
         font-weight: 500;
       }
       .removed-heading {
-        font-size: 0.9rem;
+        font-size: var(--text-md);
         color: var(--muted);
       }
       .removed .topic-card {

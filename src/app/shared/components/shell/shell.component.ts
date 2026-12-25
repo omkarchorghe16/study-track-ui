@@ -67,7 +67,7 @@ interface NavLink {
           >
             {{ timer.running() ? '❚❚' : '▶' }} {{ timer.label() }}
           </button>
-          <button type="button" class="btn btn-small btn-ghost" aria-label="Reset timer" (click)="timer.reset()">↺</button>
+          <button type="button" class="btn btn-small" aria-label="Reset timer" (click)="timer.reset()">↺</button>
           <small>{{ timer.onBreak() ? 'Break' : 'Focus' }}</small>
         </div>
       </aside>
@@ -107,7 +107,7 @@ interface NavLink {
         gap: 10px;
         padding: 0 10px;
         font-weight: 700;
-        font-size: 1.05rem;
+        font-size: var(--text-lg);
         letter-spacing: -0.02em;
       }
       .brand b {
@@ -136,12 +136,12 @@ interface NavLink {
         border-radius: 10px;
         background: var(--sunken);
         color: var(--muted);
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
       }
       kbd {
         margin-left: auto;
         font: inherit;
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
       }
       .timer {
         margin-top: auto;
@@ -154,7 +154,7 @@ interface NavLink {
       .timer small {
         width: 100%;
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
         padding-left: 4px;
       }
       :host(.focus) .layout {
@@ -170,7 +170,7 @@ interface NavLink {
         padding: 9px 12px;
         border-radius: 10px;
         color: var(--muted);
-        font-size: 0.9rem;
+        font-size: var(--text-md);
         font-weight: 500;
         white-space: nowrap;
       }

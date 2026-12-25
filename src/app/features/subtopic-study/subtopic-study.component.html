@@ -31,7 +31,7 @@
           <span class="badge" [class]="question.difficulty.toLowerCase()">{{ difficultyLabel(question.difficulty) }}</span>
           <button
             type="button"
-            class="btn btn-small btn-ghost"
+            class="btn btn-small"
             [attr.aria-pressed]="question.bookmarked"
             [disabled]="saving()"
             (click)="toggleBookmark()"

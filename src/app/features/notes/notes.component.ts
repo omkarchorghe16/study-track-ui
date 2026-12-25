@@ -62,11 +62,10 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       }
       article p {
         margin: 0;
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
       }
       h2 {
         margin: 4px 0 10px;
-        font-size: 1rem;
       }
     `,
   ],

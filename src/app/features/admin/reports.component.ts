@@ -40,7 +40,6 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     }
     h3 {
       margin: 0;
-      font-size: 0.95rem;
     }
     p {
       white-space: pre-wrap;

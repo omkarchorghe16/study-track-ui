@@ -23,7 +23,14 @@
           }
         </h3>
         <span class="row">
-          <input #name type="text" [attr.aria-label]="'New topic for ' + track.name" placeholder="New topic" maxlength="120" />
+          <input
+            class="input"
+            #name
+            type="text"
+            [attr.aria-label]="'New topic for ' + track.name"
+            placeholder="New topic"
+            maxlength="120"
+          />
           <button type="button" class="btn btn-small" [attr.aria-label]="'Add topic to ' + track.name" (click)="addTopic(track, name)">
             Add topic
           </button>
@@ -37,7 +44,7 @@
             <div class="row">
               @if (topic.visible) {
                 <span
-                  >{{ topic.name }} <span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics · ✓ Approved</span></span
+                  >{{ topic.name }}&ngsp;<span class="text-muted">{{ state?.subtopics?.length ?? 0 }} subtopics · ✓ Approved</span></span
                 >
               } @else {
                 <label

@@ -120,11 +120,11 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
       .ex {
         display: grid;
         gap: 14px;
-        font-size: 0.86rem;
+        font-size: var(--text-md);
       }
       .ex h4 {
         margin: 0 0 8px;
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
         text-transform: uppercase;
         letter-spacing: 0.05em;
         color: var(--muted);
@@ -165,7 +165,7 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         display: block;
         margin-bottom: 4px;
         color: var(--accent);
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         text-transform: uppercase;
         letter-spacing: 0.05em;
       }
@@ -196,7 +196,7 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         flex: 1 1 0;
       }
       .ex-icon {
-        font-size: 1.2rem;
+        font-size: var(--text-lg);
       }
       .ex-points {
         display: grid;
@@ -220,7 +220,7 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         border-radius: 50%;
         background: #35be8426;
         color: var(--positive-text);
-        font-size: 0.7rem;
+        font-size: var(--text-xs);
         font-weight: 700;
       }
       .ex-steps {
@@ -251,7 +251,7 @@ import { RichContentComponent } from '../rich-content/rich-content.component';
         border-radius: 50%;
         background: var(--primary);
         color: #fff;
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
         font-weight: 700;
       }
       .ex-steps li div {

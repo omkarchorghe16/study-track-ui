@@ -1,4 +1,6 @@
+@use 'styles/tokens';
 @use 'styles/palettes';
+@use 'styles/buttons';
 
 :root {
   color-scheme: dark;
@@ -100,14 +102,13 @@ button {
 }
 .page-header h1 {
   margin: 0;
-  font-size: clamp(1.7rem, 2.7vw, 2.2rem);
   font-weight: 700;
   letter-spacing: -0.04em;
 }
 .page-header p {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .topbar-actions {
   display: flex;
@@ -123,7 +124,7 @@ button {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--info-text);
   border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 .card {
@@ -184,12 +185,12 @@ td {
   text-align: left;
   padding: 13px 15px;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 th {
   color: var(--muted);
   font-weight: 500;
-  font-size: 11px;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -202,7 +203,7 @@ tbody tr:hover {
   justify-content: center;
   border-radius: 99px;
   padding: 5px 9px;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .badge.up {
@@ -228,7 +229,7 @@ tbody tr:hover {
 }
 .eyebrow {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-weight: 600;
@@ -254,7 +255,7 @@ tbody tr:hover {
   border-radius: 6px;
   background: var(--primary);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .skip-link:focus {
   top: 10px;
@@ -264,92 +265,22 @@ tbody tr:hover {
   outline-offset: 2px;
 }
 
+/* ---- Titles: one size per level, set here only ---- */
+h1 {
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+h2 {
+  font-size: var(--text-lg);
+}
+h3 {
+  font-size: var(--text-md);
+}
+h4 {
+  font-size: var(--text-sm);
+}
+
 /* ---- Shared controls (StudyTrack) ---- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 7px 13px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel-raised);
-  color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--btn-hover);
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.btn-primary {
-  border-color: var(--primary-solid);
-  background: var(--primary-solid);
-  color: #fff;
-}
-.btn-primary:hover:not(:disabled) {
-  border-color: var(--primary-solid);
-  background: var(--primary-solid);
-  filter: brightness(1.12);
-}
-.btn-danger {
-  border-color: #eb707b66;
-  color: var(--negative-text);
-  background: #eb707b14;
-}
-.btn-danger:hover:not(:disabled) {
-  border-color: var(--negative);
-  background: #eb707b26;
-}
-.btn-edit {
-  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
-  color: color-mix(in srgb, var(--primary) 55%, var(--text));
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
-}
-.btn-edit:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 22%, transparent);
-}
-.btn-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-.btn-ghost:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--overlay-1);
-}
-.btn-small {
-  min-height: 28px;
-  padding: 4px 9px;
-  font-size: 0.74rem;
-}
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-}
-.icon-btn.delete-btn {
-  color: var(--negative-text);
-}
-.icon-btn.delete-btn:hover {
-  background: #eb707b26;
-}
-.icon-btn:hover {
-  color: var(--text);
-  background: var(--overlay-1);
-}
 .field {
   display: grid;
   gap: 6px;
@@ -358,7 +289,7 @@ tbody tr:hover {
 .field > span,
 .field-label {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .field input,
@@ -372,7 +303,7 @@ tbody tr:hover {
   border-radius: 6px;
   background: var(--sunken);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 .field textarea {
   min-height: 80px;
@@ -380,7 +311,7 @@ tbody tr:hover {
 }
 .field-hint {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 .field-row {
   display: grid;
@@ -395,13 +326,13 @@ tbody tr:hover {
   border-radius: 6px;
   background: #eb707b12;
   color: var(--negative-text);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .empty-state {
   padding: 28px 18px;
   text-align: center;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 .empty-state p {
   margin: 0 0 12px;
@@ -418,7 +349,7 @@ tbody tr:hover {
   border-radius: 99px;
   background: color-mix(in srgb, var(--primary) 11%, transparent);
   color: var(--info-text);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .badge.easy {
@@ -433,22 +364,13 @@ tbody tr:hover {
   background: #eb707b1c;
   color: var(--negative-text);
 }
-.btn-success {
-  border-color: #35be8466;
-  color: var(--positive-text);
-  background: #35be8414;
-}
-.btn-success:hover:not(:disabled) {
-  border-color: var(--positive);
-  background: #35be8426;
-}
 .status-pill {
   display: inline-flex;
   padding: 3px 8px;
   border-radius: 99px;
   border: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .status-pill.learning {
@@ -481,7 +403,7 @@ dialog.app-dialog::backdrop {
   gap: 6px;
   margin: 0 0 6px;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 .breadcrumbs a {
   color: var(--info-text);
@@ -499,7 +421,7 @@ dialog.app-dialog::backdrop {
   background: var(--sunken);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 .ql-editor {
   min-height: 120px;
@@ -544,12 +466,6 @@ dialog.app-dialog::backdrop {
 }
 
 /* ---- Motion: a small lift on cards that lead somewhere, none when the system asks for less motion ---- */
-.btn {
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    filter 0.15s;
-}
 a.card,
 li.card {
   transition:
@@ -605,10 +521,10 @@ li.card:hover {
 
 /* ---- Reading settings (Settings, Appearance) ---- */
 :root[data-text='large'] {
-  font-size: 112.5%;
+  font-size: var(--text-2xl);
 }
 :root[data-text='larger'] {
-  font-size: 125%;
+  font-size: var(--text-xs);
 }
 :root[data-width='wide'] {
   --reading-width: 1100px;

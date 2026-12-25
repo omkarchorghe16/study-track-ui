@@ -102,7 +102,7 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
         border: 0;
         background: none;
         color: var(--text);
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
         text-align: left;
       }
       .name-text {
@@ -121,7 +121,7 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
       .count {
         flex: none;
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
       }
     `,
   ],

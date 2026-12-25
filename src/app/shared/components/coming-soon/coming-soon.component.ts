@@ -29,7 +29,7 @@ import { ShellComponent } from '../shell/shell.component';
       .placeholder {
         padding: 22px;
         color: var(--muted);
-        font-size: 14px;
+        font-size: var(--text-md);
       }
       .placeholder p {
         margin: 0 0 12px;

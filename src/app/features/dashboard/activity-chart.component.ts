@@ -69,7 +69,7 @@ import { DailyReviewCount } from '../../core/models/stats.models';
         top: 0;
         right: 0;
         color: var(--muted);
-        font-size: 0.66rem;
+        font-size: var(--text-xs);
       }
       .columns {
         list-style: none;
@@ -105,7 +105,7 @@ import { DailyReviewCount } from '../../core/models/stats.models';
         left: 50%;
         transform: translate(-50%, -2px);
         color: var(--text);
-        font-size: 0.66rem;
+        font-size: var(--text-xs);
       }
       .tooltip {
         position: absolute;
@@ -118,7 +118,7 @@ import { DailyReviewCount } from '../../core/models/stats.models';
         border-radius: 6px;
         background: var(--panel-raised);
         color: var(--text);
-        font-size: 0.7rem;
+        font-size: var(--text-xs);
         white-space: nowrap;
         pointer-events: none;
         display: none;
@@ -141,11 +141,11 @@ import { DailyReviewCount } from '../../core/models/stats.models';
         justify-content: space-between;
         margin-top: 4px;
         color: var(--muted);
-        font-size: 0.68rem;
+        font-size: var(--text-xs);
       }
       .table-view {
         margin-top: 10px;
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
         color: var(--muted);
       }
       .table-view summary {

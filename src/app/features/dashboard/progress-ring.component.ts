@@ -60,12 +60,12 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.9rem;
+        font-size: var(--text-2xl);
         font-weight: 700;
         letter-spacing: -0.03em;
       }
       small {
-        font-size: 0.9rem;
+        font-size: var(--text-md);
         color: var(--muted);
         margin-left: 1px;
       }

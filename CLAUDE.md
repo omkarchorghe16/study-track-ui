@@ -15,6 +15,10 @@ Before any code change, use the `angular-coding-standards` skill
 (`.claude/skills/angular-coding-standards/SKILL.md`). It loads the project rules, which live in
 `.github/` and are shared with GitHub Copilot:
 
+Before adding or changing anything on screen, also read `.github/instructions/design-language.instructions.md` and
+`angular-styling-and-typography.instructions.md`, and reuse `src/styles/`. `npm run lint:all` fails on a new font size or an
+unstyled button.
+
 - `.github/copilot-instructions.md`: product context and the list of rule files.
 - `.github/instructions/project.instructions.md`: rules for this app only (backend and proxy,
   `ShellComponent`, routes and placeholders, change detection, verification, docs).

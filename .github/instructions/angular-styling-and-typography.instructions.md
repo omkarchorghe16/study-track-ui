@@ -8,6 +8,16 @@ applyTo: "src/**/*.{scss,css,html,ts}"
 
 Colours and component behaviour follow `design-language.instructions.md`.
 
+## Before building or changing a screen
+
+Read `design-language.instructions.md` and this file, then open `src/styles/_tokens.scss` and `_buttons.scss` and reuse
+what is there. This applies to every change on screen, however small. A feature is not finished until it meets them.
+
+- Every action button takes a class from `_buttons.scss`. No borderless or text-only button, and no new look on a page.
+- Titles (`h1` to `h4`) get their size from the global styles; a page does not set it.
+- `lint:all` includes a check that fails on a font size outside the type scale and on a button without a shared class.
+  An app that has none adds one (for example `scripts/check-ui-standards.mjs`).
+
 ## Files
 
 - `src/styles.scss` only `@use`s one file per area from `src/styles/`, in a fixed order: `_theme` (values),

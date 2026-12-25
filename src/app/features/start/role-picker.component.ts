@@ -133,7 +133,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       align-items: center;
       gap: 8px;
       margin-bottom: 14px;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
     }
     .mine .current {
       outline: 2px solid var(--accent);

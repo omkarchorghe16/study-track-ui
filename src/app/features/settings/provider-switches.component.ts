@@ -43,7 +43,6 @@ import { ToastService } from '../../core/services/toast.service';
     }
     h2 {
       margin: 0 0 8px;
-      font-size: 1rem;
     }
     ul {
       list-style: none;
@@ -56,12 +55,12 @@ import { ToastService } from '../../core/services/toast.service';
       gap: 8px;
       padding: 5px 0;
       cursor: pointer;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
     }
     .note {
       margin-left: auto;
       color: var(--muted);
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
     }
   `,
 })

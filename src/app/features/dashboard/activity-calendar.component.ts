@@ -41,7 +41,7 @@ const DAYS = 84;
       }
       p {
         margin: 10px 0 0;
-        font-size: 0.8rem;
+        font-size: var(--text-sm);
       }
       ol {
         display: grid;

@@ -22,7 +22,7 @@ import { RouterOutlet } from '@angular/router';
       margin: 0;
       padding: 8px 16px;
       text-align: center;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       border-bottom: 1px solid var(--border);
     }
   `,

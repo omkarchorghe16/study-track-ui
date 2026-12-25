@@ -27,7 +27,6 @@ import { Component, ElementRef, effect, input, output, viewChild } from '@angula
       }
       .dialog-header h2 {
         margin: 0;
-        font-size: 1.1rem;
       }
       .dialog-body {
         padding: 16px 20px 20px;

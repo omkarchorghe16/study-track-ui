@@ -66,7 +66,7 @@ function purify(html: string): string {
         min-width: 0;
       }
       app-rich-content .rich-content {
-        font-size: 0.92rem;
+        font-size: var(--text-md);
         line-height: 1.7;
         overflow-wrap: anywhere;
       }

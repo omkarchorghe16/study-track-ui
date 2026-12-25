@@ -40,7 +40,8 @@ import { createSelection } from './selection';
           <div class="row">
             @if (track.visible) {
               <span
-                ><strong>{{ track.name }}</strong> <span class="text-muted">{{ summary(track) }} · ✓ Approved</span></span
+                ><strong>{{ track.name }}</strong
+                >&ngsp;<span class="text-muted">{{ summary(track) }} · ✓ Approved</span></span
               >
             } @else {
               <label
@@ -116,9 +117,6 @@ import { createSelection } from './selection';
     }
   `,
   styles: `
-    h2 {
-      font-size: 1rem;
-    }
     .card {
       padding: 10px 16px;
       margin-bottom: 8px;
@@ -132,7 +130,7 @@ import { createSelection } from './selection';
     }
     .stopped {
       color: var(--negative-text);
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       margin: 4px 0;
     }
   `,

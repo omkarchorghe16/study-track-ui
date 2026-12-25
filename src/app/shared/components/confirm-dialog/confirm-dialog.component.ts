@@ -13,7 +13,7 @@ import { DialogComponent } from '../dialog/dialog.component';
         <p class="form-error" role="alert">{{ error() }}</p>
       }
       <div class="actions-row end">
-        <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancel</button>
+        <button type="button" class="btn" (click)="cancelled.emit()">Cancel</button>
         <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirmed.emit()">
           {{ busy() ? 'Working…' : confirmLabel() }}
         </button>
@@ -25,7 +25,7 @@ import { DialogComponent } from '../dialog/dialog.component';
       .message {
         margin: 0 0 18px;
         color: var(--muted);
-        font-size: 0.88rem;
+        font-size: var(--text-md);
         line-height: 1.5;
       }
       .end {

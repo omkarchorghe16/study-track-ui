@@ -27,7 +27,7 @@
         <div class="actions-row">
           <button type="button" class="btn btn-primary" (click)="load()">{{ hasMore() ? 'Study more' : 'Start again' }}</button>
           <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
-          <a class="btn btn-ghost" routerLink="/dashboard">Dashboard</a>
+          <a class="btn" routerLink="/dashboard">Dashboard</a>
         </div>
       </div>
     } @else if (current(); as card) {

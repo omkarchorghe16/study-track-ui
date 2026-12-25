@@ -20,9 +20,6 @@ import { createSelection } from './selection';
   imports: [ApprovalToolbarComponent, CatalogTopicPickerComponent, ErrorBannerComponent, PagerComponent, WriteProgressComponent],
   templateUrl: './catalog-questions.component.html',
   styles: `
-    h2 {
-      font-size: 1rem;
-    }
     .card {
       padding: 10px 16px;
       margin-bottom: 8px;

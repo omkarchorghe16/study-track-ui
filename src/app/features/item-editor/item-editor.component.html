@@ -122,12 +122,12 @@
             </ul>
             <div class="actions-row">
               <button type="button" class="btn btn-small" (click)="saveDespiteDuplicates()">Save anyway</button>
-              <button type="button" class="btn btn-small btn-ghost" (click)="duplicates.set([])">Keep editing</button>
+              <button type="button" class="btn btn-small" (click)="duplicates.set([])">Keep editing</button>
             </div>
           </div>
         }
         <div class="actions-row end">
-          <a class="btn btn-ghost" [routerLink]="cancelLink()">Cancel</a>
+          <a class="btn" [routerLink]="cancelLink()">Cancel</a>
           <button
             type="submit"
             class="btn btn-primary"

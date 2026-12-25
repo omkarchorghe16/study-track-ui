@@ -46,7 +46,7 @@ const POLL_INTERVAL_MS = 1000;
         </p>
       }
       <div class="actions-row end">
-        <button type="button" class="btn btn-ghost" (click)="close()">{{ job() ? 'Close' : 'Cancel' }}</button>
+        <button type="button" class="btn" (click)="close()">{{ job() ? 'Close' : 'Cancel' }}</button>
         <button type="button" class="btn btn-primary" [disabled]="!file() || busy()" (click)="upload()">
           {{ busy() ? 'Importing…' : 'Import' }}
         </button>
@@ -59,7 +59,7 @@ const POLL_INTERVAL_MS = 1000;
         justify-content: flex-end;
       }
       .hint {
-        font-size: 0.8rem;
+        font-size: var(--text-sm);
         margin: 0 0 10px;
       }
     `,

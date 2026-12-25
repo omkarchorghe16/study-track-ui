@@ -25,7 +25,7 @@
   display: grid;
   gap: 6px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   flex: 1;
 }
 .legend div {
@@ -72,15 +72,15 @@
   margin: 0;
 }
 .today-numbers strong {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   line-height: 1.1;
 }
 .today-numbers span {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 .small {
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   margin: 10px 0;
 }
 .study-list,
@@ -96,14 +96,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 .topic-line {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 6px;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 .topic-line a:hover {
   color: var(--accent);

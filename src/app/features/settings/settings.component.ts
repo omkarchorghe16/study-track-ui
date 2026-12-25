@@ -200,11 +200,10 @@ import { ProviderSwitchesComponent } from './provider-switches.component';
       }
       h2 {
         margin: 0 0 14px;
-        font-size: 1rem;
       }
       .key-status {
         margin: 0 0 14px;
-        font-size: 0.8rem;
+        font-size: var(--text-sm);
         color: var(--positive-text);
       }
       .key-status.missing {
@@ -215,15 +214,15 @@ import { ProviderSwitchesComponent } from './provider-switches.component';
         align-items: center;
         gap: 8px;
         margin-bottom: 14px;
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
       }
       .test-ok {
         color: var(--positive-text);
-        font-size: 0.82rem;
+        font-size: var(--text-sm);
       }
       .note {
         margin: 0;
-        font-size: 0.78rem;
+        font-size: var(--text-sm);
       }
       .appearance {
         margin-top: 18px;
@@ -251,10 +250,10 @@ import { ProviderSwitchesComponent } from './provider-switches.component';
       .palette small {
         display: block;
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
       }
       .palette strong {
-        font-size: 0.85rem;
+        font-size: var(--text-md);
       }
       .swatch {
         display: flex;

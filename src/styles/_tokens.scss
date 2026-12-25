@@ -1,0 +1,19 @@
+/* The type scale, spacing and corners. Pages use these names, never a new size (docs: design-language, angular-styling rules). */
+:root {
+  --text-xs: 0.72rem;
+  --text-sm: 0.8rem;
+  --text-md: 0.9rem;
+  --text-lg: 1.05rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.8rem;
+  --text-title: clamp(1.7rem, 2.7vw, 2.2rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 99px;
+}

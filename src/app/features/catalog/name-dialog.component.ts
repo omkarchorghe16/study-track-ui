@@ -19,7 +19,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
           <input name="name" [(ngModel)]="name" required [maxlength]="maxLength()" autocomplete="off" />
         </label>
         <div class="actions-row end">
-          <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
+          <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
           <button type="submit" class="btn btn-primary" [disabled]="saving() || !name.trim()">
             {{ saving() ? 'Saving…' : 'Save' }}
           </button>

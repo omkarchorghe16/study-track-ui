@@ -78,7 +78,7 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
         <p class="skeleton" role="status">Saving {{ selected().size }} {{ selected().size === 1 ? 'role' : 'roles' }}…</p>
       }
       <div class="actions-row end">
-        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="button" class="btn" [disabled]="saving()" (click)="close()">Cancel</button>
         <button type="button" class="btn btn-primary" [disabled]="saving() || !selected().size" (click)="submit()">
           Add {{ selected().size }} {{ selected().size === 1 ? 'role' : 'roles' }}
         </button>
@@ -89,9 +89,6 @@ function byDepartment(roles: CatalogRole[]): { name: string; roles: CatalogRole[
     .list {
       max-height: 48vh;
       overflow: auto;
-    }
-    h3 {
-      font-size: 0.9rem;
     }
     .all {
       margin-bottom: 12px;

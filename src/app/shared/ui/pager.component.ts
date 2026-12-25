@@ -16,7 +16,7 @@ export function pageOf<T>(list: readonly T[], page: number, size = PAGE_SIZE): T
     @if (pages() > 1) {
       <button
         type="button"
-        class="btn btn-small btn-ghost"
+        class="btn btn-small"
         [attr.aria-label]="'Previous ' + label()"
         [disabled]="shown() === 0"
         (click)="page.set(shown() - 1)"
@@ -26,7 +26,7 @@ export function pageOf<T>(list: readonly T[], page: number, size = PAGE_SIZE): T
       <span class="text-muted">{{ shown() + 1 }} / {{ pages() }}</span>
       <button
         type="button"
-        class="btn btn-small btn-ghost"
+        class="btn btn-small"
         [attr.aria-label]="'Next ' + label()"
         [disabled]="shown() === pages() - 1"
         (click)="page.set(shown() + 1)"
@@ -42,7 +42,7 @@ export function pageOf<T>(list: readonly T[], page: number, size = PAGE_SIZE): T
       align-items: center;
       gap: 8px;
       margin-top: 8px;
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
     }
   `,
 })

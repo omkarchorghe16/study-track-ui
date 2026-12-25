@@ -71,19 +71,17 @@ const POLL_MS = 3000;
       }
       .panel h2 {
         margin: 0 0 6px;
-        font-size: 1rem;
       }
       .panel h3 {
-        font-size: 0.9rem;
         margin: 0;
       }
       .panel p,
       .panel ul {
         margin: 0 0 12px;
-        font-size: 0.82rem;
+        font-size: var(--text-sm);
       }
       .state {
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
       }
     `,
   ],

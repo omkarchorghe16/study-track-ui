@@ -16,7 +16,7 @@ import { QuestionWriterService } from '../../../core/services/question-writer.se
                 : job.label + ': writing questions, ' + job.done + ' of ' + job.total + ' subtopics done, ' + job.added + ' added…'
             }}
           </p>
-          <button type="button" class="btn btn-small btn-ghost" [disabled]="job.stopping" (click)="writer.stop()">
+          <button type="button" class="btn btn-small" [disabled]="job.stopping" (click)="writer.stop()">
             {{ job.stopping ? 'Stopping…' : 'Stop' }}
           </button>
         </div>

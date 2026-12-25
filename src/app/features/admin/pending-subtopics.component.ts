@@ -83,7 +83,6 @@ import { createSelection } from './selection';
     }
     h2 {
       margin: 0;
-      font-size: 1rem;
     }
     .row {
       display: flex;

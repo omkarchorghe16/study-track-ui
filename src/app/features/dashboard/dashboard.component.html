@@ -5,7 +5,7 @@
         <h1>Dashboard</h1>
         <p>Your progress, today's flashcards and where you left off.</p>
       </div>
-      <button type="button" class="chip" (click)="load()" [disabled]="loading()">Refresh</button>
+      <button type="button" class="btn btn-small" (click)="load()" [disabled]="loading()">Refresh</button>
     </header>
 
     @if (loadError()) {

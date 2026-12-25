@@ -91,12 +91,11 @@ import { FlowDiagramComponent } from './flow-diagram.component';
     }
     h2 {
       margin: 0 0 12px;
-      font-size: 1rem;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
     }
     th,
     td {

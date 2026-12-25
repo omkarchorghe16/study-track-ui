@@ -1,0 +1,99 @@
+/*
+ * The one look of every button. A page only places a button; it never restyles it or adds a colour.
+ *   .btn               secondary (the default): Cancel, Close, Stop, Hide
+ *   .btn-primary       the main action
+ *   .btn-danger        delete and remove
+ *   .btn-edit          edit      .btn-success  add
+ *   .btn-small         inside rows and cards      .icon-btn  icon only, with an aria-label
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--btn-hover);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  border-color: var(--primary-solid);
+  background: var(--primary-solid);
+  color: white;
+}
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--primary-solid);
+  background: var(--primary-solid);
+  filter: brightness(1.12);
+}
+.btn-danger {
+  border-color: color-mix(in srgb, var(--negative) 40%, transparent);
+  color: var(--negative-text);
+  background: color-mix(in srgb, var(--negative) 8%, transparent);
+}
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--negative);
+  background: color-mix(in srgb, var(--negative) 15%, transparent);
+}
+.btn-edit {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: color-mix(in srgb, var(--primary) 55%, var(--text));
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.btn-edit:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.btn-small {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: var(--text-xs);
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.icon-btn.delete-btn {
+  color: var(--negative-text);
+}
+.icon-btn.delete-btn:hover {
+  background: color-mix(in srgb, var(--negative) 15%, transparent);
+}
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--overlay-1);
+}
+.btn-success {
+  border-color: color-mix(in srgb, var(--positive) 40%, transparent);
+  color: var(--positive-text);
+  background: color-mix(in srgb, var(--positive) 8%, transparent);
+}
+.btn-success:hover:not(:disabled) {
+  border-color: var(--positive);
+  background: color-mix(in srgb, var(--positive) 15%, transparent);
+}
+.btn {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    filter 0.15s;
+}

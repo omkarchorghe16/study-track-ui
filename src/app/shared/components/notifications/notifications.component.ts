@@ -27,7 +27,7 @@ const DUE_TOPICS = 5;
       <ul class="card menu">
         @if (admin() && status.noteworthy().length) {
           <li>
-            <button type="button" (click)="showRoles()">
+            <button type="button" class="menu-row" (click)="showRoles()">
               <strong>Roles and topics</strong>
               <span class="text-muted">{{ rolesSummary() }}</span>
             </button>
@@ -79,7 +79,7 @@ const DUE_TOPICS = 5;
             <p class="text-muted">Nothing is being written.</p>
           }
         </div>
-        <button type="button" class="btn btn-ghost" (click)="roles.set(false)">Minimise</button>
+        <button type="button" class="btn" (click)="roles.set(false)">Minimise</button>
       }
     </app-dialog>
   `,

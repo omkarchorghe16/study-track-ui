@@ -72,11 +72,11 @@ export interface DiagramArrow {
       fill: var(--text);
     }
     .title {
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 700;
     }
     .note {
-      font-size: 11.5px;
+      font-size: var(--text-xs);
       fill: var(--muted);
     }
   `,

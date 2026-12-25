@@ -4,14 +4,14 @@
 }
 .counter {
   margin: 0 0 8px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 .question {
   padding: 22px;
 }
 .question h2 {
   margin: 12px 0 16px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
 }
 .meta {
   display: flex;
@@ -32,5 +32,5 @@
   color: var(--accent);
 }
 .keys {
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
 }

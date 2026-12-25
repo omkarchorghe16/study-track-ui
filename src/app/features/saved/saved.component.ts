@@ -95,11 +95,10 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         gap: 8px;
         margin: 0 0 6px;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
       }
       h2 {
         margin: 0;
-        font-size: 0.95rem;
       }
       h2 a:hover {
         color: var(--accent);

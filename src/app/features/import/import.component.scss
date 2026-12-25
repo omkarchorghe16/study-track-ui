@@ -1,6 +1,5 @@
 h2 {
   margin: 0 0 14px;
-  font-size: 1rem;
 }
 .section-heading {
   margin: 26px 0 12px;
@@ -30,7 +29,7 @@ h2 {
   align-items: center;
   gap: 8px 14px;
   padding: 12px 14px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .recent-name {
   font-weight: 600;
@@ -56,10 +55,10 @@ h2 {
 }
 .job-meta {
   margin: 6px 0 14px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 .job-card p {
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 .bulk-bar {
   flex-wrap: wrap;
@@ -69,7 +68,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .candidate {
@@ -95,7 +94,7 @@ h2 {
   background: none;
   color: var(--text);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -107,7 +106,7 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
 }
 .badge.info {
   background: color-mix(in srgb, var(--primary) 11%, transparent);
@@ -130,7 +129,7 @@ h2 {
 .candidate-body h3 {
   margin: 6px 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -139,7 +138,7 @@ h2 {
 }
 .csv-help {
   margin: 4px 0 12px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .csv-help summary {
@@ -154,10 +153,10 @@ h2 {
   padding: 8px 10px;
   border-radius: 7px;
   background: var(--sunken);
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   overflow-x: auto;
 }
 .list-hint {
   margin: -6px 0 12px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }

@@ -94,3 +94,10 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
 
 `docs/INDEX.md` says which file to update. A new or moved route or service changes `docs/code-map.md` in the same
 commit; run `bash scripts/check-docs.sh`.
+
+## Look
+
+- Sizes, spacing and corners: `src/styles/_tokens.scss`. Buttons: `src/styles/_buttons.scss`. Titles (`h1` to `h4`) take
+  their size from `src/styles.scss`; a page does not set it.
+- `btn-edit` (edit) and `btn-success` (add) are two looks the user asked for, on top of the shared three.
+- `npm run check:ui` (part of `lint:all`) enforces this.

@@ -98,7 +98,7 @@ function squash(text: string): string {
         padding: 9px 10px;
         border-radius: 6px;
         cursor: pointer;
-        font-size: 0.88rem;
+        font-size: var(--text-md);
       }
       li[aria-selected='true'] {
         background: color-mix(in srgb, var(--primary) 18%, transparent);

@@ -102,11 +102,11 @@ const CONFIDENCE_LEVELS = [1, 2, 3, 4, 5] as const;
       }
       .label {
         color: var(--muted);
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         margin-right: 4px;
       }
       .star {
-        font-size: 1.05rem;
+        font-size: var(--text-lg);
         color: var(--border-strong);
       }
       .star.on {
@@ -118,7 +118,7 @@ const CONFIDENCE_LEVELS = [1, 2, 3, 4, 5] as const;
       }
       .review-info {
         margin: 0;
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         flex-basis: 100%;
       }
       .form-error {

@@ -19,7 +19,7 @@ import { NameDialogComponent } from './name-dialog.component';
           @if (isAdmin()) {
             <button type="button" class="btn btn-small btn-primary" (click)="adding.set(true)">Add subtopic</button>
           }
-          <button type="button" class="btn btn-small btn-ghost" (click)="closed.emit()">Close</button>
+          <button type="button" class="btn btn-small" (click)="closed.emit()">Close</button>
         </span>
       </div>
       @if (error()) {
@@ -75,7 +75,6 @@ import { NameDialogComponent } from './name-dialog.component';
     }
     h2 {
       margin: 0;
-      font-size: 1rem;
     }
     ul {
       list-style: none;

@@ -23,7 +23,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
           <textarea name="description" [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
         </label>
         <div class="actions-row end">
-          <button type="button" class="btn btn-ghost" (click)="closed.emit()">Cancel</button>
+          <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
           <button type="submit" class="btn btn-primary" [disabled]="saving() || !name.trim()">
             {{ saving() ? 'Adding…' : 'Add topic' }}
           </button>

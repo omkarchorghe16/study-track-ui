@@ -139,7 +139,7 @@ interface SearchRequest {
       .result-count {
         min-height: 1.2em;
         margin: 0 0 10px;
-        font-size: 0.8rem;
+        font-size: var(--text-sm);
       }
       .results {
         list-style: none;
@@ -156,7 +156,7 @@ interface SearchRequest {
       }
       .result-title {
         font-weight: 600;
-        font-size: 0.95rem;
+        font-size: var(--text-md);
         overflow-wrap: anywhere;
       }
       .result-title:hover {
@@ -165,7 +165,7 @@ interface SearchRequest {
       .result-path {
         margin: 0;
         color: var(--muted);
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
       }
       .result-path a:hover {
         color: var(--info-text);
@@ -173,7 +173,7 @@ interface SearchRequest {
       }
       .snippet {
         margin: 0;
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
         line-height: 1.55;
         overflow-wrap: anywhere;
       }

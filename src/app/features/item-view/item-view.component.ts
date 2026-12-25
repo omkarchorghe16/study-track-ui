@@ -145,7 +145,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         gap: 6px;
         margin-top: 10px;
         color: var(--muted);
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
       }
       .prev-next {
         display: flex;

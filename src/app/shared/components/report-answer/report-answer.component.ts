@@ -8,13 +8,13 @@ import { ToastService } from '../../../core/services/toast.service';
   selector: 'app-report-answer',
   template: `
     @if (!open()) {
-      <button type="button" class="btn btn-small btn-ghost" (click)="open.set(true)">Report a wrong answer</button>
+      <button type="button" class="btn btn-small" (click)="open.set(true)">Report a wrong answer</button>
     } @else {
       <form (submit)="$event.preventDefault(); send(note.value)">
         <label class="field"><span>What is wrong?</span><textarea #note rows="2" maxlength="1000" required></textarea></label>
         <div class="actions-row">
           <button type="submit" class="btn btn-small">Send report</button>
-          <button type="button" class="btn btn-small btn-ghost" (click)="open.set(false)">Cancel</button>
+          <button type="button" class="btn btn-small" (click)="open.set(false)">Cancel</button>
         </div>
       </form>
     }

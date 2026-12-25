@@ -64,11 +64,10 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
       }
       .import-panel h2 {
         margin: 0 0 6px;
-        font-size: 1rem;
       }
       .import-panel p {
         margin: 0 0 12px;
-        font-size: 0.82rem;
+        font-size: var(--text-sm);
       }
       .result {
         margin-top: 14px;
@@ -76,7 +75,7 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
       .result ul {
         margin: 0;
         padding-left: 18px;
-        font-size: 0.78rem;
+        font-size: var(--text-sm);
         color: var(--muted);
       }
     `,

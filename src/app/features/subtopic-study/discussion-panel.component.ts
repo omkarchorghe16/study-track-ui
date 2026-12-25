@@ -22,12 +22,7 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
               <strong>{{ message.role === 'USER' ? 'You' : 'AI' }}</strong>
               <p>{{ message.content }}</p>
               @if (message.role === 'ASSISTANT' && itemId() !== undefined) {
-                <button
-                  type="button"
-                  class="btn btn-small btn-ghost"
-                  [disabled]="savedIds().has(message.id)"
-                  (click)="saveToNotes(message.id)"
-                >
+                <button type="button" class="btn btn-small" [disabled]="savedIds().has(message.id)" (click)="saveToNotes(message.id)">
                   {{ savedIds().has(message.id) ? '✓ Saved to notes' : 'Save to notes' }}
                 </button>
               }
@@ -66,11 +61,10 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
       }
       h3 {
         margin: 0;
-        font-size: 0.95rem;
       }
       .note {
         margin: 4px 0;
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
       }
       .messages {
         list-style: none;
@@ -83,7 +77,7 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
         padding: 10px 12px;
         border: 1px solid var(--border);
         border-radius: 8px;
-        font-size: 0.85rem;
+        font-size: var(--text-md);
       }
       .messages li.mine {
         margin-left: 15%;

@@ -19,9 +19,6 @@ import { PendingSubtopicsComponent } from './pending-subtopics.component';
   imports: [CatalogTopicPickerComponent, ConfirmDialogComponent, ErrorBannerComponent, PendingSubtopicsComponent, WriteProgressComponent],
   templateUrl: './catalog-subtopics.component.html',
   styles: `
-    h2 {
-      font-size: 1rem;
-    }
     .card {
       padding: 10px 16px;
       margin-bottom: 8px;

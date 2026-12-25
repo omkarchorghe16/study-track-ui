@@ -53,7 +53,7 @@ import { ToastService } from '../../../core/services/toast.service';
         border-radius: 8px;
         background: var(--panel);
         box-shadow: var(--shadow);
-        font-size: 0.82rem;
+        font-size: var(--text-sm);
         pointer-events: auto;
       }
       .toast span {

@@ -260,7 +260,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       .add {
         min-width: 32px;
         justify-content: center;
-        font-size: 1.1rem;
+        font-size: var(--text-lg);
         line-height: 1;
       }
       .topic-link::after {
@@ -283,7 +283,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       .topic-counts {
         margin: 0;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
       }
     `,
   ],
