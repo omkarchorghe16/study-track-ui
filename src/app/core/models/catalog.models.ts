@@ -60,6 +60,7 @@ export interface TopicWriting {
 /** What a role has saved and what is being written for it. */
 export interface RoleWriting {
   trackId: number;
+  name: string;
   running: boolean;
   message: string | null;
   topics: TopicWriting[];
@@ -80,4 +81,12 @@ export interface AdminCatalogTrack {
 export interface CatalogRole {
   name: string;
   department: string;
+}
+
+/** A role in the database; `ready` once approved, when its topics can be added. */
+export interface CatalogRoleSummary {
+  id: number;
+  name: string;
+  topicCount: number;
+  ready: boolean;
 }

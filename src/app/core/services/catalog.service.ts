@@ -10,6 +10,7 @@ import {
   CatalogRole,
   AddedRole,
   RoleWriting,
+  CatalogRoleSummary,
 } from '../models/catalog.models';
 import { Topic } from '../models/topic.models';
 
@@ -24,6 +25,11 @@ export class CatalogService {
 
   listTracks(): Observable<CatalogTrack[]> {
     return this.http.get<CatalogTrack[]>(`${CATALOG_URL}/tracks`);
+  }
+
+  /** Every role in the database, approved or not. */
+  listRoles(): Observable<CatalogRoleSummary[]> {
+    return this.http.get<CatalogRoleSummary[]>(`${CATALOG_URL}/roles`);
   }
 
   /** Ids of the roles the current user is preparing for. */

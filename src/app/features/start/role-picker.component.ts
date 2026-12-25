@@ -1,13 +1,14 @@
 import { Component, WritableSignal, computed, inject, output, signal } from '@angular/core';
-import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
-import { CatalogTopic, CatalogTrack } from '../../core/models/catalog.models';
+import { catchError, concatMap, forkJoin, from, of, tap, toArray } from 'rxjs';
+import { CatalogRoleSummary, CatalogTopic } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
  * "Who are you?": pick the roles you are preparing for, saved at once, and add their topics. Picked roles are highlighted
- * and come first on the next visit; the buttons keep their places while you click.
+ * and come first on the next visit; the buttons keep their places while you click. Every role in the database is listed;
+ * one not approved yet can be picked, and its topics appear once it is.
  */
 @Component({
   selector: 'app-role-picker',
@@ -16,12 +17,18 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     <div class="card picker">
       <h2 id="role-heading">Who are you preparing to be?</h2>
       <p class="text-muted hint">Pick one or more roles. Their topics are listed first for you.</p>
+      @if (tracks(); as list) {
+        <label class="field find"
+          ><span>Find among {{ list.length }} roles</span
+          ><input type="search" [value]="filter()" (input)="filter.set($any($event.target).value)"
+        /></label>
+      }
       @if (error()) {
         <app-error-banner [message]="error()" />
       }
       @if (tracks(); as list) {
         <div class="roles" role="group" aria-labelledby="role-heading">
-          @for (track of list; track track.id) {
+          @for (track of matching(); track track.id) {
             <button
               type="button"
               class="btn"
@@ -34,7 +41,12 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
                 <span aria-hidden="true">✓</span>
               }
               {{ track.name }}
+              @if (!track.ready) {
+                <small>(awaiting approval)</small>
+              }
             </button>
+          } @empty {
+            <p class="text-muted">No role matches.</p>
           }
         </div>
       } @else if (!error()) {
@@ -55,6 +67,9 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
             </button>
           }
         </div>
+      }
+      @if (waiting(); as role) {
+        <p class="text-muted" role="status">{{ role }} is awaiting approval; its topics appear here once it is approved.</p>
       }
       @if (topics(); as list) {
         <fieldset [disabled]="adding()">
@@ -90,6 +105,13 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     }
     .hint {
       margin-top: -6px;
+    }
+    .find {
+      max-width: 320px;
+    }
+    .roles {
+      max-height: 180px;
+      overflow: auto;
     }
     .shown {
       display: flex;
@@ -128,12 +150,19 @@ export class RolePickerComponent {
   /** Emitted after the picked roles changed on the server, so lists ordered by them can reload. */
   readonly prioritised = output<void>();
 
-  protected readonly tracks = signal<CatalogTrack[] | null>(null);
+  protected readonly tracks = signal<CatalogRoleSummary[] | null>(null);
+  protected readonly filter = signal('');
+  protected readonly matching = computed(() => {
+    const words = this.filter().trim().toLowerCase();
+    return (this.tracks() ?? []).filter((track) => track.name.toLowerCase().includes(words));
+  });
   protected readonly preferred = signal<ReadonlySet<number>>(new Set());
   /** Roles whose change is still being saved. */
   protected readonly saving = signal<ReadonlySet<number>>(new Set());
   protected readonly preferredTracks = computed(() => (this.tracks() ?? []).filter((track) => this.preferred().has(track.id)));
   protected readonly trackId = signal<number | null>(null);
+  /** The name of the role on show when it is not approved yet. */
+  protected readonly waiting = computed(() => this.tracks()?.find((track) => track.id === this.trackId() && !track.ready)?.name ?? null);
   protected readonly topics = signal<CatalogTopic[] | null>(null);
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly adding = signal(false);
@@ -142,9 +171,11 @@ export class RolePickerComponent {
   private readonly chosen = computed(() => (this.topics() ?? []).filter((topic) => this.selected().has(topic.id)));
 
   constructor() {
-    this.catalog.listTracksPreferredFirst().subscribe({
-      next: ({ tracks, preferred }) => {
-        this.tracks.set(tracks);
+    forkJoin([this.catalog.listRoles(), this.catalog.listPreferredRoles().pipe(catchError(() => of<number[]>([])))]).subscribe({
+      next: ([roles, preferred]) => {
+        // Picked roles first, then the ones ready to use.
+        const rank = (role: CatalogRoleSummary) => Number(preferred.includes(role.id)) * 2 + Number(role.ready);
+        this.tracks.set([...roles].sort((a, b) => rank(b) - rank(a)));
         this.preferred.set(new Set(preferred));
       },
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the roles.')),
@@ -191,6 +222,9 @@ export class RolePickerComponent {
     this.trackId.set(trackId);
     this.topics.set(null);
     this.error.set(null);
+    if (this.waiting()) {
+      return;
+    }
     this.catalog.listTrackTopics(trackId).subscribe({
       next: (topics) => {
         if (this.trackId() !== trackId) {

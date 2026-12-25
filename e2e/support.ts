@@ -71,6 +71,7 @@ const READS: [RegExp, unknown][] = [
   [/\/items\/1\/explanation$/, null],
   [/\/discussions$/, { messages: [], remainingToday: 20 }],
   [/\/catalog\/preferred-roles$/, [1]],
+  [/\/catalog\/roles$/, [{ id: 1, name: 'Sample track', topicCount: 1, ready: true }]],
   [/\/catalog\/tracks$/, [{ id: 1, name: 'Sample track', topicCount: 1 }]],
   [/\/catalog\/tracks\/1\/topics$/, [{ id: 1, trackId: 1, name: 'Sample catalog topic', subtopicCount: 1, questionCount: 1 }]],
   [/\/admin\/catalog\/visibility$/, [{ id: 1, name: 'Sample track', visible: true, topics: [] }]],
@@ -127,6 +128,7 @@ const READS: [RegExp, unknown][] = [
   [/\/stats\/activity$/, [{ date: '2026-01-15', reviewCount: 1 }]],
   [/\/stats\/weak-areas$/, [{ ...where, weakness: 60, signalCount: 2 }]],
   [/\/study-goal$/, { targetDate: '2026-03-01', daysLeft: 45, questionsLeft: 1, questionsPerDay: 1 }],
+  [/\/sessions\/recent$/, [{ topicId: 1, topicName: 'Sample topic', updatedAt: AT }]],
   [/\/sessions\/resume$/, { topicId: 1, topicName: 'Sample topic', updatedAt: AT }],
   [
     /\/reviews\/due$/,

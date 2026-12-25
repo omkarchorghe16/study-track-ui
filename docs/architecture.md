@@ -6,9 +6,8 @@
 - Catalog explanations: `CatalogExplanationsComponent` (admin-only panel on the Catalog page) starts `POST /admin/catalog/explanations/prefill` and polls `.../status` every 3 s while it runs. The API paces it for a free key, stops at once when AI is off or the key is missing and after repeated failures, and keeps what it saved, so pressing it again continues.
 - Catalog: `CatalogService` (`/api/v1/catalog`, admin import) and `UsersService` (`/users/me`, the `admin` flag that shows the import panel). The catalog holds subtopics and starter questions (copied with source `CATALOG`); a copy made with the + button (add to my topics) is independent of later catalog changes. The seed data is in the API repository (`src/main/resources/catalog/*.csv`).
 - Progress: `ProgressService` (item progress, subtopic completion, reviews, due cards, resume point) and
-  `StatsService` (dashboard numbers). The rating buttons show the next interval with
-  `reviewIntervalDays` (`core/models/progress.models.ts`), which mirrors the API's `ReviewScheduler`;
-  change both together.
+  `StatsService` (dashboard numbers). Flashcards record no rating; `reviewIntervalDays`
+  (`core/models/progress.models.ts`) still mirrors the API's `ReviewScheduler` for where reviews are rated.
 - `ProgressBarComponent` (`shared/components/progress-bar`) is the one progress bar; the dashboard's ring
   and 30-day chart live in `features/dashboard`. The chart has a hover/focus tooltip per day and a table view.
 

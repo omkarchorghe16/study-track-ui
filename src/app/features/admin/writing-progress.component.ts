@@ -18,7 +18,12 @@ import { SubtopicWriting } from '../../core/models/catalog.models';
       </button>
     } @else if (pending()) {
       <span class="text-muted">{{ saved() }} of {{ subtopics().length }} saved</span>
-      <button type="button" class="btn btn-small" [attr.aria-label]="'Write pending questions for ' + name()" (click)="started.emit()">
+      <button
+        type="button"
+        class="btn btn-small"
+        [attr.aria-label]="'Write ' + pending() + ' pending for ' + name()"
+        (click)="started.emit()"
+      >
         Write {{ pending() }} pending
       </button>
     } @else {

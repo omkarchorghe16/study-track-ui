@@ -15,14 +15,13 @@ describe('RolePickerComponent', () => {
 
   function setUp(enroll: (id: number) => unknown) {
     const catalog = {
-      listTracksPreferredFirst: () =>
-        of({
-          tracks: [
-            { id: 2, name: 'Data Analyst', topicCount: 1 },
-            { id: 1, name: 'Scrum Master', topicCount: 3 },
-          ],
-          preferred: [2],
-        }),
+      listRoles: () =>
+        of([
+          { id: 2, name: 'Data Analyst', topicCount: 1, ready: true },
+          { id: 1, name: 'Scrum Master', topicCount: 3, ready: true },
+          { id: 3, name: 'Tester', topicCount: 0, ready: false },
+        ]),
+      listPreferredRoles: () => of([2]),
       setPreferredRole: vi.fn(() => of(undefined)),
       listTrackTopics: () => of([topic(1, 'Events'), topic(2, 'Coaching'), topic(3, 'Scaling', 9)]),
       enrollInTopic: vi.fn(enroll),
@@ -67,5 +66,13 @@ describe('RolePickerComponent', () => {
       [1, true],
       [2, false],
     ]);
+  });
+
+  it('lists a role awaiting approval without asking for its topics', () => {
+    const { catalog, page, click } = setUp(() => of({}));
+    const listTopics = vi.spyOn(catalog, 'listTrackTopics');
+    click('Tester');
+    expect(listTopics).not.toHaveBeenCalled();
+    expect(page.textContent).toContain('Tester is awaiting approval');
   });
 });

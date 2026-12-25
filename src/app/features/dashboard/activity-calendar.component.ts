@@ -34,8 +34,7 @@ const DAYS = 84;
   styles: [
     `
       :host {
-        display: block;
-        margin-top: 16px;
+        display: grid;
       }
       .card {
         padding: 18px;

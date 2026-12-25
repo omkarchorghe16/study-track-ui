@@ -7,7 +7,7 @@
     <header class="page-header">
       <div>
         <h1>Flashcards</h1>
-        <p>Cards due today come first, then new ones. Rate each card honestly; the next review is scheduled from it.</p>
+        <p>Cards due today come first, then new ones.</p>
       </div>
     </header>
 
@@ -23,43 +23,40 @@
     } @else if (finished()) {
       <div class="card summary" role="status">
         <h2>Session done</h2>
-        <p>
-          You reviewed {{ reviewedCount() }} card{{ reviewedCount() === 1 ? '' : 's' }}
-          @if (doneNow()) {
-            , and {{ doneNow() }} became Done
-          }
-          .
-        </p>
-        <ul class="tally">
-          @for (result of results; track result.value) {
-            <li class="result-{{ result.value.toLowerCase() }}">
-              <strong>{{ tally()[result.value] }}</strong> {{ result.label }}
-            </li>
-          }
-        </ul>
+        <p>You went through {{ cards().length }} card{{ cards().length === 1 ? '' : 's' }}.</p>
         <div class="actions-row">
-          @if (hasMore()) {
-            <button type="button" class="btn btn-primary" (click)="load()">Study more</button>
-          }
+          <button type="button" class="btn btn-primary" (click)="load()">{{ hasMore() ? 'Study more' : 'Start again' }}</button>
           <a class="btn" [routerLink]="['/topics', topicId()]">Back to the topic</a>
           <a class="btn btn-ghost" routerLink="/dashboard">Dashboard</a>
         </div>
       </div>
     } @else if (current(); as card) {
       <div class="session-progress">
-        <span class="text-muted">Card {{ position() + 1 }} of {{ cards().length }}</span>
+        <span class="text-muted">Card {{ position() + 1 }} of {{ cards().length }} · {{ topicName() }} › {{ card.subtopicName }}</span>
         <app-progress-bar [value]="percent()" label="Session progress" suffix="of cards rated"></app-progress-bar>
       </div>
 
       <article class="card flashcard" aria-labelledby="card-title" aria-live="polite">
         <p class="card-meta">
-          <span>{{ card.subtopicName }}</span>
           <span class="badge" [class]="card.difficulty.toLowerCase()">{{ difficultyLabel(card.difficulty) }}</span>
           @if (card.status === 'NOT_STARTED' && !card.reviewCount) {
             <span class="status-pill">New</span>
           }
         </p>
-        <h2 id="card-title">{{ card.title }}</h2>
+        <div class="question-line">
+          <h2 id="card-title">{{ card.title }}</h2>
+          @if (speechService.supported) {
+            <button
+              type="button"
+              class="btn btn-small"
+              [attr.aria-pressed]="speechService.speakingKey() === 'question-' + card.id"
+              (click)="listen('question', card)"
+            >
+              <span aria-hidden="true">{{ speechService.speakingKey() === 'question-' + card.id ? '■' : '🔊' }}</span> Listen
+            </button>
+          }
+          <button type="button" class="btn btn-small" [attr.aria-expanded]="aiOpen()" (click)="toggleAi(card)">✨ AI</button>
+        </div>
         @if (card.questionHtml) {
           <app-rich-content [html]="card.questionHtml"></app-rich-content>
         }
@@ -75,6 +72,16 @@
         @if (revealed()) {
           <section class="answer" aria-labelledby="answer-heading">
             <h3 id="answer-heading" class="eyebrow">Answer</h3>
+            @if (speechService.supported && card.answerHtml) {
+              <button
+                type="button"
+                class="btn btn-small"
+                [attr.aria-pressed]="speechService.speakingKey() === 'answer-' + card.id"
+                (click)="listen('answer', card)"
+              >
+                <span aria-hidden="true">{{ speechService.speakingKey() === 'answer-' + card.id ? '■' : '🔊' }}</span> Listen to the answer
+              </button>
+            }
             <app-rich-content [html]="card.answerHtml" emptyText="No answer yet. Add one from the item page."></app-rich-content>
             @if (card.explanationHtml) {
               <details class="explain-more">
@@ -91,33 +98,25 @@
         }
       </article>
 
-      @if (ratingError()) {
-        <p class="form-error" role="alert">{{ ratingError() }}</p>
-      }
-
-      @if (!revealed()) {
-        <button type="button" class="btn btn-primary reveal" aria-keyshortcuts="Space" (click)="revealed.set(true)">
-          Show answer <kbd>Space</kbd>
-        </button>
-      } @else {
-        <div class="ratings" role="group" aria-label="How well did you know it?">
-          @for (result of results; track result.value; let index = $index) {
-            <button
-              type="button"
-              class="btn rating result-{{ result.value.toLowerCase() }}"
-              [disabled]="rating()"
-              (click)="rate(result.value)"
-              [attr.aria-keyshortcuts]="index + 1"
-            >
-              <span
-                ><kbd>{{ index + 1 }}</kbd> {{ result.label }}</span
-              ><small>{{ intervalLabel(result.value, card) }}</small>
-            </button>
-          }
-        </div>
+      <div class="actions-row moves">
+        <button type="button" class="btn" [disabled]="position() === 0" (click)="move(-1)">‹ Previous</button>
+        @if (!revealed()) {
+          <button type="button" class="btn btn-primary" aria-keyshortcuts="Space" (click)="revealed.set(true)">
+            Show answer <kbd>Space</kbd>
+          </button>
+        }
+        <button type="button" class="btn" (click)="move(1)">Next ›</button>
+      </div>
+      @if (aiOpen()) {
+        @for (id of [card.id]; track id) {
+          <div class="card ai">
+            <app-explanation-panel [itemId]="id"></app-explanation-panel>
+            <app-discussion-panel [itemId]="id"></app-discussion-panel>
+          </div>
+        }
       }
       <p class="shortcut-hint text-muted">
-        Keyboard: <kbd>Space</kbd> or <kbd>Enter</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.
+        Keyboard: <kbd>Space</kbd> or <kbd>Enter</kbd> shows the answer, <kbd>←</kbd> <kbd>→</kbd> change card.
       </p>
       <a class="item-link" [routerLink]="['/items', card.id]">Open the full item</a>
     }

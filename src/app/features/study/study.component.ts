@@ -1,24 +1,28 @@
 import { ReportAnswerComponent } from '../../shared/components/report-answer/report-answer.component';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
-import { Component, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { difficultyLabel } from '../../core/models/item.models';
-import { DueItem, REVIEW_RESULTS, ReviewResult } from '../../core/models/progress.models';
+import { DueItem } from '../../core/models/progress.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ProgressService } from '../../core/services/progress.service';
+import { SpeechService } from '../../core/services/speech.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { htmlToSpeakableText } from '../../shared/util/speech-text';
+import { DiscussionPanelComponent } from '../subtopic-study/discussion-panel.component';
+import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
 
 const CARDS_PER_SESSION = 100;
 
 /**
- * Flashcards for one topic: cards due today first, then new ones. Show the question, reveal the
- * answer, rate Again/Hard/Good/Easy; the API schedules the next review.
+ * Flashcards for one topic: cards due today first, then new ones. Show the question, reveal the answer, move on with
+ * Previous and Next. Each card can be read aloud and taken to the AI.
  */
 @Component({
   selector: 'app-study',
@@ -32,6 +36,8 @@ const CARDS_PER_SESSION = 100;
     RouterLink,
     RichContentComponent,
     ProgressBarComponent,
+    ExplanationPanelComponent,
+    DiscussionPanelComponent,
   ],
   templateUrl: './study.component.html',
   styleUrl: './study.component.scss',
@@ -40,11 +46,11 @@ const CARDS_PER_SESSION = 100;
 export class StudyComponent {
   private readonly progressService = inject(ProgressService);
   private readonly topicsService = inject(TopicsService);
+  protected readonly speechService = inject(SpeechService);
 
   /** Route parameter :topicId. */
   readonly topicId = input.required({ transform: numberAttribute });
 
-  protected readonly results = REVIEW_RESULTS;
   protected readonly difficultyLabel = difficultyLabel;
 
   protected readonly topicName = signal<string | null>(null);
@@ -53,22 +59,21 @@ export class StudyComponent {
   protected readonly revealed = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly rating = signal(false);
-  protected readonly ratingError = signal<string | null>(null);
-  protected readonly tally = signal<Record<ReviewResult, number>>({ AGAIN: 0, HARD: 0, GOOD: 0, EASY: 0 });
-  protected readonly doneNow = signal(0);
   protected readonly hasMore = signal(false);
+  /** The card whose AI help is open. */
+  private readonly aiCard = signal<number | null>(null);
 
   protected readonly current = computed(() => this.cards()[this.position()] ?? null);
+  protected readonly aiOpen = computed(() => this.current() !== null && this.aiCard() === this.current()!.id);
   protected readonly finished = computed(() => !this.loading() && this.cards().length > 0 && !this.current());
   protected readonly percent = computed(() => (this.cards().length ? Math.floor((this.position() * 100) / this.cards().length) : 0));
-  protected readonly reviewedCount = computed(() => Object.values(this.tally()).reduce((sum, count) => sum + count, 0));
 
   constructor() {
     effect(() => {
       const topicId = this.topicId();
       untracked(() => this.load(topicId));
     });
+    inject(DestroyRef).onDestroy(() => this.speechService.stop());
   }
 
   protected load(topicId = this.topicId()): void {
@@ -76,6 +81,7 @@ export class StudyComponent {
     this.loadError.set(null);
     this.position.set(0);
     this.revealed.set(false);
+    this.aiCard.set(null);
     forkJoin([this.topicsService.getTopic(topicId), this.progressService.listDueItems(topicId, CARDS_PER_SESSION)]).subscribe({
       next: ([topic, due]) => {
         this.topicName.set(topic.name);
@@ -91,12 +97,11 @@ export class StudyComponent {
   }
 
   /**
-   * Space or Enter shows the answer; 1-4 rate it (Again, Hard, Good, Easy). Ignored while typing, with
-   * modifier keys, inside an open dialog, or when Enter/Space would press a focused button or link.
+   * Space or Enter shows the answer; the left and right arrows change card. Ignored while typing, with modifier keys,
+   * inside an open dialog, or when Enter/Space would press a focused button or link.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    const card = this.current();
-    if (!card || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) {
+    if (!this.current() || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) {
       return;
     }
     if ((event.key === ' ' || event.key === 'Enter') && !this.revealed()) {
@@ -105,45 +110,32 @@ export class StudyComponent {
       }
       event.preventDefault();
       this.revealed.set(true);
-      return;
-    }
-    const resultIndex = ['1', '2', '3', '4'].indexOf(event.key);
-    if (resultIndex >= 0 && this.revealed() && !this.rating()) {
+    } else if (event.key === 'ArrowRight' || (event.key === 'ArrowLeft' && this.position() > 0)) {
       event.preventDefault();
-      this.rate(this.results[resultIndex].value);
+      this.move(event.key === 'ArrowRight' ? 1 : -1);
     }
   }
 
-  protected intervalLabel(result: ReviewResult, card: DueItem): string {
-    const days = card.nextIntervals?.[result];
-    if (days === undefined) {
-      return '';
-    }
-    return days === 1 ? '1 day' : `${days} days`;
+  protected move(step: 1 | -1): void {
+    this.speechService.stop();
+    this.revealed.set(false);
+    this.aiCard.set(null);
+    this.position.update((position) => position + step);
   }
 
-  protected rate(result: ReviewResult): void {
-    const card = this.current();
-    if (!card || this.rating()) {
+  protected toggleAi(card: DueItem): void {
+    this.aiCard.set(this.aiOpen() ? null : card.id);
+  }
+
+  /** Reads the question, or the answer, aloud; pressing again stops. */
+  protected listen(part: 'question' | 'answer', card: DueItem): void {
+    const key = `${part}-${card.id}`;
+    if (this.speechService.speakingKey() === key) {
+      this.speechService.stop();
       return;
     }
-    this.rating.set(true);
-    this.ratingError.set(null);
-    this.progressService.recordReview(card.id, result).subscribe({
-      next: (outcome) => {
-        this.rating.set(false);
-        this.tally.update((tally) => ({ ...tally, [result]: tally[result] + 1 }));
-        if (outcome.progress.status === 'DONE' && card.status !== 'DONE') {
-          this.doneNow.update((count) => count + 1);
-        }
-        this.revealed.set(false);
-        this.position.update((position) => position + 1);
-      },
-      error: (error: unknown) => {
-        this.rating.set(false);
-        this.ratingError.set(apiErrorMessage(error, 'Could not save your rating.'));
-      },
-    });
+    const text = part === 'question' ? `${card.title}. ${htmlToSpeakableText(card.questionHtml)}` : htmlToSpeakableText(card.answerHtml);
+    this.speechService.speakText(key, text);
   }
 }
 

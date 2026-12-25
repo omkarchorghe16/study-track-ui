@@ -172,7 +172,7 @@ describe('admin tools', () => {
     const ticks = () => Array.from(page.querySelectorAll<HTMLInputElement>('details input'), (input) => input.checked);
     expect(ticks()).toEqual([true, false]);
 
-    page.querySelector<HTMLButtonElement>('button[aria-label="Write pending questions for Tester"]')!.click();
+    page.querySelector<HTMLButtonElement>('button[aria-label="Write 1 pending for Tester"]')!.click();
     const start = http.expectOne({ method: 'POST', url: '/api/v1/admin/catalog/writing' });
     expect(start.request.body).toEqual({ trackId: 1 });
     start.flush(null);

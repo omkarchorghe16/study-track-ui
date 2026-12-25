@@ -4,6 +4,7 @@ import { FocusTimerService } from '../../../core/services/focus-timer.service';
 import { LayoutPreferencesService } from '../../../core/services/layout-preferences.service';
 import { UsersService } from '../../../core/services/users.service';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
+import { NotificationsComponent } from '../notifications/notifications.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 
 interface NavLink {
@@ -16,7 +17,7 @@ interface NavLink {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, ToastHostComponent, CommandPaletteComponent],
+  imports: [RouterLink, RouterLinkActive, ToastHostComponent, CommandPaletteComponent, NotificationsComponent],
   host: { '[class.focus]': 'focus()' },
   template: `
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -41,6 +42,7 @@ interface NavLink {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Search…</span
           ><kbd>⌘K</kbd>
         </button>
+        <app-notifications [admin]="isAdmin()" />
         <nav aria-label="Main navigation">
           @for (link of links(); track link.path) {
             <a
@@ -275,7 +277,7 @@ export class ShellComponent {
   readonly focus = input(false);
   protected readonly timer = inject(FocusTimerService);
   protected readonly layout = inject(LayoutPreferencesService);
-  private readonly isAdmin = signal(false);
+  protected readonly isAdmin = signal(false);
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },
     { path: '/topics', label: 'Topics', icon: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5' },

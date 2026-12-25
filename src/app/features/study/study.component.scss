@@ -35,36 +35,6 @@
 .answer h3:not(:first-child) {
   margin-top: 14px;
 }
-.reveal {
-  width: 100%;
-  min-height: 44px;
-}
-.ratings {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.rating {
-  flex-direction: column;
-  gap: 2px;
-  min-height: 52px;
-}
-.rating small {
-  color: var(--muted);
-  font-size: 0.68rem;
-}
-.result-again {
-  border-color: color-mix(in srgb, var(--negative) 40%, transparent);
-}
-.result-hard {
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.result-good {
-  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
-}
-.result-easy {
-  border-color: color-mix(in srgb, var(--positive) 40%, transparent);
-}
 .item-link {
   display: inline-block;
   margin-top: 14px;
@@ -76,25 +46,6 @@
 }
 .summary h2 {
   margin: 0 0 8px;
-}
-.tally {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0 18px;
-  padding: 0;
-}
-.tally li {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 0.8rem;
-}
-@media (max-width: 520px) {
-  .ratings {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 kbd {
   display: inline-block;
@@ -110,19 +61,26 @@ kbd {
     monospace;
   text-align: center;
 }
-.reveal kbd {
-  margin-left: 8px;
-  border-color: color-mix(in srgb, white 40%, transparent);
-  background: color-mix(in srgb, white 12%, transparent);
-}
 .shortcut-hint {
   margin: 12px 0 0;
   font-size: 0.74rem;
 }
-@media (hover: none) {
-  .shortcut-hint,
-  .rating kbd,
-  .reveal kbd {
-    display: none;
-  }
+
+.question-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.question-line h2 {
+  flex: 1;
+  min-width: 200px;
+}
+.moves {
+  justify-content: center;
+  margin-top: 16px;
+}
+.ai {
+  margin-top: 16px;
+  padding: 16px;
 }

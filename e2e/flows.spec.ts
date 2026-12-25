@@ -235,3 +235,45 @@ test('writing an AI answer can be stopped and started again', async ({ page }) =
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
 });
+
+test('a flashcard can be heard, taken to the AI and left without rating it', async ({ page }) => {
+  const errors = collectErrors(page);
+  const content = {
+    summary: 'In short.',
+    analogy: '',
+    keyPoints: [],
+    howItWorks: [],
+    example: { title: '', language: '', code: '', explanation: '' },
+    realWorldExample: { title: '', scenario: '', howItApplies: '' },
+    commonMistakes: [],
+    interviewTip: '',
+  };
+  await page.route('**/items/*/explanation', (route) => route.fulfill({ json: { model: 'test', content } }));
+  await page.goto('/study/1');
+  await expect(page.getByText('Card 1 of 1 · Sample topic › Sample subtopic')).toBeVisible();
+  await page.getByRole('button', { name: '✨ AI' }).click();
+  await expect(page.getByRole('heading', { name: 'Discuss with AI' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await expect(page.getByRole('button', { name: /Good|Again/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next ›' }).click();
+  await expect(page.getByText('You went through 1 card.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the roles being written open from the notifications and go back into them', async ({ page }) => {
+  const errors = collectErrors(page);
+  const subtopics = [{ id: 1, name: 'Left', questions: 0, writing: false }];
+  await page.route('**/admin/catalog/writing', (route) =>
+    route.fulfill({
+      json: [{ trackId: 1, name: 'Tester', running: false, message: 'Limit reached', topics: [{ topicId: 1, running: false, subtopics }] }],
+    }),
+  );
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('button', { name: /Roles and topics/ }).click();
+  await expect(page.getByText('Stopped: Limit reached')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Minimise', exact: true }).click();
+  await expect(page.getByText('Stopped: Limit reached')).toBeHidden();
+  expect(errors).toEqual([]);
+});

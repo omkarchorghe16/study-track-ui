@@ -35,6 +35,11 @@ export class ProgressService {
   }
 
   /** The topic's resume point, or the most recent topic's without one; null when nothing was opened. */
+  /** The last place in each topic, newest first. */
+  listRecentPlaces(): Observable<ResumePoint[]> {
+    return this.http.get<ResumePoint[]>('/api/v1/sessions/recent');
+  }
+
   getResumePoint(topicId?: number): Observable<ResumePoint | null> {
     const params = topicId === undefined ? undefined : new HttpParams().set('topicId', topicId);
     return this.http
