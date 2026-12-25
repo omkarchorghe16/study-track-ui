@@ -202,3 +202,27 @@ test('the AI button shows a detailed answer with its comparison table', async ({
   await page.getByRole('button', { name: /^AI answer/ }).click();
   await expect(page.getByRole('cell', { name: 'Duplicates' })).toBeVisible();
 });
+
+test('topics are grouped by role, and the catalog can add a whole role', async ({ page }) => {
+  const topic = { name: 'Sample topic', archived: false, subtopicCount: 1, itemCount: 1, percentDone: 0 };
+  await page.route('**/api/v1/topics', (route) => route.fulfill({ json: [{ ...topic, id: 1, role: 'Java developer' }] }));
+  await page.goto('/topics');
+  await expect(page.getByRole('region', { name: 'Java developer' }).getByText('Sample topic')).toBeVisible();
+
+  const offered = { id: 5, trackId: 1, name: 'Kafka', subtopicCount: 0, questionCount: 0 };
+  await page.route('**/api/v1/catalog/tracks/1/topics', (route) => route.fulfill({ json: [offered] }));
+  await page.route('**/api/v1/catalog/topics/5/enroll', (route) => route.fulfill({ status: 201, json: { id: 9 } }));
+  await page.goto('/catalog');
+  const added = page.waitForRequest((request) => request.url().endsWith('/catalog/topics/5/enroll'));
+  await page.getByRole('button', { name: '＋ Add all' }).click();
+  await added;
+});
+
+test('a catalog card opens the topic already added', async ({ page }) => {
+  const added = { id: 5, trackId: 1, name: 'Kafka', subtopicCount: 1, questionCount: 1, copiedTopicId: 1 };
+  await page.route('**/api/v1/catalog/tracks/1/topics', (route) => route.fulfill({ json: [added] }));
+  await page.goto('/catalog');
+  // Anywhere on the card, not only the name.
+  await page.getByText('1 subtopics · 1 questions').click({ force: true });
+  await expect(page).toHaveURL(/\/topics\/1$/);
+});

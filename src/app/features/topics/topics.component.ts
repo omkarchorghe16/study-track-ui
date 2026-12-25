@@ -49,42 +49,60 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
             <a class="btn btn-primary" routerLink="/catalog">Pick from the catalog</a>
           </app-empty-state>
         } @else {
-          <ul class="topic-grid">
-            @for (topic of activeTopics(); track topic.id) {
-              <li class="card topic-card">
-                <a class="topic-link" [routerLink]="['/topics', topic.id]">
-                  <span class="topic-icon" aria-hidden="true">{{ topic.icon || '📘' }}</span>
-                  <span class="topic-name">{{ topic.name }}</span>
-                </a>
-                @if (topic.description) {
-                  <p class="topic-description">{{ topic.description }}</p>
+          @for (group of roleGroups(); track group.role) {
+            <section class="role-group" [attr.aria-label]="group.role">
+              <h2>
+                <span class="role-name">{{ group.role }}</span>
+                <span class="role-count">{{ group.topics.length }} {{ group.topics.length === 1 ? 'topic' : 'topics' }}</span>
+              </h2>
+              <ul class="topic-grid">
+                @for (topic of group.topics; track topic.id) {
+                  <li class="card topic-card">
+                    <a class="topic-link" [routerLink]="['/topics', topic.id]">
+                      <span class="topic-icon" aria-hidden="true">{{ topic.icon || '📘' }}</span>
+                      <span class="topic-name">{{ topic.name }}</span>
+                    </a>
+                    @if (topic.description) {
+                      <p class="topic-description">{{ topic.description }}</p>
+                    }
+                    <p class="topic-counts">
+                      {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items ·
+                      {{ topic.itemCount && topic.percentDone === 100 ? '✓ Completed' : topic.percentDone + '% done' }}
+                    </p>
+                    <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
+                    <div class="actions-row">
+                      <button
+                        type="button"
+                        class="btn btn-small"
+                        [attr.aria-label]="'Remove ' + topic.name"
+                        (click)="setRemoved(topic, true)"
+                      >
+                        − Remove
+                      </button>
+                      @if (access.isAdmin()) {
+                        <button
+                          type="button"
+                          class="btn btn-small btn-edit"
+                          [attr.aria-label]="'Edit ' + topic.name"
+                          (click)="openEdit(topic)"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-small btn-danger"
+                          [attr.aria-label]="'Delete ' + topic.name"
+                          (click)="askDelete(topic)"
+                        >
+                          Delete
+                        </button>
+                      }
+                    </div>
+                  </li>
                 }
-                <p class="topic-counts">
-                  {{ topic.subtopicCount }} subtopics · {{ topic.itemCount }} items ·
-                  {{ topic.itemCount && topic.percentDone === 100 ? '✓ Completed' : topic.percentDone + '% done' }}
-                </p>
-                <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-                <div class="actions-row">
-                  <button type="button" class="btn btn-small" [attr.aria-label]="'Remove ' + topic.name" (click)="setRemoved(topic, true)">
-                    − Remove
-                  </button>
-                  @if (access.isAdmin()) {
-                    <button type="button" class="btn btn-small btn-edit" [attr.aria-label]="'Edit ' + topic.name" (click)="openEdit(topic)">
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-small btn-danger"
-                      [attr.aria-label]="'Delete ' + topic.name"
-                      (click)="askDelete(topic)"
-                    >
-                      Delete
-                    </button>
-                  }
-                </div>
-              </li>
-            }
-          </ul>
+              </ul>
+            </section>
+          }
           @if (removedTopics().length) {
             <h2 class="removed-heading">Removed</h2>
             <ul class="topic-grid removed">
@@ -190,6 +208,30 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         position: relative;
         z-index: 1;
       }
+      .role-group {
+        margin-bottom: 18px;
+        padding: 12px 14px 0;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--primary);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--primary) 6%, transparent);
+      }
+      .role-group h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 12px;
+        font-size: 0.95rem;
+      }
+      .role-group .topic-grid {
+        margin-bottom: 14px;
+      }
+      .role-count {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 500;
+      }
       .removed-heading {
         font-size: 0.9rem;
         color: var(--muted);
@@ -209,6 +251,15 @@ export class TopicsComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly access = inject(AdminAccessService);
   protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
+  /** The topics under the role they were added from, in the order the roles first appear. */
+  protected readonly roleGroups = computed(() => {
+    const groups = new Map<string, Topic[]>();
+    for (const topic of this.activeTopics()) {
+      const role = topic.role || 'Your own topics';
+      groups.set(role, [...(groups.get(role) ?? []), topic]);
+    }
+    return [...groups].map(([role, topics]) => ({ role, topics }));
+  });
   protected readonly removedTopics = computed(() => this.topics().filter((topic) => topic.archived));
 
   protected readonly dialogOpen = signal(false);

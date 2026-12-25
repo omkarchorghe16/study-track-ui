@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EMPTY, catchError, concatMap, from } from 'rxjs';
 import { CatalogTopic, CatalogTrack } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
@@ -54,7 +55,19 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
               </select>
             </label>
             @if (isAdmin()) {
-              <button type="button" class="btn" (click)="addingTopic.set(true)">Add topic</button>
+              <button type="button" class="btn btn-primary" (click)="addingTopic.set(true)">Add topic</button>
+            }
+            @if (topics().length && !loadingTopics()) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-success]="!allAdded()"
+                [class.btn-danger]="allAdded()"
+                [disabled]="bulkBusy() || enrollingId() !== null"
+                (click)="toggleAll()"
+              >
+                {{ bulkBusy() ? 'Working…' : allAdded() ? '− Remove all' : '＋ Add all' }}
+              </button>
             }
           </div>
 
@@ -68,15 +81,22 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
               @for (topic of topics(); track topic.id) {
                 <li class="card topic-card">
                   <div class="topic-head">
-                    <span class="topic-name"
-                      ><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</span
-                    >
+                    @if (topic.copiedTopicId) {
+                      <!-- The link covers the card, so a click anywhere opens the topic. -->
+                      <a class="topic-name topic-link" [routerLink]="['/topics', topic.copiedTopicId]"
+                        ><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</a
+                      >
+                    } @else {
+                      <span class="topic-name"
+                        ><span aria-hidden="true">{{ topic.icon || '📘' }}</span> {{ topic.name }}</span
+                      >
+                    }
                     @if (!topic.copiedTopicId) {
                       <button
                         type="button"
-                        class="btn btn-small btn-primary add"
+                        class="btn btn-small btn-success add"
                         title="Add to my topics"
-                        [disabled]="enrollingId() === topic.id"
+                        [disabled]="bulkBusy() || enrollingId() === topic.id"
                         [attr.aria-label]="(enrollingId() === topic.id ? 'Adding… ' : 'Add to my topics: ') + topic.name"
                         (click)="enroll(topic)"
                       >
@@ -85,9 +105,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     } @else {
                       <button
                         type="button"
-                        class="btn btn-small add"
+                        class="btn btn-small btn-danger add"
                         title="Remove from my topics"
-                        [disabled]="enrollingId() === topic.id"
+                        [disabled]="bulkBusy() || enrollingId() === topic.id"
                         [attr.aria-label]="'Remove from my topics: ' + topic.name"
                         (click)="remove(topic)"
                       >
@@ -98,12 +118,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <p class="topic-counts">{{ topic.subtopicCount }} subtopics · {{ topic.questionCount }} questions</p>
                   @if (topic.copiedTopicId) {
                     <div class="actions-row">
-                      <a
-                        class="btn btn-small btn-primary"
-                        [routerLink]="['/topics', topic.copiedTopicId]"
-                        [attr.aria-label]="'Open your ' + topic.name"
-                        >Open</a
-                      >
                       <button
                         type="button"
                         class="btn btn-small"
@@ -112,7 +126,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       >
                         Get new questions
                       </button>
-                      <span class="added">✓ Added</span>
                     </div>
                   }
                 </li>
@@ -155,6 +168,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       }
       .topic-card {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -172,13 +186,22 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         font-size: 1.1rem;
         line-height: 1;
       }
+      .topic-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .topic-link:hover {
+        color: var(--accent);
+      }
+      .topic-card .add,
+      .topic-card .actions-row {
+        position: relative;
+        z-index: 1;
+      }
       .topic-name {
         font-weight: 700;
-      }
-      .added {
-        align-self: center;
-        color: var(--muted);
-        font-size: 0.75rem;
       }
       .topic-counts {
         margin: 0;
@@ -201,6 +224,8 @@ export class CatalogComponent {
   protected readonly isAdmin = signal(false);
   protected readonly enrollingId = signal<number | null>(null);
   protected readonly addingTopic = signal(false);
+  protected readonly bulkBusy = signal(false);
+  protected readonly allAdded = computed(() => this.topics().every((topic) => topic.copiedTopicId));
   protected readonly roleName = computed(() => this.tracks().find((track) => track.id === this.selectedTrackId())?.name ?? '');
 
   protected readonly loadingTracks = signal(true);
@@ -269,6 +294,40 @@ export class CatalogComponent {
         this.toastService.showError(apiErrorMessage(error, `Could not remove “${topic.name}”.`));
       },
     });
+  }
+
+  /** Adds every topic of the role that is not in the user's list, or removes them all when all are. */
+  protected toggleAll(): void {
+    const remove = this.allAdded();
+    const wanted = this.topics().filter((topic) => !!topic.copiedTopicId === remove);
+    const trackId = this.selectedTrackId()!;
+    this.bulkBusy.set(true);
+    let failed = 0;
+    // One at a time: each new topic takes the next place in the user's list.
+    from(wanted)
+      .pipe(
+        concatMap((topic) =>
+          (remove ? this.topicsService.setRemoved(topic.copiedTopicId!, true) : this.catalogService.enrollInTopic(topic.id)).pipe(
+            catchError(() => {
+              failed++;
+              return EMPTY;
+            }),
+          ),
+        ),
+      )
+      .subscribe({
+        complete: () => {
+          this.bulkBusy.set(false);
+          const done = wanted.length - failed;
+          this.toastService.showSuccess(remove ? `${done} topics removed. Your progress is kept.` : `${done} topics added.`);
+          if (failed) {
+            this.toastService.showError(
+              `${failed} could not be ${remove ? 'removed' : 'added; you may already have a topic of that name'}.`,
+            );
+          }
+          this.loadTopics(trackId);
+        },
+      });
   }
 
   protected topicAdded(name: string): void {

@@ -55,3 +55,6 @@ selected subtopic is highlighted in the tree and named in the breadcrumb.
 
 Written questions have an AI button: it shows the saved in-depth explanation (with a comparison table where it helps) or has the AI
 write it. There is no "mark complete": a subtopic or topic is complete when all its questions are ticked or answered right.
+
+Topics are grouped in a box for each role they were added from. In the catalog + is green and − red, and Add all / Remove all does every
+topic of the chosen role. An added topic's card opens it.

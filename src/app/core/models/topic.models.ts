@@ -16,6 +16,8 @@ export interface Topic {
   percentDone: number;
   createdAt: string;
   updatedAt: string;
+  /** The role it was added from; missing for the user's own topics. */
+  role?: string | null;
 }
 
 /** Body of POST /topics and PUT /topics/{id}. A missing sortOrder keeps (or, on create, appends) the position. */
