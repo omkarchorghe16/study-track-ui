@@ -24,13 +24,19 @@ describe('document preview', () => {
     const input = page.querySelector<HTMLInputElement>('input[type=file]')!;
     Object.defineProperty(input, 'files', { value: { item: () => new File(['x'], 'notes.docx') } });
     input.dispatchEvent(new Event('change'));
+    http.expectOne((r) => r.url.endsWith('/check')).flush({ hash: 'a'.repeat(64) });
     fixture.detectChanges();
     page.querySelector<HTMLButtonElement>('button')!.click();
 
     http.expectOne((r) => r.params.get('part') === '0').flush({ parts: 2, items: [question('Java', '<p>First?</p>')] });
     http.expectOne((r) => r.params.get('part') === '1').flush({ parts: 2, items: [question('Java', '<p>Second?</p>')] });
+    const record = http.expectOne((r) => r.url.endsWith('/previewed'));
+    expect(record.request.body.questions).toEqual(['First?', 'Second?']);
+    record.flush({ duplicates: [{ index: 1, source: 'the catalog' }] });
     fixture.detectChanges();
 
+    expect(page.querySelector('.success')?.textContent).toContain('1 new and 1 duplicate');
+    expect(page.textContent).toContain('Duplicate: already in the catalog');
     expect(page.querySelector('.summary')?.textContent).toContain('2 questions about 1 topics');
     expect(page.textContent).toContain('Second?');
     expect(page.querySelector('img')?.getAttribute('src')).toContain('data:image/png');

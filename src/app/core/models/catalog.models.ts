@@ -115,3 +115,14 @@ export interface DocumentPreview {
   parts: number;
   items: DocumentPreviewItem[];
 }
+
+export interface DocumentCheck {
+  hash: string;
+  previewedAs?: string;
+  previewedAt?: string;
+}
+
+export interface DocumentDuplicate {
+  index: number;
+  source: string;
+}

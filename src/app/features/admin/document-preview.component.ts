@@ -1,7 +1,8 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subscription, expand, tap } from 'rxjs';
-import { DocumentPreview, DocumentPreviewItem } from '../../core/models/catalog.models';
+import { DocumentCheck, DocumentPreview, DocumentPreviewItem } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
@@ -45,28 +46,53 @@ function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
   return [...topics.values()];
 }
 
-/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Saves nothing. */
+/** A question as plain text for comparing; one with code is marked so that it has to match exactly. */
+function plainText(html: string): string {
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  const text = (body.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return text && body.querySelector('pre') ? '``` ' + text : text;
+}
+
+/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Adds no question. */
 @Component({
   selector: 'app-document-preview',
   standalone: true,
-  imports: [RichContentComponent],
+  imports: [DatePipe, RichContentComponent],
   template: `
     <section class="card panel" aria-labelledby="document-preview-heading">
       <h2 id="document-preview-heading">Preview questions from a Word or PDF document</h2>
+      @if (done()) {
+        <p class="success" role="status">
+          ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} previewed,
+          {{ questionCount() - duplicates().size }} new and {{ duplicates().size }} duplicate.
+        </p>
+        @if (duplicates().size) {
+          <p class="warning" role="alert">Duplicate questions are marked below and will be left out when saving is added.</p>
+        }
+      }
       <p class="text-muted">
         For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
         pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider.
-        <b>Nothing is saved yet.</b>
+        <b>No question is saved yet</b>; only the file and its questions are noted, to point out repeats.
       </p>
       <label class="field"
         ><span>Word or PDF file (.docx or .pdf)</span>
         <input type="file" accept=".docx,.pdf" [disabled]="busy()" (change)="onFileChosen($event)" />
       </label>
-      <button type="button" class="btn btn-primary" [disabled]="!file() || busy() || finished()" (click)="read()">
-        {{ next() ? 'Continue reading' : 'Read document' }}
+      @if (before(); as earlier) {
+        <p class="warning" role="alert">
+          This file was already imported as “{{ earlier.previewedAs }}” on {{ earlier.previewedAt | date: 'medium' }}. Reading it again uses
+          AI calls.
+        </p>
+      }
+      <button type="button" class="btn btn-primary" [disabled]="!file() || checking() || busy() || done()" (click)="read()">
+        {{ next() && !finished() ? 'Continue reading' : before() && !done() ? 'Read anyway' : 'Read document' }}
       </button>
       @if (busy()) {
-        <p role="status">Reading part {{ next() + 1 }}{{ parts() ? ' of ' + parts() : '' }}…</p>
+        <div class="reading" role="status">
+          <progress aria-label="Reading the document" [attr.value]="parts() ? next() : null" [max]="parts() || 1"></progress>
+          <span>Reading part {{ parts() ? (next() < parts() ? next() + 1 : parts()) + ' of ' + parts() : '1' }}…</span>
+        </div>
       }
       @if (error()) {
         <p class="load-error" role="alert">{{ error() }}</p>
@@ -95,6 +121,9 @@ function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
             <h4>{{ subtopic.name }}</h4>
             @for (item of subtopic.items; track $index) {
               <article class="entry">
+                @if (duplicates().get(item); as source) {
+                  <p class="warning">Duplicate: already in {{ source }}. It will not be imported.</p>
+                }
                 <app-rich-content class="question" [html]="item.questionHtml" [allowInlineImages]="true" />
                 <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" emptyText="No answer in the document." />
               </article>
@@ -125,6 +154,30 @@ function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
       .panel p {
         margin: 0 0 12px;
         font-size: var(--text-sm);
+      }
+      .success,
+      .warning {
+        padding: 10px 12px;
+        border: 1px solid var(--positive);
+        border-radius: var(--radius-sm);
+        color: var(--positive-text);
+      }
+      .warning {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .reading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+        font-size: var(--text-sm);
+      }
+      progress {
+        flex: 1 1 240px;
+        height: 8px;
+        accent-color: var(--primary);
       }
       .summary {
         margin-top: 14px;
@@ -167,9 +220,26 @@ export class DocumentPreviewComponent {
   protected readonly unplaced = computed(() => this.items().filter((item) => !item.topic));
   protected readonly questionCount = computed(() => this.items().length - this.unplaced().length);
 
+  protected readonly checking = signal(false);
+  /** Set when this very file was read before. */
+  protected readonly before = signal<DocumentCheck | null>(null);
+  /** Every part is read and the file is noted. */
+  protected readonly done = signal(false);
+  /** Questions known already, with where. */
+  protected readonly duplicates = signal<ReadonlyMap<DocumentPreviewItem, string>>(new Map());
+  private hash = '';
+  private checkRequest: Subscription | null = null;
+
   protected onFileChosen(event: Event): void {
     const chosen = (event.target as HTMLInputElement).files?.item(0) ?? null;
     this.reading?.unsubscribe();
+    this.checkRequest?.unsubscribe();
+    this.busy.set(false);
+    this.checking.set(false);
+    this.before.set(null);
+    this.done.set(false);
+    this.duplicates.set(new Map());
+    this.hash = '';
     this.file.set(null);
     this.error.set(null);
     this.items.set([]);
@@ -184,7 +254,48 @@ export class DocumentPreviewComponent {
       this.error.set('The file is larger than 20 MB. Split it into smaller files.');
     } else {
       this.file.set(chosen);
+      this.check(chosen);
     }
+  }
+
+  private check(file: File): void {
+    this.checking.set(true);
+    this.checkRequest = this.catalogService.checkDocument(file).subscribe({
+      next: (check) => {
+        this.checking.set(false);
+        this.hash = check.hash;
+        this.before.set(check.previewedAs ? check : null);
+      },
+      error: (error: unknown) => {
+        this.checking.set(false);
+        this.file.set(null);
+        this.error.set(apiErrorMessage(error, 'Could not check the file.'));
+      },
+    });
+  }
+
+  /** Notes the file and marks the questions that are known already. */
+  private record(file: File): void {
+    const questions = this.topics().flatMap((topic) => topic.subtopics.flatMap((subtopic) => subtopic.items));
+    this.busy.set(true);
+    this.reading = this.catalogService
+      .recordPreview(
+        file.name,
+        this.hash,
+        questions.map((item) => plainText(item.questionHtml ?? '')),
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ duplicates }) => {
+          this.duplicates.set(new Map(duplicates.map((each) => [questions[each.index], each.source])));
+          this.busy.set(false);
+          this.done.set(true);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.error.set(apiErrorMessage(error, 'Read, but could not check for duplicates.'));
+        },
+      });
   }
 
   /** Reads part after part; after a failure it carries on from the part that failed. */
@@ -193,8 +304,13 @@ export class DocumentPreviewComponent {
     if (!file) {
       return;
     }
-    this.busy.set(true);
     this.error.set(null);
+    // Everything is read already and only the duplicate check failed: ask for that again.
+    if (this.finished()) {
+      this.record(file);
+      return;
+    }
+    this.busy.set(true);
     this.reading = this.readPart(file)
       .pipe(
         expand(() => (this.finished() ? EMPTY : this.readPart(file))),
@@ -205,7 +321,7 @@ export class DocumentPreviewComponent {
           this.busy.set(false);
           this.error.set(apiErrorMessage(error, 'Could not read the document.'));
         },
-        complete: () => this.busy.set(false),
+        complete: () => this.record(file),
       });
   }
 

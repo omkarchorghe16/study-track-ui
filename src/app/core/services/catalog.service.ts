@@ -5,6 +5,8 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import {
   AdminCatalogTrack,
   CatalogImportResult,
+  DocumentCheck,
+  DocumentDuplicate,
   DocumentPreview,
   CatalogTopic,
   CatalogTrack,
@@ -76,6 +78,21 @@ export class CatalogService {
   }
 
   /** Admin only: reads one part (from 0) of a Word document with AI. Saves nothing. */
+  checkDocument(file: File): Observable<DocumentCheck> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<DocumentCheck>('/api/v1/admin/catalog/documents/preview/check', body);
+  }
+
+  /** Records a file that was read; answers which of its questions are known already. */
+  recordPreview(fileName: string, hash: string, questions: string[]): Observable<{ duplicates: DocumentDuplicate[] }> {
+    return this.http.post<{ duplicates: DocumentDuplicate[] }>('/api/v1/admin/catalog/documents/previewed', {
+      fileName,
+      hash,
+      questions,
+    });
+  }
+
   previewDocument(file: File, part: number): Observable<DocumentPreview> {
     const body = new FormData();
     body.append('file', file, file.name);
