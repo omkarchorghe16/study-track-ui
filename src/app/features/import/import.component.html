@@ -3,7 +3,7 @@
     <header class="page-header">
       <div>
         <h1>Import</h1>
-        <p>Read questions from a Word or PDF document and save them to the catalog, to await approval.</p>
+        <p>Read questions from a Word or PDF document, one at a time, and save them to the catalog, to await approval.</p>
       </div>
       @if (job() !== undefined) {
         <a class="btn" routerLink="/import">Back to import</a>
@@ -17,7 +17,7 @@
         <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadStartData()" />
       }
       @if (isAdmin()) {
-        <app-document-preview />
+        <app-document-preview [allowSave]="true" />
       }
 
       <h2 class="section-heading">Recent imports</h2>

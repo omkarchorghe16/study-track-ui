@@ -22,7 +22,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
 | `/items/:id` | `features/item-view/` | items, topics, subtopics, progress, toast |
 | `/study/:topicId` | `features/study/` | progress, topics |
-| `/import` | `features/import/` (`document-preview.component.ts` reads a Word or PDF file and saves its questions; admin only) | catalog, imports, topics, subtopics, progress, users, toast |
+| `/import` | `features/import/` (`document-preview.component.ts` reads a Word or PDF file and shows its questions, clearly worded, and saves them; admin only) | catalog, imports, topics, subtopics, progress, users, toast |
 | `/search` | `features/search/` | search, topics |
 | `/settings` | `features/settings/` | settings, theme, toast |
 

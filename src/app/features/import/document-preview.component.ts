@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subscription, concatMap, expand, from, tap } from 'rxjs';
 import {
@@ -16,7 +16,10 @@ import { TopicGroup, groupByTopic, toSaveRequests } from './found-questions';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Saves them, to await approval, when asked. */
+/** Pictures say nothing about whether two questions are the same, and would only make the request large. */
+const withoutPictures = (html: string | null) => (html ?? '').replace(/<img[^>]*>/g, '');
+
+/** Admin only: reads a Word or PDF document with AI and shows its questions, clearly worded, by topic. */
 @Component({
   selector: 'app-document-preview',
   standalone: true,
@@ -28,6 +31,9 @@ export class DocumentPreviewComponent {
   private readonly catalogService = inject(CatalogService);
   private readonly destroyRef = inject(DestroyRef);
   private reading: Subscription | null = null;
+
+  /** Shows Save and the role choice, and keeps a record of the file. While off, nothing is stored. */
+  readonly allowSave = input(false);
 
   protected readonly file = signal<File | null>(null);
   protected readonly busy = signal(false);
@@ -108,7 +114,7 @@ export class DocumentPreviewComponent {
     });
   }
 
-  /** Notes the file and marks the questions that are known already. */
+  /** Marks the questions that are known already. */
   private record(file: File): void {
     const questions = this.topics().flatMap((topic) => topic.subtopics.flatMap((subtopic) => subtopic.items));
     this.busy.set(true);
@@ -116,14 +122,17 @@ export class DocumentPreviewComponent {
       .recordPreview(
         file.name,
         this.hash,
-        // Pictures say nothing about whether two questions are the same, and would only make the request large.
-        questions.map((item) => (item.questionHtml ?? '').replace(/<img[^>]*>/g, '')),
+        questions.map((item) => withoutPictures(item.originalQuestionHtml ?? item.questionHtml)),
+        questions.map((item) => withoutPictures(item.questionHtml)),
+        this.allowSave(),
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ duplicates }) => {
           this.duplicates.set(new Map(duplicates.map((each) => [questions[each.index], each])));
-          this.loadRoles();
+          if (this.allowSave()) {
+            this.loadRoles();
+          }
           this.busy.set(false);
           this.done.set(true);
         },

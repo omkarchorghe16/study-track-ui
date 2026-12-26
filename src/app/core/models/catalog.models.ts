@@ -108,7 +108,10 @@ export interface DocumentPreviewItem {
   newSubtopic: boolean;
   /** Roles that already have the topic. */
   roles: string[];
+  /** The AI's clearer wording, without the document's number. */
   questionHtml: string | null;
+  /** The document's own wording; missing when that was kept. */
+  originalQuestionHtml?: string | null;
   answerHtml: string | null;
 }
 

@@ -1,26 +1,26 @@
 <section class="card panel" aria-labelledby="document-preview-heading">
-  <h2 id="document-preview-heading">Preview questions from a Word or PDF document</h2>
+  <h2 id="document-preview-heading">Read questions from a Word or PDF document</h2>
   @if (done()) {
     <p class="success" role="status">
-      ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} previewed,
+      ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} found,
       {{ toSave().length }} new and {{ questionCount() - toSave().length }} duplicate.
     </p>
     @if (questionCount() > toSave().length) {
-      <p class="warning" role="alert">Duplicate questions are marked below and are not saved.</p>
+      <p class="warning" role="alert">Duplicate questions are marked below{{ allowSave() ? ' and are not saved' : '' }}.</p>
     }
   }
   <p class="text-muted">
-    For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
-    pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider. Nothing
-    is added to the catalog until you press Save.
+    For your own notes of questions and answers. AI finds each question, words it clearly without its number, and suggests its topic and
+    subtopic. Answers, tables, code and pictures are your document's; a PDF gives its text only. The text is sent to your AI provider.
+    {{ allowSave() ? 'Nothing is added to the catalog until you press Save.' : 'The questions are only shown below; nothing is saved.' }}
   </p>
   <label class="field"
-    ><span>Word or PDF file (.docx or .pdf)</span>
+    ><span>Word or PDF file (.docx or .pdf), one at a time</span>
     <input type="file" accept=".docx,.pdf" [disabled]="busy()" (change)="onFileChosen($event)" />
   </label>
   @if (before(); as earlier) {
     <p class="warning" role="alert">
-      This file was already imported as “{{ earlier.previewedAs }}” on {{ earlier.previewedAt | date: 'medium' }}. Reading it again uses AI
+      This file was already read as “{{ earlier.previewedAs }}” on {{ earlier.previewedAt | date: 'medium' }}. Reading it again uses AI
       calls.
     </p>
   }
@@ -54,7 +54,7 @@
         }
       </ul>
     </div>
-    @if (done()) {
+    @if (done() && allowSave()) {
       <div class="save">
         <button type="button" class="btn btn-success" [disabled]="saving() || saved() || !canSave()" (click)="save()">
           {{ saving() ? 'Saving…' : 'Save ' + toSave().length + ' for approval' }}
@@ -76,7 +76,7 @@
     }
     @for (topic of topics(); track topic.name) {
       <h3>{{ topic.name }}</h3>
-      @if (done()) {
+      @if (done() && allowSave()) {
         <label class="field role"
           ><span>Save {{ topic.name }} under the role</span>
           <select #role [disabled]="saving() || !!saved()" (change)="chooseRole(topic.name, role.value)">
@@ -93,10 +93,16 @@
           <article class="entry">
             @if (duplicates().get(item); as found) {
               <p class="warning">
-                {{ found.blocked ? 'Duplicate: already in ' + found.source + '. It is not saved.' : 'Also in ' + found.source + '.' }}
+                {{ found.blocked ? 'Duplicate: already in ' + found.source + '.' : 'Also in ' + found.source + '.' }}
               </p>
             }
             <app-rich-content class="question" [html]="item.questionHtml" [allowInlineImages]="true" />
+            @if (item.originalQuestionHtml) {
+              <details>
+                <summary>Wording in the document</summary>
+                <app-rich-content [html]="item.originalQuestionHtml" [allowInlineImages]="true" />
+              </details>
+            }
             <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" emptyText="No answer in the document." />
           </article>
         }

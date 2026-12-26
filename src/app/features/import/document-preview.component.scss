@@ -64,3 +64,11 @@ progress {
 .entry .question {
   font-weight: 600;
 }
+.entry details {
+  margin: 4px 0 8px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.entry summary {
+  cursor: pointer;
+}

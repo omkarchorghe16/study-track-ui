@@ -86,13 +86,19 @@ export class CatalogService {
     return this.http.post<DocumentCheck>('/api/v1/admin/catalog/documents/preview/check', body);
   }
 
-  /** Records a file that was read; answers which of its questions are known already. */
-  recordPreview(fileName: string, hash: string, questions: string[]): Observable<{ duplicates: DocumentDuplicate[] }> {
-    return this.http.post<{ duplicates: DocumentDuplicate[] }>('/api/v1/admin/catalog/documents/previewed', {
-      fileName,
-      hash,
-      questions,
-    });
+  /** `clearer` is the AI's wording of each question. Answers which questions of a file that was read are known already; stores the file only with `keep`. */
+  recordPreview(
+    fileName: string,
+    hash: string,
+    questions: string[],
+    clearer: string[],
+    keep: boolean,
+  ): Observable<{ duplicates: DocumentDuplicate[] }> {
+    return this.http.post<{ duplicates: DocumentDuplicate[] }>(
+      '/api/v1/admin/catalog/documents/previewed',
+      { fileName, hash, questions, clearer },
+      { params: { keep } },
+    );
   }
 
   /** Saves questions read from a document, to await approval. */
