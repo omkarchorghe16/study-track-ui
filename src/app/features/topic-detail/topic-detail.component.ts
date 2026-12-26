@@ -386,7 +386,7 @@ export class TopicDetailComponent {
       return;
     }
     const explanation = this.explanationContents.get(item.id);
-    const parts = [htmlToSpeakableText(item.answerHtml)];
+    const parts = [htmlToSpeakableText(item.answerHtml), htmlToSpeakableText(item.explanationHtml)];
     if (explanation) {
       parts.push('Detailed explanation.', explanationToSpeakableText(explanation));
     }

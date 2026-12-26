@@ -218,7 +218,7 @@
                         </svg>
                       </button>
                     }
-                    @if (item.itemType === 'QUESTION' && !multipleChoice()) {
+                    @if (item.itemType === 'QUESTION' && (!multipleChoice() || isAnswered(item))) {
                       <button
                         type="button"
                         class="btn btn-small ai-btn"
@@ -325,22 +325,11 @@
                         }
                         @if (!detail.choices?.length || isAnswered(item)) {
                           @if (!detail.choices?.length && item.itemType === 'QUESTION' && detail.answerHtml) {
-                            <h3>Short answer</h3>
+                            <h3>Answer</h3>
                           }
                           <app-rich-content [html]="detail.answerHtml"></app-rich-content>
-                          @if (detail.choices?.length || detail.explanationHtml) {
-                            <details #more class="explain-more" (toggle)="more.dataset['seen'] = 'yes'">
-                              <summary>Explain more</summary>
-                              @if (detail.explanationHtml) {
-                                <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
-                              }
-                              @if (detail.choices?.length && more.dataset['seen']) {
-                                <app-explanation-panel
-                                  [itemId]="item.id"
-                                  (loaded)="onExplanationLoaded(item.id, $event)"
-                                ></app-explanation-panel>
-                              }
-                            </details>
+                          @if (detail.explanationHtml) {
+                            <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
                           }
                         }
                         @if (!detail.choices?.length && item.itemType === 'QUESTION') {
