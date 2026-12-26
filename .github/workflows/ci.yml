@@ -29,7 +29,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          # The same major version as the Dockerfile.
+          node-version: '26'
           cache: npm
 
       - name: Install dependencies
@@ -43,6 +44,9 @@ jobs:
 
       - name: Strict type check
         run: npm run typecheck
+
+      - name: Calls and models match the API contract
+        run: npm run check:contract
 
       - name: Unit tests with coverage
         run: npm run test:coverage
@@ -62,6 +66,9 @@ jobs:
 
       - name: Build the image
         run: docker build -t study-track-ui:scan .
+
+      - name: Every page and file sends the security headers
+        run: bash scripts/check-headers.sh study-track-ui:scan
 
       # Trivy is run from a digest, not from its GitHub Action: its release tags were tampered with in March 2026
       # (GHSA-69fq-xp46-6x23). Check the advisories before moving to a newer version.

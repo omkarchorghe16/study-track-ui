@@ -1,0 +1,106 @@
+<div class="ex">
+  <section class="ex-summary" aria-label="In short">
+    <b>In short</b>
+    <p>{{ content().summary }}</p>
+  </section>
+  @if (content().comparison; as table) {
+    @if (table.rows.length) {
+      <section aria-label="Comparison">
+        <h4>{{ table.title || 'Side by side' }}</h4>
+        <!-- Focusable so that the keyboard can scroll a wide table. -->
+        <div class="ex-table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                @for (header of table.headers; track $index) {
+                  <th scope="col">{{ header }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of table.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index) {
+                    <td>{{ cell }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+  @if (content().analogy) {
+    <section class="ex-card ex-analogy" aria-label="Analogy">
+      <span class="ex-icon" aria-hidden="true">💡</span>
+      <p>{{ content().analogy }}</p>
+    </section>
+  }
+  @if (content().keyPoints.length) {
+    <section aria-label="Key points">
+      <h4>Key points</h4>
+      <ul class="ex-points">
+        @for (point of content().keyPoints; track $index) {
+          <li><span class="ex-tick" aria-hidden="true">✓</span>{{ point }}</li>
+        }
+      </ul>
+    </section>
+  }
+  @if (content().howItWorks.length) {
+    <section aria-label="How it works">
+      <h4>How it works</h4>
+      <ol class="ex-steps">
+        @for (step of content().howItWorks; track $index) {
+          <li>
+            <span class="ex-num" aria-hidden="true">{{ $index + 1 }}</span>
+            <div>
+              @if (step.title) {
+                <b>{{ step.title }}</b>
+              }
+              <p>{{ step.detail }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+  @if (content().example.code) {
+    <section aria-label="Example">
+      <h4>Example{{ content().example.title ? ': ' + content().example.title : '' }}</h4>
+      <app-rich-content [html]="codeHtml()"></app-rich-content>
+      @if (content().example.explanation) {
+        <p class="ex-note">{{ content().example.explanation }}</p>
+      }
+    </section>
+  }
+  @if (content().realWorldExample.scenario) {
+    <section class="ex-card ex-real" aria-label="Real-world example">
+      <h4>
+        <span aria-hidden="true">🏭</span> In the real world{{
+          content().realWorldExample.title ? ': ' + content().realWorldExample.title : ''
+        }}
+      </h4>
+      <p>{{ content().realWorldExample.scenario }}</p>
+      @if (content().realWorldExample.howItApplies) {
+        <p><b>How it applies:</b> {{ content().realWorldExample.howItApplies }}</p>
+      }
+    </section>
+  }
+  @if (content().commonMistakes.length) {
+    <section class="ex-card ex-warn" aria-label="Common mistakes">
+      <h4><span aria-hidden="true">⚠</span> Common mistakes</h4>
+      <ul>
+        @for (mistake of content().commonMistakes; track $index) {
+          <li>{{ mistake }}</li>
+        }
+      </ul>
+    </section>
+  }
+  @if (content().interviewTip) {
+    <section class="ex-card ex-tip" aria-label="Interview tip">
+      <span class="ex-icon" aria-hidden="true">🎯</span>
+      <p><b>Interview tip:</b> {{ content().interviewTip }}</p>
+    </section>
+  }
+</div>

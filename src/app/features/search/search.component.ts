@@ -33,164 +33,8 @@ interface SearchRequest {
   selector: 'app-search',
   standalone: true,
   imports: [QuestionFilterComponent, EmptyStateComponent, ErrorBannerComponent, ShellComponent, RouterLink, FormsModule],
-  template: `
-    <app-shell>
-      <section class="page-shell">
-        <header class="page-header">
-          <div>
-            <h1>Search</h1>
-            <p>Find any question, answer or note. Every word must match; “hash” also finds “HashMap”.</p>
-          </div>
-        </header>
-
-        <form class="card search-bar" role="search" (ngSubmit)="submitSearch()">
-          <label class="field query-field"
-            ><span>Search for</span>
-            <input
-              #queryInput
-              type="search"
-              name="q"
-              [(ngModel)]="queryText"
-              (ngModelChange)="typed$.next()"
-              maxlength="200"
-              placeholder="e.g. hashmap buckets"
-              autocomplete="off"
-            />
-          </label>
-          <label class="field"
-            ><span>Topic</span>
-            <select name="topic" [ngModel]="topic() ?? null" (ngModelChange)="changeTopic($event)">
-              <option [ngValue]="null">All topics</option>
-              @for (option of topics(); track option.id) {
-                <option [ngValue]="option.id">{{ option.name }}</option>
-              }
-            </select>
-          </label>
-        </form>
-        <app-question-filter [filter]="filter()" (filterChange)="narrow($event)"></app-question-filter>
-
-        @if (searchError()) {
-          <app-error-banner [message]="searchError()" [retryable]="true" (retry)="retry()" />
-        }
-        <p class="text-muted result-count" role="status" aria-live="polite">{{ statusText() }}</p>
-
-        @if (!q()) {
-          <app-empty-state><p>Type a word or two to search all your topics.</p></app-empty-state>
-        } @else if (!searching() && !searchError() && totalItems() === 0) {
-          <app-empty-state>
-            <p>Nothing matches “{{ q() }}”{{ topic() ? ' in this topic' : '' }}.</p>
-            <p>Try fewer or shorter words{{ topic() ? ', or search all topics' : '' }}.</p>
-          </app-empty-state>
-        } @else {
-          <ol class="results">
-            @for (result of results(); track result.itemId) {
-              <li class="card result">
-                <a class="result-title" [routerLink]="['/items', result.itemId]">{{ result.title }}</a>
-                <p class="result-path">
-                  <a [routerLink]="['/topics', result.topicId]">{{ result.topicName }}</a> ›
-                  <a [routerLink]="['/topics', result.topicId]" [queryParams]="{ subtopic: result.subtopicId }">{{
-                    result.subtopicName
-                  }}</a>
-                </p>
-                @if (result.snippet.length) {
-                  <p class="snippet">
-                    @for (part of result.snippet; track $index) {
-                      @if (part.match) {
-                        <mark>{{ part.text }}</mark>
-                      } @else {
-                        {{ part.text }}
-                      }
-                    }
-                  </p>
-                }
-                <div class="result-meta">
-                  <span class="tag-chip">{{ itemTypeLabel(result.itemType) }}</span>
-                  <span [class]="'badge ' + result.difficulty.toLowerCase()">{{ difficultyLabel(result.difficulty) }}</span>
-                  <span class="status-pill" [class.learning]="result.status === 'LEARNING'" [class.done]="result.status === 'DONE'">{{
-                    itemStatusLabel(result.status)
-                  }}</span>
-                </div>
-              </li>
-            }
-          </ol>
-          @if (results().length < totalItems()) {
-            <button type="button" class="btn" [disabled]="searching()" (click)="loadMore()">
-              {{ searching() ? 'Loading…' : 'Show more results' }}
-            </button>
-          }
-        }
-      </section>
-    </app-shell>
-  `,
-  styles: [
-    `
-      .search-bar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
-        gap: 12px;
-        padding: 16px 16px 2px;
-        margin-bottom: 12px;
-      }
-      @media (max-width: 620px) {
-        .search-bar {
-          grid-template-columns: 1fr;
-        }
-      }
-      .result-count {
-        min-height: 1.2em;
-        margin: 0 0 10px;
-        font-size: var(--text-sm);
-      }
-      .results {
-        list-style: none;
-        margin: 0 0 16px;
-        padding: 0;
-        display: grid;
-        gap: 10px;
-      }
-      .result {
-        display: grid;
-        gap: 6px;
-        padding: 14px 16px;
-        min-width: 0;
-      }
-      .result-title {
-        font-weight: 600;
-        font-size: var(--text-md);
-        overflow-wrap: anywhere;
-      }
-      .result-title:hover {
-        color: var(--accent);
-      }
-      .result-path {
-        margin: 0;
-        color: var(--muted);
-        font-size: var(--text-xs);
-      }
-      .result-path a:hover {
-        color: var(--info-text);
-        text-decoration: underline;
-      }
-      .snippet {
-        margin: 0;
-        font-size: var(--text-sm);
-        line-height: 1.55;
-        overflow-wrap: anywhere;
-      }
-      mark {
-        padding: 0 2px;
-        border-radius: 3px;
-        background: #f2ca6340;
-        color: inherit;
-      }
-      .result-meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-      }
-    `,
-  ],
+  templateUrl: './search.component.html',
+  styleUrl: './search.component.scss',
 })
 export class SearchComponent {
   private readonly searchService = inject(SearchService);
@@ -207,7 +51,7 @@ export class SearchComponent {
   protected readonly difficultyLabel = difficultyLabel;
   protected readonly itemStatusLabel = itemStatusLabel;
 
-  protected queryText = '';
+  protected readonly queryText = signal('');
   protected readonly typed$ = new RxSubject<void>();
   protected readonly topics = signal<Topic[]>([]);
   protected readonly results = signal<SearchResult[]>([]);
@@ -254,7 +98,7 @@ export class SearchComponent {
   }
 
   protected changeTopic(topicId: number | null): void {
-    this.router.navigate([], { queryParams: { q: this.queryText.trim() || null, topic: topicId }, replaceUrl: true });
+    this.router.navigate([], { queryParams: { q: this.queryText().trim() || null, topic: topicId }, replaceUrl: true });
   }
 
   protected narrow(filter: QuestionFilter): void {
@@ -276,8 +120,8 @@ export class SearchComponent {
   }
 
   private startSearch(query: string, topicId: number | null): void {
-    if (this.queryText.trim() !== query) {
-      this.queryText = query;
+    if (this.queryText().trim() !== query) {
+      this.queryText.set(query);
     }
     if (!query) {
       this.results.set([]);
@@ -290,7 +134,7 @@ export class SearchComponent {
   }
 
   private updateUrl(): void {
-    const query = this.queryText.trim();
+    const query = this.queryText().trim();
     if (query === (this.q() ?? '')) {
       return;
     }

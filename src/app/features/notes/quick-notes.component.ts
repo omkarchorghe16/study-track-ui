@@ -1,49 +1,16 @@
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
-import { Note, NoteDraft } from '../../core/models/note.models';
+import { Note } from '../../core/models/note.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { NotesService } from '../../core/services/notes.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { Line, NoteCard, TICKED, draftOf, isChanged } from './note-card';
 
 /** A pause in typing this long saves the note; leaving the field saves at once. */
 export const SAVE_PAUSE_MS = 1000;
 /** This many squares are always there to write in; "Add note" gives more. */
 const SQUARES = 6;
-
-/** One line of a note, which is one small to-do. */
-interface Line {
-  id: number;
-  text: string;
-  done: boolean;
-}
-
-interface NoteCard {
-  /** Stays the same when a new note gets its id. */
-  key: number;
-  id: number | null;
-  lines: Line[];
-  /** What the API last confirmed, to know whether there is anything to save. */
-  saved: NoteDraft;
-  state: 'idle' | 'saving' | 'saved' | 'failed';
-}
-
-/** A ticked line is kept with this in front of it, so a note stays plain text. */
-const TICKED = '[x] ';
-const MAX_BODY = 20000;
-
-const bodyOf = (lines: readonly Line[]): string => lines.map((line) => (line.done ? TICKED + line.text : line.text)).join('\n');
-
-/** A note is done when everything written in it is ticked. */
-function draftOf(card: Pick<NoteCard, 'lines'>): NoteDraft {
-  const written = card.lines.filter((line) => line.text.trim());
-  return { title: '', body: bodyOf(card.lines).slice(0, MAX_BODY), done: written.length > 0 && written.every((line) => line.done) };
-}
-
-function isChanged(card: NoteCard): boolean {
-  const draft = draftOf(card);
-  return draft.body !== card.saved.body || draft.done !== card.saved.done;
-}
 
 /** The user's own notes and to-dos, saved as they are written. */
 @Component({
@@ -51,154 +18,8 @@ function isChanged(card: NoteCard): boolean {
   standalone: true,
   imports: [ConfirmDialogComponent, ErrorBannerComponent],
   host: { '(window:beforeunload)': 'warnIfUnsaved($event)' },
-  template: `
-    <div class="head">
-      <h2>My notes</h2>
-      <button type="button" class="btn btn-success" [disabled]="!notes()" (click)="add()">Add note</button>
-    </div>
-    @if (error()) {
-      <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
-    } @else if (notes(); as list) {
-      <div class="squares">
-        @for (note of list; track note.key) {
-          @let number = $index + 1;
-          <article class="card">
-            <div class="row">
-              <span class="status text-muted" aria-live="polite">
-                @switch (note.state) {
-                  @case ('saving') {
-                    Saving…
-                  }
-                  @case ('failed') {
-                    <span class="load-error">Not saved.</span>
-                    <button type="button" class="btn btn-small" (click)="save(note.key)">Try again</button>
-                  }
-                  @default {
-                    @if (isSaved(note)) {
-                      Saved
-                    }
-                  }
-                }
-              </span>
-              <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete note ' + number" (click)="askDelete(note)">
-                Delete
-              </button>
-            </div>
-            <ul class="lines" (mousedown)="focusEnd($event, note)">
-              @for (line of note.lines; track line.id) {
-                <li [class.done]="line.done">
-                  <input
-                    type="checkbox"
-                    [checked]="line.done"
-                    [disabled]="!line.text.trim()"
-                    [attr.aria-label]="'Done: note ' + number + ', line ' + ($index + 1)"
-                    (change)="toggle(note.key, line.id)"
-                  />
-                  <textarea
-                    rows="1"
-                    maxlength="20000"
-                    [placeholder]="$first && $count === 1 ? 'Type or paste anything' : ''"
-                    [attr.aria-label]="'Note ' + number + ', line ' + ($index + 1)"
-                    [attr.data-line]="line.id"
-                    [value]="line.text"
-                    (input)="edit(note.key, line.id, $event)"
-                    (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
-                    (blur)="save(note.key)"
-                  ></textarea>
-                </li>
-              }
-            </ul>
-          </article>
-        }
-      </div>
-    } @else {
-      <p class="skeleton" role="status">Loading your notes…</p>
-    }
-    <app-confirm-dialog
-      [open]="toDelete() !== null"
-      heading="Delete note?"
-      message="This note is removed for good."
-      (cancelled)="toDelete.set(null)"
-      (confirmed)="confirmDelete()"
-    />
-  `,
-  styles: [
-    `
-      :host {
-        display: block;
-        margin-bottom: 24px;
-      }
-      .head,
-      .row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .head {
-        justify-content: space-between;
-        margin-bottom: 12px;
-      }
-      .squares {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 12px;
-      }
-      article {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        aspect-ratio: 1;
-        padding: 14px;
-      }
-      .row {
-        min-height: 32px;
-      }
-      .status {
-        flex: 1;
-        font-size: var(--text-xs);
-      }
-      .lines {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        cursor: text;
-      }
-      li {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-        padding: 2px 0;
-        border-bottom: 1px solid transparent;
-      }
-      /* A line under what is being written shows where you are, without a box around it. */
-      li:focus-within {
-        border-bottom-color: var(--primary);
-      }
-      li input {
-        margin-top: 4px;
-      }
-      textarea {
-        flex: 1;
-        min-width: 0;
-        padding: 2px 0;
-        border: 0;
-        background: transparent;
-        color: var(--text);
-        font-family: inherit;
-        font-size: var(--text-md);
-        resize: none;
-        field-sizing: content;
-        outline: none;
-      }
-      .done textarea {
-        color: var(--muted);
-        text-decoration: line-through;
-      }
-    `,
-  ],
+  templateUrl: './quick-notes.component.html',
+  styleUrl: './quick-notes.component.scss',
 })
 export class QuickNotesComponent {
   private readonly notesService = inject(NotesService);

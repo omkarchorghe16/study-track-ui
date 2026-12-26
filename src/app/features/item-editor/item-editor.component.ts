@@ -70,17 +70,17 @@ export class ItemEditorComponent {
   protected readonly topicId = signal<number | null>(null);
   protected readonly subtopicOptions = signal<SubtopicOption[]>([]);
 
-  protected selectedSubtopicId: number | null = null;
-  protected itemType: ItemType = 'QUESTION';
-  protected difficulty: Difficulty = 'MEDIUM';
-  protected title = '';
-  protected questionHtml: string | null = null;
-  protected answerHtml: string | null = null;
-  protected notesHtml: string | null = null;
-  protected tagsText = '';
+  protected readonly selectedSubtopicId = signal<number | null>(null);
+  protected readonly itemType = signal<ItemType>('QUESTION');
+  protected readonly difficulty = signal<Difficulty>('MEDIUM');
+  protected readonly title = signal('');
+  protected readonly questionHtml = signal<string | null>(null);
+  protected readonly answerHtml = signal<string | null>(null);
+  protected readonly notesHtml = signal<string | null>(null);
+  protected readonly tagsText = signal('');
   /** One option per line; empty when the question is not multiple choice. */
-  protected optionsText = '';
-  protected correctNumber = 1;
+  protected readonly optionsText = signal('');
+  protected readonly correctNumber = signal(1);
   private hadOptions = false;
 
   constructor() {
@@ -101,33 +101,34 @@ export class ItemEditorComponent {
    * anyway. A failed check does not block saving.
    */
   protected save(): void {
-    const title = this.title.trim();
-    if (!title || this.selectedSubtopicId === null || this.saving() || this.uploadsInProgress() > 0) {
+    const title = this.title().trim();
+    const subtopicId = this.selectedSubtopicId();
+    if (!title || subtopicId === null || this.saving() || this.uploadsInProgress() > 0) {
       this.saveError.set(!title ? 'Enter a title.' : this.saveError());
       return;
     }
     const request: ItemRequest = {
-      subtopicId: this.selectedSubtopicId,
-      itemType: this.itemType,
+      subtopicId,
+      itemType: this.itemType(),
       title,
-      questionHtml: toStoredHtml(this.questionHtml),
-      answerHtml: toStoredHtml(this.answerHtml),
-      notesHtml: toStoredHtml(this.notesHtml),
-      difficulty: this.difficulty,
-      tags: parseTags(this.tagsText),
+      questionHtml: toStoredHtml(this.questionHtml()),
+      answerHtml: toStoredHtml(this.answerHtml()),
+      notesHtml: toStoredHtml(this.notesHtml()),
+      difficulty: this.difficulty(),
+      tags: parseTags(this.tagsText()),
     };
     const choices = this.optionLines();
     if (
       choices.length === 1 ||
       choices.length > 6 ||
-      (choices.length && !(this.correctNumber >= 1 && this.correctNumber <= choices.length))
+      (choices.length && !(this.correctNumber() >= 1 && this.correctNumber() <= choices.length))
     ) {
       this.saveError.set('Give 2 to 6 options and the number of the right one, or leave the options empty.');
       return;
     }
     if (choices.length || this.hadOptions) {
       request.choices = choices;
-      request.correctOption = choices.length ? this.correctNumber - 1 : undefined;
+      request.correctOption = choices.length ? this.correctNumber() - 1 : undefined;
     }
     const questionKey = `${request.subtopicId}|${title}|${request.questionHtml ?? ''}`;
     this.saving.set(true);
@@ -152,7 +153,7 @@ export class ItemEditorComponent {
   }
 
   private optionLines(): string[] {
-    return this.optionsText
+    return this.optionsText()
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
@@ -244,7 +245,7 @@ export class ItemEditorComponent {
         next: ({ topicId, subtopicId: resolvedSubtopicId, item, tree }) => {
           this.topicId.set(topicId);
           this.subtopicOptions.set(flattenSubtopics(tree));
-          this.selectedSubtopicId = resolvedSubtopicId;
+          this.selectedSubtopicId.set(resolvedSubtopicId);
           if (item) {
             this.fillFrom(item);
           }
@@ -258,15 +259,15 @@ export class ItemEditorComponent {
   }
 
   private fillFrom(item: StudyItem): void {
-    this.itemType = item.itemType;
-    this.difficulty = item.difficulty;
-    this.title = item.title;
-    this.questionHtml = item.questionHtml ?? null;
-    this.answerHtml = item.answerHtml ?? null;
-    this.notesHtml = item.notesHtml ?? null;
-    this.tagsText = item.tags.join(', ');
-    this.optionsText = (item.choices ?? []).join('\n');
-    this.correctNumber = (item.correctOption ?? 0) + 1;
+    this.itemType.set(item.itemType);
+    this.difficulty.set(item.difficulty);
+    this.title.set(item.title);
+    this.questionHtml.set(item.questionHtml ?? null);
+    this.answerHtml.set(item.answerHtml ?? null);
+    this.notesHtml.set(item.notesHtml ?? null);
+    this.tagsText.set(item.tags.join(', '));
+    this.optionsText.set((item.choices ?? []).join('\n'));
+    this.correctNumber.set((item.correctOption ?? 0) + 1);
     this.hadOptions = !!item.choices?.length;
     this.loadedQuestionKey = `${item.subtopicId}|${item.title}|${item.questionHtml ?? ''}`;
   }

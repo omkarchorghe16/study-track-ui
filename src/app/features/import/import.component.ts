@@ -7,13 +7,13 @@ import { IMPORT_STATUS_LABELS, ImportCandidate, ImportJob, isCandidateOpen, isIm
 import { ITEM_TYPES, ItemStatus } from '../../core/models/item.models';
 import { Topic } from '../../core/models/topic.models';
 import { SubtopicOption, flattenSubtopics } from '../../core/models/subtopic.models';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ImportsService } from '../../core/services/imports.service';
 import { ProgressService } from '../../core/services/progress.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SubtopicsService } from '../../core/services/subtopics.service';
-import { UsersService } from '../../core/services/users.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -60,7 +60,7 @@ export class ImportComponent {
   protected readonly topics = signal<Topic[]>([]);
   protected readonly recentImports = signal<ImportJob[]>([]);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly isAdmin = signal(false);
+  protected readonly isAdmin = inject(AdminAccessService).isAdmin;
 
   protected readonly currentJob = signal<ImportJob | null>(null);
   protected readonly jobError = signal<string | null>(null);
@@ -91,12 +91,6 @@ export class ImportComponent {
 
   constructor() {
     this.loadStartData();
-    inject(UsersService)
-      .getCurrentUser()
-      .subscribe({
-        next: (user) => this.isAdmin.set(user.admin),
-        error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your account.')),
-      });
     effect(() => {
       const jobId = this.job();
       untracked(() => (jobId === undefined ? this.closeJob() : this.openJob(jobId)));

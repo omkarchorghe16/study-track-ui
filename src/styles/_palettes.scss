@@ -1,4 +1,4 @@
-/* Palettes: the user's choice in Settings, as data-palette on <html>. "classic" is the :root default in styles.scss.
+/* Palettes: the user's choice in Settings, as data-palette on <html>. "classic" is the :root default in _theme.scss.
    Each light block sets every name its dark block sets. [data-swatch] shows a palette's colours in the picker. */
 :root[data-palette='midnight'],
 [data-swatch='midnight'] {

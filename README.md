@@ -39,6 +39,7 @@ All three use the `study_track` database on your Mac, the only database there is
 | Browser and accessibility tests | `npm run e2e` (first time: `npx playwright install chromium`) |
 | Production build | `npx ng build` |
 | Type check | `npm run typecheck` |
+| Calls and models match the API | `npm run check:contract` (after an API change: `npm run check:contract -- --update`) |
 | Docs check | `bash scripts/check-docs.sh` |
 
 ## Documentation
@@ -49,12 +50,13 @@ Start at [`docs/INDEX.md`](docs/INDEX.md).
 |---|---|
 | [`docs/code-map.md`](docs/code-map.md) | Each screen and service, with its files and endpoints |
 | [`docs/screens.md`](docs/screens.md) | What each screen does |
-| [`docs/architecture.md`](docs/architecture.md) | How the main parts work and why |
+| [`docs/architecture.md`](docs/architecture.md) | Diagrams, technologies, main flows and decisions |
 | [`docs/running-and-deploying.md`](docs/running-and-deploying.md) | Local, Docker and Kubernetes |
 
 ## Status and known gaps
 
-CI (`.github/workflows/ci.yml`) runs the docs check, build, type check and unit tests. Build plan phases 1 to 6 are done. Phase 7 (accounts and deployment) is not started, apart from Docker and local
+CI (`.github/workflows/ci.yml`) runs the docs check, lint, build, type check, API contract check, unit tests with
+coverage, browser and accessibility tests, a security header check, and a dependency and image scan. Build plan phases 1 to 6 are done. Phase 7 (accounts and deployment) is not started, apart from Docker and local
 Kubernetes.
 
 - There is no login and the API acts as user 1, an admin. Do not expose the app publicly.

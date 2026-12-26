@@ -30,32 +30,43 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Service | Calls |
 |---|---|
+| `admin-access` | none (whether the user is an admin, through `users`) |
+| `admin` | `/admin/catalog/subtopics`, `/questions`, `/drafts/pending`, `/drafts/approve`, `/tracks/approve`, `/topics/approve`, `/admin/ai`, `/admin/reports` |
+| `catalog-drafts` | `/admin/catalog/subtopics/{id}/drafts`, `/questions/preview`, `/questions/import`, `/topics/{id}/coverage`, `/questions/extract`, `/subtopics/missing`, `/import-prompt` |
 | `catalog` | `/catalog/*`, `/admin/catalog/import`, `/documents/preview`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
+| `discussions` | `/discussions` |
 | `documents` | `/documents` |
-| `notes` | `/notes` |
 | `explanations` | `/items/{id}/explanation`, `/admin/catalog/explanations/prefill` and `/status` |
+| `focus-timer` | none (the sidebar study timer) |
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/subtopics/{id}/items`, `/topics/{id}/items` |
+| `layout-preferences` | none (localStorage) |
 | `media` | `/media` |
+| `notes` | `/notes` |
+| `practice` | `/practice` |
 | `progress` | `/items/{id}/progress`, `/subtopics/{id}/complete`, `/reviews`, `/reviews/due`, `/sessions` |
+| `question-writer` | none (runs AI writing through `catalog-drafts`, one subtopic at a time) |
 | `search` | `/items/search` |
 | `settings` | `/settings/llm`, `/settings/llm/providers` |
 | `speech` | none (browser Web Speech API) |
-| `stats` | `/stats/overview` |
-| `topics` | `/topics` |
+| `stats` | `/stats/overview`, `/stats/activity`, `/stats/study-time`, `/study-goal` |
+| `study-time` | none (counts study time and sends it through `stats`) |
+| `subtopics` | `/topics/{id}/subtopics`, `/subtopics` |
 | `theme` | none (localStorage) |
 | `toast` | none |
-| `subtopics` | `/topics/{id}/subtopics`, `/subtopics` |
+| `topics` | `/topics` |
 | `users` | `/users/me` |
+| `writing-status` | none (follows the roles being written through `catalog`) |
 
 ## Shared
 
 | Folder | Holds |
 |---|---|
-| `shared/ui/` | error-banner, empty-state |
+| `shared/ui/` | error-banner, empty-state, pager |
+| `core/guards/` | admin guard for `/admin` and `/admin/architecture` |
 | `core/http/` | http-policy interceptor (retry, timeout, one copy of identical reads, short cache) |
-| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, progress-bar, toast-host, coming-soon (unused) |
+| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, progress-bar, toast-host |
 | `shared/editor/` | Quill image upload and paste handling, editor HTML helpers |
-| `shared/util/` | text file download, speech text |
+| `shared/util/` | speech text, word matching for search boxes, study hours |
 
-"Add questions" runs through `core/services/question-writer.service.ts`. Who sees edit and delete controls comes from `core/services/admin-access.service.ts`. Minimised menus are remembered by `core/services/layout-preferences.service.ts`. Writing a role's pending topics and questions is shown by `features/admin/writing-progress.component.ts` on the Roles and topics tab, and `core/services/writing-status.service.ts` follows the jobs for it and for the sidebar's `shared/components/notifications/`. Short lists page with `shared/ui/pager.component.ts`. The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services. It is the only way into search (the sidebar has no Search item) and links to `/search` for filters. On `/admin`, "Add questions" publishes at once and "Roles and topics" approves new ones. The Subtopics tab lists every subtopic with a search over role, topic and name; "Add question" (`add-question-dialog.component.ts`) writes one by hand; "Generate questions" asks how many in `generate-questions-dialog.component.ts`. Catalog questions are not listed there.
+"Add questions" runs through `core/services/question-writer.service.ts`. Who sees edit and delete controls comes from `core/services/admin-access.service.ts`. Minimised menus are remembered by `core/services/layout-preferences.service.ts`. Writing a role's pending topics and questions is shown on the Roles and Topics tabs, and `core/services/writing-status.service.ts` follows the jobs for it and for the sidebar's `shared/components/notifications/`. Short lists page with `shared/ui/pager.component.ts`. The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services. It is the only way into search (the sidebar has no Search item) and links to `/search` for filters. On `/admin`, questions the AI writes wait for approval; imported and hand-written ones are published at once. The Subtopics tab lists every subtopic with a search over role, topic and name; "Add question" (`add-question-dialog.component.ts`) writes one by hand; "Generate questions" asks how many in `generate-questions-dialog.component.ts`. Catalog questions are not listed there.

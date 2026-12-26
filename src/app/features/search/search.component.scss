@@ -1,0 +1,65 @@
+.search-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  gap: 12px;
+  padding: 16px 16px 2px;
+  margin-bottom: 12px;
+}
+@media (max-width: 620px) {
+  .search-bar {
+    grid-template-columns: 1fr;
+  }
+}
+.result-count {
+  min-height: 1.2em;
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+}
+.results {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.result {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.result-title {
+  font-weight: 600;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.result-title:hover {
+  color: var(--accent);
+}
+.result-path {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.result-path a:hover {
+  color: var(--info-text);
+  text-decoration: underline;
+}
+.snippet {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: inherit;
+}
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

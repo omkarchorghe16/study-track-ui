@@ -24,7 +24,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
         </label>
         <div class="actions-row end">
           <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
-          <button type="submit" class="btn btn-success" [disabled]="saving() || !name.trim()">
+          <button type="submit" class="btn btn-success" [disabled]="saving() || !name().trim()">
             {{ saving() ? 'Adding…' : 'Add topic' }}
           </button>
         </div>
@@ -46,16 +46,16 @@ export class AddTopicDialogComponent {
   readonly added = output<string>();
   readonly closed = output<void>();
 
-  protected name = '';
-  protected description = '';
+  protected readonly name = signal('');
+  protected readonly description = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
     effect(() => {
       if (this.open()) {
-        this.name = '';
-        this.description = '';
+        this.name.set('');
+        this.description.set('');
         this.error.set(null);
       }
     });
@@ -63,13 +63,13 @@ export class AddTopicDialogComponent {
 
   protected save(): void {
     const roleId = this.roleId();
-    const name = this.name.trim();
+    const name = this.name().trim();
     if (roleId === null || !name || this.saving()) {
       return;
     }
     this.saving.set(true);
     this.error.set(null);
-    this.catalogService.addTopic(roleId, name, this.description.trim() || null).subscribe({
+    this.catalogService.addTopic(roleId, name, this.description().trim() || null).subscribe({
       next: () => {
         this.saving.set(false);
         this.added.emit(name);

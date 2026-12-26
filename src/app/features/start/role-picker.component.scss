@@ -1,0 +1,59 @@
+.picker {
+  padding: 20px;
+}
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hint {
+  margin-top: -6px;
+}
+.roles {
+  max-height: 180px;
+  overflow: auto;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.top .find {
+  flex: 0 1 320px;
+}
+.mine {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: var(--text-sm);
+}
+.mine .current {
+  outline: 2px solid var(--accent);
+}
+.chosen {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--primary-solid);
+  color: white;
+  font-weight: 700;
+}
+fieldset {
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+legend {
+  margin-bottom: 8px;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}

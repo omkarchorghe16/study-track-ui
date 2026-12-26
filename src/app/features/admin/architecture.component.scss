@@ -1,0 +1,20 @@
+.card {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+h2 {
+  margin: 0 0 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}

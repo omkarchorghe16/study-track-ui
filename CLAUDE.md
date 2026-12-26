@@ -44,6 +44,7 @@ npx ng build                                # production build; must have no err
 npm run typecheck                           # tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 bash scripts/check-docs.sh                  # docs match the code
 npm test                                    # unit tests
+npm run check:contract                      # calls and models match contract/openapi.json (-- --update copies it from the API)
 npm run lint:all                            # ESLint, stylelint, Prettier (npm run format fixes formatting)
 npm run e2e                                 # browser + accessibility tests, backend stubbed (e2e/)
 ```

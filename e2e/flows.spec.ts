@@ -361,3 +361,10 @@ test('admin popups: a topic is added by name, and generating asks how many first
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('a question of your own is started from the topic page', async ({ page }) => {
+  await page.goto('/topics/1');
+  await page.getByRole('link', { name: 'Add question' }).click();
+  await expect(page).toHaveURL(/\/items\/new\?subtopicId=1$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});

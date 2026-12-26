@@ -1,0 +1,61 @@
+.role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.role-row .btn {
+  margin-bottom: 14px;
+}
+.track-field {
+  flex: 0 1 420px;
+}
+.topic-grid {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+.topic-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+}
+.topic-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.add {
+  min-width: 32px;
+  justify-content: center;
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+.topic-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.topic-link:hover {
+  color: var(--accent);
+}
+.topic-card .add,
+.topic-card .actions-row {
+  position: relative;
+  z-index: 1;
+}
+.topic-name {
+  font-weight: 700;
+}
+.topic-counts {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}

@@ -131,7 +131,7 @@
           <button
             type="submit"
             class="btn btn-primary"
-            [disabled]="saving() || uploadsInProgress() > 0 || !title.trim() || selectedSubtopicId === null"
+            [disabled]="saving() || uploadsInProgress() > 0 || !title().trim() || selectedSubtopicId() === null"
           >
             {{ saving() ? 'Saving…' : 'Save item' }}
           </button>

@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/guards/admin.guard';
 
-// Every page is lazy-loaded. A page that is planned but not built yet points at ComingSoonComponent
-// (shared/components/coming-soon) with data { heading, phase, summary }.
+// Every page is lazy-loaded.
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -72,11 +72,13 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/admin.component').then((module) => module.AdminComponent),
     title: 'Admin · StudyTrack',
   },
   {
     path: 'admin/architecture',
+    canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/architecture.component').then((module) => module.ArchitectureComponent),
     title: 'Architecture · StudyTrack',
   },

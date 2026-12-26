@@ -1,0 +1,152 @@
+<app-shell>
+  <section class="page-shell">
+    <header class="page-header">
+      <div>
+        <h1>Settings</h1>
+        <p>See which AI the app uses, and choose how the app looks.</p>
+      </div>
+    </header>
+
+    @if (loadError()) {
+      <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadSettings()" />
+    } @else if (loading()) {
+      <p class="skeleton" role="status">Loading settings…</p>
+    } @else {
+      <div class="ai-cards">
+        <form class="card settings-card" (ngSubmit)="save()">
+          <h2>AI provider</h2>
+          @if (enabledProviders().length === 0) {
+            <p class="form-error" role="alert">Every provider is off, so AI features do not work. Switch one on.</p>
+          }
+          @if (order().length > 0) {
+            <p class="text-muted">
+              Every AI feature tries {{ orderText() }}, moving on when one fails. The choice below only sets the model and address used for
+              that provider.
+            </p>
+          }
+          @if (saveError()) {
+            <p class="form-error" role="alert">{{ saveError() }}</p>
+          }
+          <div class="field-row">
+            <label class="field"
+              ><span>Provider</span>
+              <select name="provider" [ngModel]="provider()" (ngModelChange)="changeProvider($event)">
+                @for (option of enabledProviders(); track option.provider) {
+                  <option [ngValue]="option.provider">{{ providerLabels[option.provider] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field"
+              ><span>Model</span>
+              <input
+                name="model"
+                [(ngModel)]="model"
+                required
+                maxlength="100"
+                autocomplete="off"
+                [placeholder]="providerInfo()?.defaultModel ?? ''"
+              />
+            </label>
+          </div>
+          <label class="field"
+            ><span>Base URL</span>
+            <input
+              name="baseUrl"
+              type="url"
+              [(ngModel)]="baseUrl"
+              maxlength="500"
+              autocomplete="off"
+              [placeholder]="providerInfo()?.defaultBaseUrl ?? ''"
+            />
+            <span class="field-hint">Leave blank for {{ providerInfo()?.defaultBaseUrl ?? 'the default' }}.</span>
+          </label>
+          <p class="key-status" [class.missing]="keyMissing()">
+            @if (!providerInfo()?.apiKeyRequired) {
+              No API key needed. The model must be pulled on the Ollama server.
+            } @else if (providerInfo()?.apiKeyConfigured) {
+              API key is set on the server.
+            } @else {
+              No API key on the server. Set {{ apiKeyVariables[provider()] }} in the API's environment or .env, then restart it.
+            }
+          </p>
+          <label class="check"><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> AI enabled</label>
+
+          @if (testResult(); as result) {
+            <p [class]="result.ok ? 'test-ok' : 'form-error'" role="status">{{ result.ok ? '✓' : '✕' }} {{ result.message }}</p>
+          }
+          <div class="actions-row">
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || !model().trim() || enabledProviders().length === 0">
+              {{ saving() ? 'Saving…' : 'Save' }}
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="testing() || !model().trim() || enabledProviders().length === 0"
+              (click)="testConnection()"
+            >
+              {{ testing() ? 'Testing…' : 'Test connection' }}
+            </button>
+          </div>
+        </form>
+        <app-provider-switches [providers]="providers()" (approved)="applySettings($event)" />
+      </div>
+    }
+    <section class="card settings-card appearance" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading">Appearance</h2>
+      <fieldset class="theme-options">
+        <legend class="sr-only">Light or dark</legend>
+        @for (option of themeModes; track option.value) {
+          <label class="check"
+            ><input
+              type="radio"
+              name="theme"
+              [value]="option.value"
+              [checked]="themeService.mode() === option.value"
+              (change)="themeService.changeMode(option.value)"
+            />
+            {{ option.label }}</label
+          >
+        }
+      </fieldset>
+      <fieldset class="palettes">
+        <legend class="field-label">Theme</legend>
+        @for (option of palettes; track option.value) {
+          <label class="palette" [class.on]="themeService.palette() === option.value">
+            <input
+              type="radio"
+              name="palette"
+              [value]="option.value"
+              [checked]="themeService.palette() === option.value"
+              (change)="themeService.changePalette(option.value)"
+            />
+            <span class="swatch" [attr.data-swatch]="option.value" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span
+              ><strong>{{ option.label }}</strong
+              ><small>{{ option.hint }}</small></span
+            >
+          </label>
+        }
+      </fieldset>
+      <div class="field-row">
+        <label class="field"
+          ><span>Text size</span>
+          <select (change)="themeService.changeTextSize($any($event.target).value)">
+            @for (size of ['normal', 'large', 'larger']; track size) {
+              <option [value]="size" [selected]="themeService.textSize() === size">
+                {{ size === 'normal' ? 'Normal' : size === 'large' ? 'Large' : 'Larger' }}
+              </option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          ><span>Reading width</span>
+          <select (change)="themeService.changeReadingWidth($any($event.target).value)">
+            <option value="normal" [selected]="themeService.readingWidth() === 'normal'">Comfortable</option>
+            <option value="wide" [selected]="themeService.readingWidth() === 'wide'">Wide</option>
+          </select>
+        </label>
+      </div>
+      <p class="text-muted note">Saved in this browser.</p>
+    </section>
+  </section>
+</app-shell>

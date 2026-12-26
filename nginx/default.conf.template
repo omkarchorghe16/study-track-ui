@@ -10,16 +10,15 @@ server {
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
 
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header Referrer-Policy "same-origin" always;
+    # A location that adds a header of its own must include this again (see the file).
+    include /etc/nginx/security-headers.conf;
 
-    # Used by Docker and Kubernetes health checks; does not need the API.
     location = /manifest.webmanifest {
         types { }
         default_type application/manifest+json;
     }
 
+    # Used by Docker and Kubernetes health checks; does not need the API.
     location = /healthz {
         access_log off;
         default_type text/plain;
@@ -52,22 +51,25 @@ server {
         proxy_set_header Host $http_host;
     }
 
-    # The offline worker and its file list must be re-read on every visit, or a new release is never picked up.
-    location ~ ^/(ngsw-worker\.js|safety-worker\.js|worker-basic\.min\.js|ngsw\.json)$ {
+    # These have no hash in their name, so they are re-read on every visit, or a new release is never picked up.
+    location ~ ^/(ngsw-worker\.js|safety-worker\.js|worker-basic\.min\.js|ngsw\.json|theme-init\.js)$ {
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/security-headers.conf;
     }
 
     # Built files have a hash in their name, so they can be cached for a year; index.html must always be fresh.
     location ~* \.(?:js|css)$ {
         add_header Cache-Control "public, max-age=31536000, immutable";
-        add_header X-Content-Type-Options "nosniff" always;
+        include /etc/nginx/security-headers.conf;
         try_files $uri =404;
     }
 
+    # The policy is for the app's own page only (every route ends here): the API's docs need inline scripts, and a PDF is
+    # shown by the browser. Inline styles are Angular's; data: and blob: are pictures and fonts inside a Word file.
     location = /index.html {
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+        include /etc/nginx/security-headers.conf;
     }
 
     # Angular routes: any other path serves the app.

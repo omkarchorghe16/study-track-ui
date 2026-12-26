@@ -1,0 +1,38 @@
+/* ---- Reading settings (Settings, Appearance). Sizes are shares of the browser's own, as every --text size is in rem. ---- */
+:root[data-text='large'] {
+  font-size: 112.5%;
+}
+:root[data-text='larger'] {
+  font-size: 125%;
+}
+:root[data-width='wide'] {
+  --reading-width: 1100px;
+}
+
+/* The longer answer, closed until asked for. */
+details.explain-more {
+  margin: 12px 0;
+
+  > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

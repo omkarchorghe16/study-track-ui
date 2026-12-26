@@ -1,0 +1,66 @@
+.panel {
+  padding: 18px;
+  margin-top: 24px;
+}
+.panel h2 {
+  margin: 0 0 6px;
+}
+.panel p {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+}
+.success,
+.warning {
+  padding: 10px 12px;
+  border: 1px solid var(--positive);
+  border-radius: var(--radius-sm);
+  color: var(--positive-text);
+}
+.warning {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: var(--text-sm);
+}
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+.role {
+  max-width: 320px;
+}
+progress {
+  flex: 1 1 240px;
+  height: 8px;
+  accent-color: var(--primary);
+}
+.summary {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.summary ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.entry {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+.entry .question {
+  font-weight: 600;
+}

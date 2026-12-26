@@ -11,9 +11,9 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
   }
-  // 0: nothing answered. 502/504: the dev proxy is running but the API is not.
-  if (error.status === 0 || error.status === 502 || error.status === 504) {
-    return `${fallback} The StudyTrack API (port 8084) is not reachable.`;
+  // 0: nothing answered. 502, 503, 504: the proxy in front of the API is running but the API is not.
+  if ([0, 502, 503, 504].includes(error.status)) {
+    return `${fallback} StudyTrack's server is not reachable. Try again in a moment.`;
   }
   if (error.status >= 400 && error.status < 500) {
     const body = error.error as ApiError | null;

@@ -19,13 +19,11 @@ export class StudyTimeService {
 
   constructor() {
     const active = () => (this.lastActive = Date.now());
-    // Not passive: the app's change detection shares one browser listener per event, and the search shortcut must be
-    // able to stop the browser's own.
-    ACTIVITY.forEach((type) => this.document.addEventListener(type, active, true));
+    ACTIVITY.forEach((type) => this.document.addEventListener(type, active, { capture: true, passive: true }));
     const timer = setInterval(() => this.report(), REPORT_EVERY_SECONDS * 1000);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
-      ACTIVITY.forEach((type) => this.document.removeEventListener(type, active, true));
+      ACTIVITY.forEach((type) => this.document.removeEventListener(type, active, { capture: true }));
     });
   }
 

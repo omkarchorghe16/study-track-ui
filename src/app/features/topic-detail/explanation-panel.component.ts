@@ -1,10 +1,10 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Explanation, ExplanationContent } from '../../core/models/explanation.models';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ExplanationsService } from '../../core/services/explanations.service';
 import { SpeechService } from '../../core/services/speech.service';
-import { UsersService } from '../../core/services/users.service';
 import { ExplanationViewComponent } from '../../shared/components/explanation-view/explanation-view.component';
 import { explanationToSpeakableText } from '../../shared/util/speech-text';
 
@@ -16,108 +16,11 @@ import { explanationToSpeakableText } from '../../shared/util/speech-text';
   selector: 'app-explanation-panel',
   standalone: true,
   imports: [ExplanationViewComponent],
-  template: `
-    <section class="panel" aria-label="Detailed explanation">
-      @if (explanation(); as current) {
-        <div class="panel-head">
-          <h3><span aria-hidden="true">✨</span> Detailed explanation</h3>
-          @if (speechService.supported) {
-            <button
-              type="button"
-              class="icon-btn"
-              [class.playing]="listening()"
-              [attr.aria-pressed]="listening()"
-              [attr.aria-label]="listening() ? 'Stop listening to the detailed explanation' : 'Listen to the detailed explanation'"
-              [attr.title]="listening() ? 'Stop' : 'Listen'"
-              (click)="toggleListen(current.content)"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                @if (listening()) {
-                  <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
-                } @else {
-                  <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-                }
-              </svg>
-            </button>
-          }
-          <span class="text-muted by">AI · {{ current.model }}</span>
-          @if (isAdmin()) {
-            <button type="button" class="btn btn-small" [disabled]="busy()" (click)="rewrite()">
-              {{ busy() ? 'Rewriting…' : 'Rewrite' }}
-            </button>
-          }
-          @if (busy()) {
-            <button type="button" class="btn btn-small" (click)="stop()">Stop</button>
-          }
-        </div>
-        <app-explanation-view [content]="current.content"></app-explanation-view>
-      } @else if (busy()) {
-        <p class="text-muted" role="status">
-          <span aria-hidden="true">✨</span>
-          {{
-            writing()
-              ? 'Writing a detailed explanation with AI. This happens once for this question and is then saved for everyone; it can take up to a minute.'
-              : 'Looking for a detailed explanation…'
-          }}
-        </p>
-        <button type="button" class="btn btn-small" (click)="stop()">Stop</button>
-      } @else if (stopped()) {
-        <p class="text-muted" role="status">Stopped. If the AI had already started, its answer may still be saved.</p>
-        <button type="button" class="btn btn-small" (click)="loadOrWrite()">Start again</button>
-      } @else if (error()) {
-        <p class="form-error" role="alert">{{ error() }}</p>
-        <button type="button" class="btn btn-small" (click)="loadOrWrite()">Try again</button>
-      }
-    </section>
-  `,
-  styles: [
-    `
-      .panel {
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px dashed var(--border);
-      }
-      .panel p {
-        margin: 0 0 8px;
-        font-size: var(--text-sm);
-      }
-      .panel-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-        margin-bottom: 10px;
-      }
-      .panel-head h3 {
-        margin: 0;
-      }
-      .icon-btn.playing {
-        color: var(--accent);
-        background: var(--overlay-1);
-      }
-      .by {
-        font-size: var(--text-xs);
-      }
-      .panel-head .btn {
-        margin-left: auto;
-      }
-    `,
-  ],
+  templateUrl: './explanation-panel.component.html',
+  styleUrl: './explanation-panel.component.scss',
 })
 export class ExplanationPanelComponent {
   private readonly explanationsService = inject(ExplanationsService);
-  private readonly usersService = inject(UsersService);
   protected readonly speechService = inject(SpeechService);
 
   readonly itemId = input.required<number>();
@@ -129,14 +32,13 @@ export class ExplanationPanelComponent {
   /** True while the AI is writing, as opposed to only looking for a saved explanation. */
   protected readonly writing = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly isAdmin = signal(false);
+  protected readonly isAdmin = inject(AdminAccessService).isAdmin;
   protected readonly stopped = signal(false);
   protected readonly listening = computed(() => this.speechService.speakingKey() === `explanation-${this.itemId()}`);
   /** The call being waited for. */
   private request?: Subscription;
 
   constructor() {
-    this.usersService.getCurrentUser().subscribe({ next: (user) => this.isAdmin.set(user.admin), error: () => this.isAdmin.set(false) });
     // Closing the panel or moving on also ends the reading.
     inject(DestroyRef).onDestroy(() => this.stopListening());
     effect(() => {

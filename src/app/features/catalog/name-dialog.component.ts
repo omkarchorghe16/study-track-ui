@@ -25,7 +25,7 @@ import { DialogComponent } from '../../shared/components/dialog/dialog.component
             class="btn"
             [class.btn-primary]="!action()"
             [class.btn-success]="!!action()"
-            [disabled]="saving() || !name.trim()"
+            [disabled]="saving() || !name().trim()"
           >
             {{ saving() ? 'Saving…' : action() || 'Save' }}
           </button>
@@ -51,21 +51,21 @@ export class NameDialogComponent {
   readonly saved = output<string>();
   readonly closed = output<void>();
 
-  protected name = '';
+  protected readonly name = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
     effect(() => {
       if (this.open()) {
-        this.name = untracked(this.initial);
+        this.name.set(untracked(this.initial));
         this.error.set(null);
       }
     });
   }
 
   protected submit(): void {
-    const name = this.name.trim();
+    const name = this.name().trim();
     if (!name || this.saving()) {
       return;
     }

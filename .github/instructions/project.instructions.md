@@ -31,15 +31,16 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
 - Reuse `ShellComponent` for every product page; it owns the main navigation, skip link and
   `#main-content` landmark.
 - New components use the current APIs: `inject()`, `signal()`/`computed()`, `input()`, `@if`/`@for`
-  with `track`. Inline templates and styles, as in Folio Pro.
-- `main.ts` enables `provideZoneChangeDetection` and `withComponentInputBinding()` (route params and
-  route data bind to inputs of the same name). `AppComponent` stays `ChangeDetectionStrategy.Eager`.
-- Keep each component's styles under the 4 kB budget; shared look lives in `src/styles.scss`.
+  with `track`. A template over about 40 lines goes in its own `.html` and styles over about 6 lines in a `.scss`.
+  Above about 300 lines, move loading and saving into a store the page provides (`TopicQuestionsStore`) or split off a part.
+- The app runs without zone.js: the screen follows signals, so anything a template reads that can change is a signal,
+  form fields included. `withComponentInputBinding()` binds route params and route data to inputs of the same name.
+- Keep each component's styles under the 4 kB budget; shared look lives in `src/styles/`, one file per area.
 
 - A load failure is `<app-error-banner>` and an empty list `<app-empty-state>` (`shared/ui/`).
 - A new screen goes in `SCREENS` (`e2e/support.ts`) and its backend calls get a stub there with made-up data only.
 - Modals use `DialogComponent` (native `<dialog>`: focus trap, Escape, backdrop); confirm destructive
-  actions with `ConfirmDialogComponent`. Shared button, field and badge classes live in `src/styles.scss`.
+  actions with `ConfirmDialogComponent`. Shared button, field and badge classes live in `src/styles/` (`_buttons`, `_controls`, `_layout`).
 - Render stored HTML only through `RichContentComponent`, which cleans it with DOMPurify before
   trusting it; never call `bypassSecurityTrustHtml` anywhere else. Keep its allowed tags in step with
   the API's `HtmlSanitizer`. `allowInlineImages` (raster `data:` pictures) is only for documents shown from their file (the Word preview on `/admin`, `/documents/:id`). Its styles are unencapsulated (inserted HTML has no scoping attributes), so
@@ -48,10 +49,10 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
   uploaded through `MediaService` and referenced as `/api/v1/media/{id}`, never base64.
 - Rich text uses ngx-quill (`format="html"` with the editor's `valueGetter`, see `ItemEditorComponent`).
   Quill's theme CSS is a global style in `angular.json`; `quill-delta` is an allowed CommonJS dependency.
-- The catalog (`features/catalog`, `CatalogService`) is shared and read-only for users; admin tools (visibility, CSV upload, explanations) live on `/admin` (`features/admin`), shown when `UsersService.getCurrentUser()` says `admin`. Never hide an admin-only action by UI alone: the API answers 403 and the message is shown.
+- The catalog (`features/catalog`, `CatalogService`) is shared and read-only for users; admin tools (visibility, CSV upload, explanations) live on `/admin` (`features/admin`), shown when `AdminAccessService.isAdmin()` is true. That service is the only one that asks, and `adminGuard` keeps others off admin routes. Never hide an admin-only action by UI alone: the API answers 403 and the message is shown.
 - Audio uses the browser's Web Speech API through `SpeechService` only (no external TTS service, no API key); stop it when the reading source goes away.
 - AI explanations come from the API as plain-text JSON (`ExplanationContent`), shared by all users and written by the AI only when none is saved. Look one up (`GET`) when a question is opened and call `POST` only when there is none; never call it for questions the user has not opened and never add a bulk run (the owner uses a free API key); the only exception is the admin's explicit "AI explanations for the catalog" button on the Catalog page. Draw them with `ExplanationViewComponent` only, never as HTML, and keep the code example going through `RichContentComponent` after escaping. Never call an AI provider or hold a key in the app; show the API's message on 409 and 424.
-- Popup on the topic page: add one question (`QuickQuestionDialogComponent`, plain text only). Keep rich text, images and code in `ItemEditorComponent`; CSV files are imported on `/import`.
+- The topic page has no edit or import; "Add question" opens the editor (`/items/new`) for a question of the user's own. Rich text, images and code are written in `ItemEditorComponent`; Word and PDF files are read on `/import` and CSV files on `/admin`, both by an admin.
 - Reference pages: `TopicsComponent` (list + dialog), `TopicDetailComponent` (two panes, selection
   in the query string), `ItemEditorComponent` (form with editors).
 - Show progress with `ProgressBarComponent` (role `progressbar`, labelled). Item status uses the global
@@ -59,9 +60,9 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
   series, a tooltip on hover and keyboard focus, and a table view.
 - The resume point is saved (best effort, errors ignored) when an item opens and when a subtopic is
   selected. Rating-interval hints use `reviewIntervalDays`, which must match the API's `ReviewScheduler`.
-- Colours: use the CSS variables from `styles.scss`, never hex colours, so every theme works; tint with
+- Colours: use the CSS variables from `src/styles/_theme.scss`, never hex colours, so every theme works; tint with
   `color-mix(in srgb,var(--primary) 12%,transparent)`. Add a new variable to the `:root` and
-  `:root[data-theme=light]` blocks and to every palette in `src/styles/_palettes.scss`.
+  `:root[data-theme=light]` blocks there and to every palette in `src/styles/_palettes.scss`.
 - Report the result of an action (save, delete, approve, a failed quick action) with `ToastService`; keep
   load errors and form errors inline with `apiErrorMessage`.
 - Keyboard shortcuts (study mode) must ignore keys while typing in a field, with modifier keys, or inside
@@ -70,34 +71,38 @@ Never create another one in Docker or Kubernetes (no database service, StatefulS
   when the job is no longer running and when the component is destroyed. Never ask for, store or show
   an LLM API key in the app; keys live only in the API's environment.
 
-## Routes and placeholders
+## Routes
 
 - Every route is lazy-loaded (`loadComponent`) in `app.routes.ts`.
-- A route whose page is planned but not built yet points at `ComingSoonComponent` with `data: { heading,
-  phase, summary }` (none today). When a phase builds the page, add
-  `features/<feature>/<feature>.component.ts` and point the route at it.
+- Pages live in `features/<feature>/<feature>.component.ts`. A page for admins only gets `canActivate: [adminGuard]`.
 
 ## Models
 
 - Typed API models live in `core/models/<area>.models.ts`, one HTTP service per backend area in
   `core/services/<area>.service.ts`.
+- `npm run check:contract` compares every call and its types with `contract/openapi.json`, the committed copy of the API's
+  document. After an API change, run it with `-- --update` and commit the copy.
 
 ## Tests and verification
 
 - Verify with `npx ng build` (no errors or budget warnings), `npm run typecheck` and `npm test`
   (Vitest through `@angular/build:unit-test`; specs sit next to the code), plus `npm run lint:all`,
-  `npm run test:coverage` (thresholds in `angular.json`) and `npm run e2e`. CI runs them all.
+  `npm run check:contract`, `npm run test:coverage` (thresholds in `angular.json`) and `npm run e2e`. CI runs them all.
+- A page's spec uses `openPage` (`src/testing/page.ts`): made-up answers by path, controls by what the user reads.
+- A change to `nginx/` is checked with `bash scripts/check-headers.sh <image>`. The page's `Content-Security-Policy` allows
+  the app's own files only: no inline script and no other host.
 - For pages that call the API, load them with `study-track-api` running and once with it stopped,
   to check the error message.
 
 ## Documentation
 
-`docs/INDEX.md` says which file to update. A new or moved route or service changes `docs/code-map.md` in the same
+`docs/INDEX.md` says which file to update. A changed layer, technology, main flow or content rule changes
+`docs/architecture.md` and `features/admin/architecture.content.ts` together. A new or moved route or service changes `docs/code-map.md` in the same
 commit; run `bash scripts/check-docs.sh`.
 
 ## Look
 
 - Sizes, spacing and corners: `src/styles/_tokens.scss`. Buttons: `src/styles/_buttons.scss`. Titles (`h1` to `h4`) take
-  their size from `src/styles.scss`; a page does not set it.
+  their size from `src/styles/_typography.scss`; a page does not set it.
 - `btn-edit` (edit) and `btn-success` (add) are two looks the user asked for, on top of the shared three.
 - `npm run check:ui` (part of `lint:all`) enforces this.

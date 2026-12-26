@@ -1,0 +1,128 @@
+/* ---- Shared controls (StudyTrack) ---- */
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.field > span,
+.field-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.field input,
+.field select,
+.field textarea,
+.input {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--text);
+  font-size: var(--text-md);
+}
+.field textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.field-hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.form-error,
+.load-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--negative-line);
+  border-radius: 6px;
+  background: var(--error-bg);
+  color: var(--negative-text);
+  font-size: var(--text-sm);
+}
+.empty-state {
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.empty-state p {
+  margin: 0 0 12px;
+}
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tag-chip {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
+  color: var(--info-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.badge.easy {
+  background: var(--positive-tint);
+  color: var(--positive-text);
+}
+.badge.medium {
+  background: var(--accent-tint);
+  color: var(--warning-text);
+}
+.badge.hard {
+  background: var(--negative-tint);
+  color: var(--negative-text);
+}
+.status-pill {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.status-pill.learning {
+  border-color: color-mix(in srgb, var(--primary) 33%, transparent);
+  color: var(--info-text);
+}
+.status-pill.done {
+  border-color: var(--positive-line);
+  color: var(--positive-text);
+}
+dialog.app-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--dialog-shadow);
+}
+dialog.app-dialog.wide {
+  width: min(1100px, calc(100vw - 32px));
+}
+dialog.app-dialog::backdrop {
+  background: var(--backdrop);
+}
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.breadcrumbs a {
+  color: var(--info-text);
+}

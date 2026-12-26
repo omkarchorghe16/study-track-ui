@@ -1,0 +1,104 @@
+/* Only as wide as its content, with the button right beside the file box. */
+.upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.upload .field {
+  flex: 0 1 auto;
+  width: 420px;
+  max-width: 100%;
+  margin: 0;
+}
+/* A message takes its own line without widening the card. */
+.upload .saved,
+.upload .load-error {
+  flex-basis: 100%;
+  width: 0;
+  margin: 8px 0 0;
+}
+.saved {
+  color: var(--positive);
+  font-weight: 600;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+/* Each group is as wide as its files need and then stretches, so no row is left half empty. */
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.group {
+  flex: var(--count) 1 min(100%, calc(var(--across) * 300px));
+  min-width: 0;
+  padding: 12px 14px;
+}
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+}
+li:hover {
+  border-color: var(--primary);
+}
+.file {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file .text-muted {
+  font-size: var(--text-xs);
+}
+.open {
+  color: var(--primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* The whole row opens the file; its buttons stay above. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.icon-btn {
+  position: relative;
+  flex: none;
+}

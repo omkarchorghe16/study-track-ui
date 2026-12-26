@@ -38,7 +38,12 @@
         "/api/v1/media/**",
         "/api/v1/catalog/**",
         "/api/v1/stats/**",
-        "/api/v1/reviews/**"
+        "/api/v1/reviews/**",
+        "/api/v1/documents",
+        "/api/v1/documents/**",
+        "/api/v1/notes",
+        "/api/v1/practice",
+        "/api/v1/practice/**"
       ],
       "cacheConfig": {
         "strategy": "freshness",

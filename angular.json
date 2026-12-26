@@ -20,9 +20,6 @@
             "outputPath": "dist/study-track-ui",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -59,7 +56,15 @@
                   "maximumError": "8kb"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,
@@ -85,9 +90,6 @@
             "port": 4201
           }
         },
-        "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -95,10 +97,10 @@
             "buildTarget": "study-track-ui:build:development",
             "runner": "vitest",
             "coverageThresholds": {
-              "statements": 64,
-              "branches": 64,
-              "functions": 52,
-              "lines": 68
+              "statements": 75,
+              "branches": 71,
+              "functions": 63,
+              "lines": 77
             }
           }
         }

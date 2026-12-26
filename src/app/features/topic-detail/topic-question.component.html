@@ -1,0 +1,188 @@
+<div class="item-top">
+  <input
+    type="checkbox"
+    class="done-check"
+    [checked]="item().status === 'DONE'"
+    [disabled]="saving()"
+    (change)="store.setCompleted(item(), $any($event.target).checked)"
+    [attr.aria-label]="'Mark ' + item().title + ' as completed'"
+  />
+  <button
+    type="button"
+    class="item-title"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="'answer-' + item().id"
+    (click)="store.toggleItem(item())"
+  >
+    <span class="chevron" aria-hidden="true">{{ open() ? '▾' : '▸' }}</span>
+    @if (item().bookmarked) {
+      <span class="bookmark" aria-label="Bookmarked">★</span>
+    }
+    {{ item().title }}
+  </button>
+  @if (speechService.supported) {
+    <button
+      type="button"
+      class="icon-btn read-btn"
+      [class.playing]="readingQuestion()"
+      [attr.aria-pressed]="readingQuestion()"
+      [attr.aria-label]="'Read the question aloud: ' + item().title"
+      title="Read the question"
+      (click)="toggleReadQuestion()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+      </svg>
+    </button>
+  }
+  @if (item().itemType === 'QUESTION' && (!store.multipleChoice() || answered())) {
+    <button
+      type="button"
+      class="btn btn-small ai-btn"
+      [class.btn-primary]="aiOpen()"
+      [attr.aria-expanded]="aiOpen()"
+      [attr.aria-label]="'AI answer: ' + item().title"
+      (click)="store.toggleAi(item())"
+    >
+      ✨ AI
+    </button>
+  }
+  <span class="item-badges">
+    @if (item().lastAnswerCorrect === true) {
+      <span class="answered right">✓ Correct</span>
+    } @else if (item().lastAnswerCorrect === false) {
+      <span class="answered wrong">✗ Wrong</span>
+    }
+    @if (item().id === store.nextItemId()) {
+      <span class="next-up">Continue here</span>
+    }
+    @if (item().status !== 'NOT_STARTED' || item().itemType !== 'QUESTION') {
+      <span [class]="'status-pill ' + item().status.toLowerCase()">{{ itemStatusLabel(item().status) }}</span>
+    }
+    <span class="badge" [class]="item().difficulty.toLowerCase()">{{ difficultyLabel(item().difficulty) }}</span>
+    @if (item().itemType !== 'QUESTION') {
+      <span class="type">{{ itemTypeLabel(item().itemType) }}</span>
+    }
+    @for (tag of item().tags; track tag) {
+      <span class="tag-chip">{{ tag }}</span>
+    }
+    @if (!item().hasAnswer && item().itemType === 'QUESTION') {
+      <span class="no-answer">No answer yet</span>
+    }
+  </span>
+  @if (access.isAdmin()) {
+    <button
+      type="button"
+      class="icon-btn delete-btn"
+      [attr.aria-label]="'Delete ' + item().title"
+      [attr.title]="'Delete'"
+      (click)="deleteAsked.emit()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
+      </svg>
+    </button>
+  }
+</div>
+@if (open()) {
+  <div class="answer" [id]="'answer-' + item().id">
+    @if (detail(); as detail) {
+      @if (speechService.supported && detail.answerHtml) {
+        <button
+          type="button"
+          class="icon-btn listen-btn"
+          [class.playing]="readingAnswer()"
+          [attr.aria-pressed]="readingAnswer()"
+          [attr.aria-label]="readingAnswer() ? 'Stop listening to the answer' : 'Listen to the answer'"
+          [attr.title]="readingAnswer() ? 'Stop' : 'Listen'"
+          (click)="toggleListen(detail)"
+        >
+          @if (readingAnswer()) {
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          } @else {
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+          }
+        </button>
+      }
+      @if (detail.choices?.length) {
+        <app-choice-list
+          [choices]="detail.choices!"
+          [correct]="detail.correctOption"
+          [revealed]="answered()"
+          (pickedIndex)="store.submitAnswer(item(), { chosenOption: $event })"
+        ></app-choice-list>
+      }
+      @if (!detail.choices?.length || answered()) {
+        @if (!detail.choices?.length && item().itemType === 'QUESTION' && detail.answerHtml) {
+          <h3>Answer</h3>
+        }
+        <app-rich-content [html]="detail.answerHtml"></app-rich-content>
+        @if (detail.explanationHtml) {
+          <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
+        }
+      }
+      @if (!detail.choices?.length && item().itemType === 'QUESTION') {
+        <div class="mark-answer" role="group" [attr.aria-label]="'Your answer to ' + item().title">
+          <span>Did you get it right?</span>
+          <button
+            type="button"
+            class="btn btn-small"
+            [class.btn-success]="item().lastAnswerCorrect === true"
+            [attr.aria-pressed]="item().lastAnswerCorrect === true"
+            [disabled]="saving()"
+            (click)="store.submitAnswer(item(), { correct: true })"
+          >
+            ✓ Correct
+          </button>
+          <button
+            type="button"
+            class="btn btn-small"
+            [class.btn-danger]="item().lastAnswerCorrect === false"
+            [attr.aria-pressed]="item().lastAnswerCorrect === false"
+            [disabled]="saving()"
+            (click)="store.submitAnswer(item(), { correct: false })"
+          >
+            ✗ Wrong
+          </button>
+        </div>
+      }
+      @if (aiOpen()) {
+        <app-explanation-panel [itemId]="item().id" (loaded)="onExplanationLoaded($event)"></app-explanation-panel>
+      }
+      @if (detail.notesHtml) {
+        <h3>Notes</h3>
+        <app-rich-content [html]="detail.notesHtml"></app-rich-content>
+      }
+    } @else if (store.detailError()) {
+      <p class="form-error" role="alert">{{ store.detailError() }}</p>
+    } @else {
+      <p class="skeleton" role="status">Loading the answer…</p>
+    }
+  </div>
+}

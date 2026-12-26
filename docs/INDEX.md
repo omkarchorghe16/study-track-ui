@@ -6,7 +6,7 @@ Open the one file that answers your question.
 |---|---|
 | Where is the code for X, and what does it call? | [`code-map.md`](code-map.md) |
 | What does each screen do? | [`screens.md`](screens.md) |
-| How are images, rich text, themes, AI explanations and imports handled? | [`architecture.md`](architecture.md) |
+| How is the app built (diagrams, technologies), and why? | [`architecture.md`](architecture.md) |
 | How do I run it locally, in Docker or in Kubernetes? | [`running-and-deploying.md`](running-and-deploying.md) |
 | API contract, build plan | `study-track-api`, `docs/` |
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
@@ -17,7 +17,7 @@ Open the one file that answers your question.
 |---|---|
 | Route or service added, moved or removed | `code-map.md` |
 | Screen behaviour | `screens.md` |
-| Design decision | `architecture.md` |
+| Design decision, technology, layer or main flow | `architecture.md`, and `src/app/features/admin/architecture.content.ts` for what the Admin page shows |
 | Commands, URLs, ports | `../README.md` and `running-and-deploying.md` |
 
 `bash scripts/check-docs.sh` checks the code map and the links.

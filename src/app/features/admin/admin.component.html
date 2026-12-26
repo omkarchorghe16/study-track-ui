@@ -1,0 +1,55 @@
+<app-shell>
+  <section class="page-shell">
+    <header class="page-header">
+      <div>
+        <h1>Admin</h1>
+        <p>Manage the shared catalog.</p>
+      </div>
+    </header>
+    <nav class="card admin-menu" aria-label="Admin menu">
+      @for (item of menu; track item.id) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primary]="section() === item.id"
+          [attr.aria-current]="section() === item.id ? 'page' : null"
+          (click)="section.set(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      }
+      <a class="btn" routerLink="/admin/architecture">Architecture</a>
+    </nav>
+    <div>
+      @switch (section()) {
+        @case ('roles') {
+          <app-catalog-roles />
+        }
+        @case ('topics') {
+          <app-catalog-topics />
+        }
+        @case ('subtopics') {
+          <app-catalog-subtopics />
+        }
+        @case ('questions') {
+          <app-catalog-questions />
+        }
+        @case ('ai') {
+          <app-ai-controls></app-ai-controls>
+        }
+        @case ('reports') {
+          <app-reports></app-reports>
+        }
+        @case ('drafts') {
+          <app-question-drafts></app-question-drafts>
+        }
+        @case ('import') {
+          <app-catalog-import></app-catalog-import>
+        }
+        @case ('explanations') {
+          <app-catalog-explanations></app-catalog-explanations>
+        }
+      }
+    </div>
+  </section>
+</app-shell>

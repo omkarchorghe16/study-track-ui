@@ -17,6 +17,9 @@
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
             <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
           }
+          @if (newQuestionSubtopicId(); as subtopicId) {
+            <a class="btn btn-success" routerLink="/items/new" [queryParams]="{ subtopicId }">Add question</a>
+          }
         </div>
       }
     </header>
@@ -69,7 +72,7 @@
             <app-subtopic-tree
               [nodes]="tree()"
               [selectedId]="selectedSubtopic()?.id ?? null"
-              [currentId]="current()?.subtopicId ?? null"
+              [currentId]="store.current()?.subtopicId ?? null"
               (selected)="selectSubtopic($event)"
             ></app-subtopic-tree>
           }
@@ -78,10 +81,10 @@
 
       <section class="card items-pane" aria-labelledby="items-heading">
         <h2 id="items-heading" class="sr-only">{{ selectedSubtopic()?.name ?? 'All questions' }}</h2>
-        <form class="filters" (ngSubmit)="applyFilters()" aria-label="Filter items">
+        <form class="filters" (ngSubmit)="store.applyFilters()" aria-label="Filter items">
           <label class="field"
             ><span>Status</span>
-            <select name="status" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()">
+            <select name="status" [(ngModel)]="store.statusFilter" (ngModelChange)="store.applyFilters()">
               <option [ngValue]="null">Any</option>
               @for (status of statuses; track status.value) {
                 <option [ngValue]="status.value">{{ status.label }}</option>
@@ -90,7 +93,7 @@
           </label>
           <label class="field"
             ><span>Difficulty</span>
-            <select name="difficulty" [(ngModel)]="difficultyFilter" (ngModelChange)="applyFilters()">
+            <select name="difficulty" [(ngModel)]="store.difficultyFilter" (ngModelChange)="store.applyFilters()">
               <option [ngValue]="null">Any</option>
               @for (difficulty of difficulties; track difficulty.value) {
                 <option [ngValue]="difficulty.value">{{ difficulty.label }}</option>
@@ -99,48 +102,48 @@
           </label>
           <label class="field"
             ><span>Tag</span>
-            <input name="tag" [(ngModel)]="tagFilter" placeholder="e.g. jvm" autocomplete="off" />
+            <input name="tag" [(ngModel)]="store.tagFilter" placeholder="e.g. jvm" autocomplete="off" />
           </label>
           <div class="kind" role="group" aria-label="Question type">
             <button
               type="button"
               class="btn btn-small"
-              [class.btn-primary]="!multipleChoice()"
-              [attr.aria-pressed]="!multipleChoice()"
-              (click)="showKind(false)"
+              [class.btn-primary]="!store.multipleChoice()"
+              [attr.aria-pressed]="!store.multipleChoice()"
+              (click)="store.showKind(false)"
             >
               Question &amp; answer
             </button>
             <button
               type="button"
               class="btn btn-small"
-              [class.btn-primary]="multipleChoice()"
-              [attr.aria-pressed]="multipleChoice()"
-              (click)="showKind(true)"
+              [class.btn-primary]="store.multipleChoice()"
+              [attr.aria-pressed]="store.multipleChoice()"
+              (click)="store.showKind(true)"
             >
               MCQ
             </button>
           </div>
           <div class="filter-actions">
             <button type="submit" class="btn btn-small">Apply</button>
-            @if (statusFilter || difficultyFilter || tagFilter) {
-              <button type="button" class="btn btn-small" (click)="clearFilters()">Clear</button>
+            @if (store.filtered()) {
+              <button type="button" class="btn btn-small" (click)="store.clearFilters()">Clear</button>
             }
           </div>
         </form>
 
-        @if (itemsError()) {
-          <app-error-banner [message]="itemsError()" />
-        } @else if (itemsLoading() && !items()) {
+        @if (store.error()) {
+          <app-error-banner [message]="store.error()" />
+        } @else if (store.loading() && !store.items()) {
           <p class="skeleton" role="status">Loading items…</p>
-        } @else if (items(); as page) {
+        } @else if (store.items(); as page) {
           @if (page.items.length === 0) {
             <div class="empty-state">
               <p>
                 {{
-                  statusFilter || difficultyFilter || tagFilter
+                  store.filtered()
                     ? 'No items match these filters.'
-                    : multipleChoice()
+                    : store.multipleChoice()
                       ? 'No MCQ questions here yet.'
                       : selectedSubtopic()
                         ? 'No questions in this subtopic or its subtopics yet.'
@@ -150,222 +153,41 @@
             </div>
           } @else {
             <nav class="steps" aria-label="Questions">
-              <button type="button" class="btn btn-small" aria-label="Previous question" [disabled]="isFirst()" (click)="previous()">
+              <button
+                type="button"
+                class="btn btn-small"
+                aria-label="Previous question"
+                [disabled]="store.isFirst()"
+                (click)="store.previous()"
+              >
                 &lt;
               </button>
-              @for (step of steps(); track step.item.id) {
+              @for (step of store.steps(); track step.item.id) {
                 <button
                   type="button"
                   class="btn btn-small step"
-                  [class.btn-primary]="step.item.id === current()?.id"
-                  [class.btn-success]="step.item.id !== current()?.id && step.item.status === 'DONE'"
-                  [class.btn-danger]="step.item.id !== current()?.id && step.item.lastAnswerCorrect === false"
-                  [attr.aria-current]="step.item.id === current()?.id ? 'step' : null"
+                  [class.btn-primary]="step.item.id === store.current()?.id"
+                  [class.btn-success]="step.item.id !== store.current()?.id && step.item.status === 'DONE'"
+                  [class.btn-danger]="step.item.id !== store.current()?.id && step.item.lastAnswerCorrect === false"
+                  [attr.aria-current]="step.item.id === store.current()?.id ? 'step' : null"
                   [attr.aria-label]="
                     step.number +
                     (step.item.lastAnswerCorrect === false ? ', answered wrong' : step.item.status === 'DONE' ? ', completed' : '')
                   "
-                  (click)="goTo(step.index)"
+                  (click)="store.goTo(step.index)"
                 >
                   {{ step.number }}
                 </button>
               }
-              <button type="button" class="btn btn-small" aria-label="Next question" [disabled]="isLast()" (click)="next()">&gt;</button>
+              <button type="button" class="btn btn-small" aria-label="Next question" [disabled]="store.isLast()" (click)="store.next()">
+                &gt;
+              </button>
               <span class="text-muted">of {{ page.totalItems }}</span>
             </nav>
-            <ul class="item-list" [attr.aria-busy]="itemsLoading()">
+            <ul class="item-list" [attr.aria-busy]="store.loading()">
               @for (item of shown(); track item.id) {
-                <li class="item-row" [class.up-next]="item.id === nextItemId()" [id]="'item-' + item.id">
-                  <div class="item-top">
-                    <input
-                      type="checkbox"
-                      class="done-check"
-                      [checked]="item.status === 'DONE'"
-                      [disabled]="savingCompletion().has(item.id)"
-                      (change)="setCompleted(item, $any($event.target).checked)"
-                      [attr.aria-label]="'Mark ' + item.title + ' as completed'"
-                    />
-                    <button
-                      type="button"
-                      class="item-title"
-                      [attr.aria-expanded]="expandedItemId() === item.id"
-                      [attr.aria-controls]="'answer-' + item.id"
-                      (click)="toggleItem(item)"
-                    >
-                      <span class="chevron" aria-hidden="true">{{ expandedItemId() === item.id ? '▾' : '▸' }}</span>
-                      @if (item.bookmarked) {
-                        <span class="bookmark" aria-label="Bookmarked">★</span>
-                      }
-                      {{ item.title }}
-                    </button>
-                    @if (speechService.supported) {
-                      <button
-                        type="button"
-                        class="icon-btn read-btn"
-                        [class.playing]="speechService.speakingKey() === 'question-' + item.id"
-                        [attr.aria-pressed]="speechService.speakingKey() === 'question-' + item.id"
-                        [attr.aria-label]="'Read the question aloud: ' + item.title"
-                        title="Read the question"
-                        (click)="toggleReadQuestion(item)"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-                        </svg>
-                      </button>
-                    }
-                    @if (item.itemType === 'QUESTION' && (!multipleChoice() || isAnswered(item))) {
-                      <button
-                        type="button"
-                        class="btn btn-small ai-btn"
-                        [class.btn-primary]="aiItemId() === item.id"
-                        [attr.aria-expanded]="aiItemId() === item.id"
-                        [attr.aria-label]="'AI answer: ' + item.title"
-                        (click)="toggleAi(item)"
-                      >
-                        ✨ AI
-                      </button>
-                    }
-                    <span class="item-badges">
-                      @if (item.lastAnswerCorrect === true) {
-                        <span class="answered right">✓ Correct</span>
-                      } @else if (item.lastAnswerCorrect === false) {
-                        <span class="answered wrong">✗ Wrong</span>
-                      }
-                      @if (item.id === nextItemId()) {
-                        <span class="next-up">Continue here</span>
-                      }
-                      @if (item.status !== 'NOT_STARTED' || item.itemType !== 'QUESTION') {
-                        <span [class]="'status-pill ' + item.status.toLowerCase()">{{ itemStatusLabel(item.status) }}</span>
-                      }
-                      <span class="badge" [class]="item.difficulty.toLowerCase()">{{ difficultyLabel(item.difficulty) }}</span>
-                      @if (item.itemType !== 'QUESTION') {
-                        <span class="type">{{ itemTypeLabel(item.itemType) }}</span>
-                      }
-                      @for (tag of item.tags; track tag) {
-                        <span class="tag-chip">{{ tag }}</span>
-                      }
-                      @if (!item.hasAnswer && item.itemType === 'QUESTION') {
-                        <span class="no-answer">No answer yet</span>
-                      }
-                    </span>
-                    @if (access.isAdmin()) {
-                      <button
-                        type="button"
-                        class="icon-btn delete-btn"
-                        [attr.aria-label]="'Delete ' + item.title"
-                        [attr.title]="'Delete'"
-                        (click)="askDeleteItem(item)"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          width="16"
-                          height="16"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
-                        </svg>
-                      </button>
-                    }
-                  </div>
-                  @if (expandedItemId() === item.id) {
-                    <div class="answer" [id]="'answer-' + item.id">
-                      @if (itemDetails().get(item.id); as detail) {
-                        @if (speechService.supported && detail.answerHtml) {
-                          <button
-                            type="button"
-                            class="icon-btn listen-btn"
-                            [class.playing]="speechService.speakingKey() === 'answer-' + item.id"
-                            [attr.aria-pressed]="speechService.speakingKey() === 'answer-' + item.id"
-                            [attr.aria-label]="
-                              speechService.speakingKey() === 'answer-' + item.id ? 'Stop listening to the answer' : 'Listen to the answer'
-                            "
-                            [attr.title]="speechService.speakingKey() === 'answer-' + item.id ? 'Stop' : 'Listen'"
-                            (click)="toggleListen(detail)"
-                          >
-                            @if (speechService.speakingKey() === 'answer-' + item.id) {
-                              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false">
-                                <rect x="6" y="6" width="12" height="12" rx="2" />
-                              </svg>
-                            } @else {
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="18"
-                                height="18"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                                focusable="false"
-                              >
-                                <path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-                              </svg>
-                            }
-                          </button>
-                        }
-                        @if (detail.choices?.length) {
-                          <app-choice-list
-                            [choices]="detail.choices!"
-                            [correct]="detail.correctOption"
-                            [revealed]="isAnswered(item)"
-                            (pickedIndex)="submitAnswer(item, { chosenOption: $event })"
-                          ></app-choice-list>
-                        }
-                        @if (!detail.choices?.length || isAnswered(item)) {
-                          @if (!detail.choices?.length && item.itemType === 'QUESTION' && detail.answerHtml) {
-                            <h3>Answer</h3>
-                          }
-                          <app-rich-content [html]="detail.answerHtml"></app-rich-content>
-                          @if (detail.explanationHtml) {
-                            <app-rich-content [html]="detail.explanationHtml"></app-rich-content>
-                          }
-                        }
-                        @if (!detail.choices?.length && item.itemType === 'QUESTION') {
-                          <div class="mark-answer" role="group" [attr.aria-label]="'Your answer to ' + item.title">
-                            <span>Did you get it right?</span>
-                            <button
-                              type="button"
-                              class="btn btn-small"
-                              [class.btn-success]="item.lastAnswerCorrect === true"
-                              [attr.aria-pressed]="item.lastAnswerCorrect === true"
-                              [disabled]="savingCompletion().has(item.id)"
-                              (click)="submitAnswer(item, { correct: true })"
-                            >
-                              ✓ Correct
-                            </button>
-                            <button
-                              type="button"
-                              class="btn btn-small"
-                              [class.btn-danger]="item.lastAnswerCorrect === false"
-                              [attr.aria-pressed]="item.lastAnswerCorrect === false"
-                              [disabled]="savingCompletion().has(item.id)"
-                              (click)="submitAnswer(item, { correct: false })"
-                            >
-                              ✗ Wrong
-                            </button>
-                          </div>
-                        }
-                        @if (aiItemId() === item.id) {
-                          <app-explanation-panel [itemId]="item.id" (loaded)="onExplanationLoaded(item.id, $event)"></app-explanation-panel>
-                        }
-                        @if (detail.notesHtml) {
-                          <h3>Notes</h3>
-                          <app-rich-content [html]="detail.notesHtml"></app-rich-content>
-                        }
-                      } @else if (detailError()) {
-                        <p class="form-error" role="alert">{{ detailError() }}</p>
-                      } @else {
-                        <p class="skeleton" role="status">Loading the answer…</p>
-                      }
-                    </div>
-                  }
+                <li class="item-row" [class.up-next]="item.id === store.nextItemId()" [id]="'item-' + item.id">
+                  <app-topic-question [item]="item" (deleteAsked)="askDeleteItem(item)" />
                 </li>
               }
             </ul>

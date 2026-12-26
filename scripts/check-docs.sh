@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that the docs match the code. Run from the repository root: bash scripts/check-docs.sh [base-ref]
 #   1. every route in src/app/app.routes.ts is listed in docs/code-map.md
-#   2. every service in src/app/core/*/ is listed in docs/code-map.md
+#   2. every service in src/app/core/*/ has its own row in the services table of docs/code-map.md
 #   3. every relative link in README.md and docs/*.md points at a file that exists
 #   4. with a base ref (pull requests): a changed route file or service needs a changed docs/code-map.md
 #      usage: bash scripts/check-docs.sh [base-ref]     e.g. origin/main
@@ -22,7 +22,7 @@ done < <(sed -nE "s/.*[{ ]path: '([^']*)'.*/\1/p" src/app/app.routes.ts)
 for file in src/app/core/*/*.service.ts; do
   [[ -e "$file" ]] || continue
   name=$(basename "$file" .service.ts)
-  grep -qF "$name" "$map" || problem "service $file is not in $map"
+  grep -qF "| \`$name\` |" "$map" || problem "service $file has no row (| \`$name\` | ...) in $map"
 done
 
 # 3. links

@@ -1,0 +1,115 @@
+<section class="card panel" aria-labelledby="document-preview-heading">
+  <h2 id="document-preview-heading">Preview questions from a Word or PDF document</h2>
+  @if (done()) {
+    <p class="success" role="status">
+      ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} previewed,
+      {{ toSave().length }} new and {{ questionCount() - toSave().length }} duplicate.
+    </p>
+    @if (questionCount() > toSave().length) {
+      <p class="warning" role="alert">Duplicate questions are marked below and are not saved.</p>
+    }
+  }
+  <p class="text-muted">
+    For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
+    pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider. Nothing
+    is added to the catalog until you press Save.
+  </p>
+  <label class="field"
+    ><span>Word or PDF file (.docx or .pdf)</span>
+    <input type="file" accept=".docx,.pdf" [disabled]="busy()" (change)="onFileChosen($event)" />
+  </label>
+  @if (before(); as earlier) {
+    <p class="warning" role="alert">
+      This file was already imported as “{{ earlier.previewedAs }}” on {{ earlier.previewedAt | date: 'medium' }}. Reading it again uses AI
+      calls.
+    </p>
+  }
+  <button type="button" class="btn btn-primary" [disabled]="!file() || checking() || busy() || done()" (click)="read()">
+    {{ next() && !finished() ? 'Continue reading' : before() && !done() ? 'Read anyway' : 'Read document' }}
+  </button>
+  @if (busy()) {
+    <div class="reading" role="status">
+      <progress aria-label="Reading the document" [attr.value]="parts() ? next() : null" [max]="parts() || 1"></progress>
+      <span>Reading part {{ parts() ? (next() < parts() ? next() + 1 : parts()) + ' of ' + parts() : '1' }}…</span>
+    </div>
+  }
+  @if (error()) {
+    <p class="load-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (next()) {
+    <div class="summary" role="status">
+      <p>
+        <b>{{ questionCount() }}</b> questions about <b>{{ topics().length }}</b> topics
+        {{ finished() ? '' : '(so far: ' + next() + ' of ' + parts() + ' parts read)' }}
+      </p>
+      <ul>
+        @for (topic of topics(); track topic.name) {
+          <li>
+            <b>{{ topic.name }}</b>{{ topic.isNew ? ' (new topic)' : ' (in ' + topic.roles.length + ' roles)' }}:
+            @for (subtopic of topic.subtopics; track subtopic.name; let last = $last) {
+              {{ subtopic.name }} {{ subtopic.items.length }}{{ subtopic.isNew ? ' (new)' : '' }}{{ last ? '' : ', ' }}
+            }
+          </li>
+        }
+      </ul>
+    </div>
+    @if (done()) {
+      <div class="save">
+        <button type="button" class="btn btn-success" [disabled]="saving() || saved() || !canSave()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save ' + toSave().length + ' for approval' }}
+        </button>
+        @if (!saved() && toSave().length && !canSave()) {
+          <span class="text-muted">Choose a role for every topic first.</span>
+        }
+      </div>
+      @if (saved(); as result) {
+        <p class="success" role="status">
+          ✓ Saved {{ result.saved }} {{ result.saved === 1 ? 'question' : 'questions' }}, waiting for approval on the Questions tab.
+          {{ result.duplicates ? result.duplicates + ' duplicates were left out.' : '' }} New topics and subtopics wait for approval on
+          their tabs.
+        </p>
+        @for (reason of result.rejected; track $index) {
+          <p class="load-error" role="alert">Not saved: {{ reason }}</p>
+        }
+      }
+    }
+    @for (topic of topics(); track topic.name) {
+      <h3>{{ topic.name }}</h3>
+      @if (done()) {
+        <label class="field role"
+          ><span>Save {{ topic.name }} under the role</span>
+          <select #role [disabled]="saving() || !!saved()" (change)="chooseRole(topic.name, role.value)">
+            <option value="" [selected]="!roleOf(topic)">Choose a role</option>
+            @for (name of rolesFor(topic); track name) {
+              <option [value]="name" [selected]="name === roleOf(topic)">{{ name }}</option>
+            }
+          </select>
+        </label>
+      }
+      @for (subtopic of topic.subtopics; track subtopic.name) {
+        <h4>{{ subtopic.name }}</h4>
+        @for (item of subtopic.items; track $index) {
+          <article class="entry">
+            @if (duplicates().get(item); as found) {
+              <p class="warning">
+                {{ found.blocked ? 'Duplicate: already in ' + found.source + '. It is not saved.' : 'Also in ' + found.source + '.' }}
+              </p>
+            }
+            <app-rich-content class="question" [html]="item.questionHtml" [allowInlineImages]="true" />
+            <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" emptyText="No answer in the document." />
+          </article>
+        }
+      }
+    }
+    @if (unplaced().length) {
+      <h3>Not recognised as a question</h3>
+      <p class="text-muted">Check that nothing you need is here.</p>
+      @for (item of unplaced(); track $index) {
+        <article class="entry">
+          <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" />
+        </article>
+      }
+    }
+  }
+</section>

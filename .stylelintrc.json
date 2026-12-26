@@ -4,7 +4,7 @@
     "color-no-hex": [
       true,
       {
-        "message": "Use a var(--...) colour from styles.scss."
+        "message": "Use a var(--...) colour from src/styles/_theme.scss."
       }
     ],
     "declaration-no-important": null,
@@ -46,7 +46,7 @@
   },
   "ignoreFiles": [
     "src/styles/_palettes.scss",
-    "src/styles.scss",
+    "src/styles/_theme.scss",
     "**/node_modules/**"
   ]
 }

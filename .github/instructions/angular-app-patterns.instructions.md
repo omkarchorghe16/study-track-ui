@@ -28,6 +28,12 @@ Patterns every application starts with. File layout and component rules are in `
   401 ends the session and goes to the login page. The server decides access; hiding a link is not protection.
 - A polled job (the server is still working) shows progress and disables the button that started it.
 
+## Serving
+
+- nginx drops every inherited `add_header` in a `location` that sets one of its own. Repeat the security headers
+  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`) there, or include them from
+  one file, and check them on `/` and on a page address, not only on the health check.
+
 ## State
 
 - Components are `OnPush`; data that changes later lives in `signal`s, and arrays, sets and maps are replaced, not

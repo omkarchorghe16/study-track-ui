@@ -7,265 +7,22 @@ import {
   DocumentDuplicate,
   DocumentPreview,
   DocumentPreviewItem,
-  ImportedQuestion,
   SaveImportedResult,
 } from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
+import { TopicGroup, groupByTopic, toSaveRequests } from './found-questions';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
-
-interface SubtopicGroup {
-  name: string;
-  isNew: boolean;
-  items: DocumentPreviewItem[];
-}
-
-interface TopicGroup {
-  name: string;
-  isNew: boolean;
-  roles: string[];
-  subtopics: SubtopicGroup[];
-}
-
-/** Questions grouped by topic, then subtopic, in document order. Items without a topic are left out. */
-function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
-  const topics = new Map<string, TopicGroup>();
-  for (const item of items) {
-    if (!item.topic) {
-      continue;
-    }
-    const key = item.topic.toLowerCase();
-    let topic = topics.get(key);
-    if (!topic) {
-      topic = { name: item.topic, isNew: item.newTopic, roles: item.roles, subtopics: [] };
-      topics.set(key, topic);
-    }
-    const name = item.subtopic ?? 'General';
-    let subtopic = topic.subtopics.find((each) => each.name.toLowerCase() === name.toLowerCase());
-    if (!subtopic) {
-      subtopic = { name, isNew: item.newSubtopic, items: [] };
-      topic.subtopics.push(subtopic);
-    }
-    subtopic.items.push(item);
-  }
-  return [...topics.values()];
-}
-
-/** Questions per save request, and the size that ends a request early, so that pictures do not make it too large. */
-const SAVE_COUNT = 20;
-const SAVE_CHARACTERS = 5_000_000;
-
-function batches(questions: readonly ImportedQuestion[]): ImportedQuestion[][] {
-  const result: ImportedQuestion[][] = [];
-  let size = 0;
-  for (const question of questions) {
-    const own = question.questionHtml.length + (question.answerHtml?.length ?? 0);
-    const last = result.at(-1);
-    if (!last || last.length >= SAVE_COUNT || size + own > SAVE_CHARACTERS) {
-      result.push([question]);
-      size = own;
-    } else {
-      last.push(question);
-      size += own;
-    }
-  }
-  return result;
-}
 
 /** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Saves them, to await approval, when asked. */
 @Component({
   selector: 'app-document-preview',
   standalone: true,
   imports: [DatePipe, RichContentComponent],
-  template: `
-    <section class="card panel" aria-labelledby="document-preview-heading">
-      <h2 id="document-preview-heading">Preview questions from a Word or PDF document</h2>
-      @if (done()) {
-        <p class="success" role="status">
-          ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} previewed,
-          {{ toSave().length }} new and {{ questionCount() - toSave().length }} duplicate.
-        </p>
-        @if (questionCount() > toSave().length) {
-          <p class="warning" role="alert">Duplicate questions are marked below and are not saved.</p>
-        }
-      }
-      <p class="text-muted">
-        For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
-        pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider.
-        Nothing is added to the catalog until you press Save.
-      </p>
-      <label class="field"
-        ><span>Word or PDF file (.docx or .pdf)</span>
-        <input type="file" accept=".docx,.pdf" [disabled]="busy()" (change)="onFileChosen($event)" />
-      </label>
-      @if (before(); as earlier) {
-        <p class="warning" role="alert">
-          This file was already imported as “{{ earlier.previewedAs }}” on {{ earlier.previewedAt | date: 'medium' }}. Reading it again uses
-          AI calls.
-        </p>
-      }
-      <button type="button" class="btn btn-primary" [disabled]="!file() || checking() || busy() || done()" (click)="read()">
-        {{ next() && !finished() ? 'Continue reading' : before() && !done() ? 'Read anyway' : 'Read document' }}
-      </button>
-      @if (busy()) {
-        <div class="reading" role="status">
-          <progress aria-label="Reading the document" [attr.value]="parts() ? next() : null" [max]="parts() || 1"></progress>
-          <span>Reading part {{ parts() ? (next() < parts() ? next() + 1 : parts()) + ' of ' + parts() : '1' }}…</span>
-        </div>
-      }
-      @if (error()) {
-        <p class="load-error" role="alert">{{ error() }}</p>
-      }
-
-      @if (next()) {
-        <div class="summary" role="status">
-          <p>
-            <b>{{ questionCount() }}</b> questions about <b>{{ topics().length }}</b> topics
-            {{ finished() ? '' : '(so far: ' + next() + ' of ' + parts() + ' parts read)' }}
-          </p>
-          <ul>
-            @for (topic of topics(); track topic.name) {
-              <li>
-                <b>{{ topic.name }}</b>{{ topic.isNew ? ' (new topic)' : ' (in ' + topic.roles.length + ' roles)' }}:
-                @for (subtopic of topic.subtopics; track subtopic.name; let last = $last) {
-                  {{ subtopic.name }} {{ subtopic.items.length }}{{ subtopic.isNew ? ' (new)' : '' }}{{ last ? '' : ', ' }}
-                }
-              </li>
-            }
-          </ul>
-        </div>
-        @if (done()) {
-          <div class="save">
-            <button type="button" class="btn btn-success" [disabled]="saving() || saved() || !canSave()" (click)="save()">
-              {{ saving() ? 'Saving…' : 'Save ' + toSave().length + ' for approval' }}
-            </button>
-            @if (!saved() && toSave().length && !canSave()) {
-              <span class="text-muted">Choose a role for every topic first.</span>
-            }
-          </div>
-          @if (saved(); as result) {
-            <p class="success" role="status">
-              ✓ Saved {{ result.saved }} {{ result.saved === 1 ? 'question' : 'questions' }}, waiting for approval on the Questions tab.
-              {{ result.duplicates ? result.duplicates + ' duplicates were left out.' : '' }} New topics and subtopics wait for approval on
-              their tabs.
-            </p>
-            @for (reason of result.rejected; track $index) {
-              <p class="load-error" role="alert">Not saved: {{ reason }}</p>
-            }
-          }
-        }
-        @for (topic of topics(); track topic.name) {
-          <h3>{{ topic.name }}</h3>
-          @if (done()) {
-            <label class="field role"
-              ><span>Save {{ topic.name }} under the role</span>
-              <select #role [disabled]="saving() || !!saved()" (change)="chooseRole(topic.name, role.value)">
-                <option value="" [selected]="!roleOf(topic)">Choose a role</option>
-                @for (name of rolesFor(topic); track name) {
-                  <option [value]="name" [selected]="name === roleOf(topic)">{{ name }}</option>
-                }
-              </select>
-            </label>
-          }
-          @for (subtopic of topic.subtopics; track subtopic.name) {
-            <h4>{{ subtopic.name }}</h4>
-            @for (item of subtopic.items; track $index) {
-              <article class="entry">
-                @if (duplicates().get(item); as found) {
-                  <p class="warning">
-                    {{ found.blocked ? 'Duplicate: already in ' + found.source + '. It is not saved.' : 'Also in ' + found.source + '.' }}
-                  </p>
-                }
-                <app-rich-content class="question" [html]="item.questionHtml" [allowInlineImages]="true" />
-                <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" emptyText="No answer in the document." />
-              </article>
-            }
-          }
-        }
-        @if (unplaced().length) {
-          <h3>Not recognised as a question</h3>
-          <p class="text-muted">Check that nothing you need is here.</p>
-          @for (item of unplaced(); track $index) {
-            <article class="entry">
-              <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" />
-            </article>
-          }
-        }
-      }
-    </section>
-  `,
-  styles: [
-    `
-      .panel {
-        padding: 18px;
-        margin-top: 24px;
-      }
-      .panel h2 {
-        margin: 0 0 6px;
-      }
-      .panel p {
-        margin: 0 0 12px;
-        font-size: var(--text-sm);
-      }
-      .success,
-      .warning {
-        padding: 10px 12px;
-        border: 1px solid var(--positive);
-        border-radius: var(--radius-sm);
-        color: var(--positive-text);
-      }
-      .warning {
-        border-color: var(--accent);
-        color: var(--text);
-      }
-      .reading {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin-top: 12px;
-        font-size: var(--text-sm);
-      }
-      .save {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin: 14px 0;
-      }
-      .role {
-        max-width: 320px;
-      }
-      progress {
-        flex: 1 1 240px;
-        height: 8px;
-        accent-color: var(--primary);
-      }
-      .summary {
-        margin-top: 14px;
-        padding: 12px 14px;
-        border: 1px solid var(--primary);
-        border-radius: var(--radius-sm);
-        font-size: var(--text-sm);
-      }
-      .summary ul {
-        margin: 0;
-        padding-left: 18px;
-      }
-      .entry {
-        margin-bottom: 12px;
-        padding: 12px 14px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        overflow-x: auto;
-      }
-      .entry .question {
-        font-weight: 600;
-      }
-    `,
-  ],
+  templateUrl: './document-preview.component.html',
+  styleUrl: './document-preview.component.scss',
 })
 export class DocumentPreviewComponent {
   private readonly catalogService = inject(CatalogService);
@@ -402,7 +159,7 @@ export class DocumentPreviewComponent {
     const total: SaveImportedResult = { saved: 0, duplicates: 0, rejected: [] };
     this.saving.set(true);
     this.error.set(null);
-    this.reading = from(batches(questions))
+    this.reading = from(toSaveRequests(questions))
       .pipe(
         concatMap((batch) => this.catalogService.saveImportedQuestions(batch)),
         takeUntilDestroyed(this.destroyRef),

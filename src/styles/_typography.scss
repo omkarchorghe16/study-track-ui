@@ -1,0 +1,14 @@
+/* ---- Titles: one size per level, set here only ---- */
+h1 {
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+h2 {
+  font-size: var(--text-lg);
+}
+h3 {
+  font-size: var(--text-md);
+}
+h4 {
+  font-size: var(--text-sm);
+}

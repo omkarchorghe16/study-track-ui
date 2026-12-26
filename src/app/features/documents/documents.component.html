@@ -1,0 +1,110 @@
+<app-shell>
+  <section class="page-shell">
+    <header class="page-header">
+      <div>
+        <h1>Documents</h1>
+        <p>Your own files. Open one to read it in a new tab.</p>
+      </div>
+    </header>
+
+    <div class="card upload">
+      <label class="field"
+        ><span>Add files (.doc, .docx, .pdf, .md or .txt, up to 20 MB each)</span>
+        <input type="file" multiple accept=".doc,.docx,.pdf,.md,.markdown,.txt" [disabled]="busy()" (change)="onFilesChosen($event)" />
+      </label>
+      <button type="button" class="btn btn-primary" [disabled]="!files().length || busy()" (click)="upload()">
+        {{ busy() ? 'Uploading ' + progress() + ' of ' + files().length + '…' : 'Upload' }}
+      </button>
+      @if (savedMessage()) {
+        <p class="saved" role="status">{{ savedMessage() }}</p>
+      }
+      @for (problem of problems(); track $index) {
+        <p class="load-error" role="alert">{{ problem }}</p>
+      }
+    </div>
+
+    @if (error()) {
+      <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
+    } @else if (documents()) {
+      @if (documents()!.length) {
+        <div class="toolbar">
+          <button type="button" class="btn" [disabled]="arranging() || busy()" (click)="rearrange()">
+            {{ arranging() ? 'Rearranging…' : 'Rearrange' }}
+          </button>
+          <span class="text-muted">{{ documents()!.length }} {{ documents()!.length === 1 ? 'file' : 'files' }}</span>
+        </div>
+      } @else {
+        <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
+      }
+      <div class="groups">
+        @for (group of groups(); track group.title) {
+          <section class="card group" [style.--count]="group.documents.length" [style.--across]="across(group.documents.length)">
+            @if (group.title) {
+              <header>
+                <h2>{{ group.title }}</h2>
+                <span class="badge">{{ group.documents.length }}</span>
+              </header>
+            }
+            <ul>
+              @for (document of group.documents; track document.id) {
+                <li>
+                  <span class="file">
+                    <a class="open" [href]="openUrl(document)" target="_blank" rel="noopener">{{ document.fileName }}</a>
+                    <span class="text-muted">{{ size(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}</span>
+                  </span>
+                  <a class="icon-btn" title="Download" [href]="fileUrl(document.id)" [attr.aria-label]="'Download ' + document.fileName">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16" />
+                    </svg>
+                  </a>
+                  <button
+                    type="button"
+                    class="icon-btn delete-btn"
+                    title="Delete"
+                    [attr.aria-label]="'Delete ' + document.fileName"
+                    (click)="toDelete.set(document)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    } @else {
+      <p class="skeleton" role="status">Loading your documents…</p>
+    }
+  </section>
+  <app-confirm-dialog
+    [open]="toDelete() !== null"
+    heading="Delete document?"
+    [message]="'“' + (toDelete()?.fileName ?? '') + '” is removed from StudyTrack. The file on your computer stays.'"
+    (cancelled)="toDelete.set(null)"
+    (confirmed)="remove()"
+  />
+</app-shell>

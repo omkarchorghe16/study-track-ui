@@ -1,0 +1,86 @@
+<div class="card picker">
+  <h2 id="role-heading">Who are you preparing to be?</h2>
+  <p class="text-muted hint">Pick one or more roles. Their topics are listed first for you.</p>
+  @if (tracks(); as list) {
+    <div class="top">
+      <label class="field find"
+        ><span>Find among {{ list.length }} roles</span
+        ><input type="search" [value]="filter()" (input)="filter.set($any($event.target).value)"
+      /></label>
+      <div class="mine" role="group" aria-label="Your roles">
+        <span class="text-muted">Your roles</span>
+        @for (track of preferredTracks(); track track.id) {
+          @if (showTopics()) {
+            <button
+              type="button"
+              class="btn btn-small btn-primary"
+              [class.current]="track.id === trackId()"
+              [attr.aria-label]="'Show topics of ' + track.name"
+              [disabled]="adding()"
+              (click)="choose(track.id)"
+            >
+              {{ track.name }}
+            </button>
+          } @else {
+            <span class="chosen">{{ track.name }}</span>
+          }
+        } @empty {
+          <span class="text-muted">none picked yet</span>
+        }
+      </div>
+    </div>
+  }
+  @if (error()) {
+    <app-error-banner [message]="error()" />
+  }
+  @if (tracks(); as list) {
+    <div class="roles" role="group" aria-labelledby="role-heading">
+      @for (track of matching(); track track.id) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primary]="preferred().has(track.id)"
+          [attr.aria-pressed]="preferred().has(track.id)"
+          [disabled]="adding() || saving().has(track.id)"
+          (click)="togglePreferred(track.id)"
+        >
+          @if (preferred().has(track.id)) {
+            <span aria-hidden="true">✓</span>
+          }
+          {{ track.name }}
+          @if (!track.ready) {
+            <small>(awaiting approval)</small>
+          }
+        </button>
+      } @empty {
+        <p class="text-muted">No role matches.</p>
+      }
+    </div>
+  } @else if (!error()) {
+    <p class="skeleton" role="status">Loading the roles…</p>
+  }
+  @if (showTopics() && waiting(); as role) {
+    <p class="text-muted" role="status">{{ role }} is awaiting approval; its topics appear here once it is approved.</p>
+  }
+  @if (showTopics() && topics(); as list) {
+    <fieldset [disabled]="adding()">
+      <legend>Topics to add</legend>
+      @for (topic of list; track topic.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="topic.copiedTopicId || selected().has(topic.id)"
+            [disabled]="!!topic.copiedTopicId"
+            (change)="toggle(topic.id)"
+          />
+          <span
+            >{{ topic.name }} <small class="text-muted">{{ describe(topic) }}</small></span
+          >
+        </label>
+      }
+    </fieldset>
+    <button type="button" class="btn btn-success" [disabled]="adding() || !selected().size" (click)="add()">
+      {{ adding() ? 'Adding ' + added() + ' of ' + selected().size + '…' : 'Add ' + selected().size + ' topics' }}
+    </button>
+  }
+</div>

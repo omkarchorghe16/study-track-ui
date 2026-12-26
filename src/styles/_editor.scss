@@ -1,0 +1,55 @@
+/* ---- Quill (snow theme) on the dark surfaces ---- */
+.ql-toolbar.ql-snow {
+  border-color: var(--border);
+  border-radius: 6px 7px 0 0;
+  background: var(--panel-raised);
+}
+.ql-container.ql-snow {
+  border-color: var(--border);
+  border-radius: 0 0 6px 6px;
+  background: var(--sunken);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-md);
+}
+.ql-editor {
+  min-height: 120px;
+}
+.ql-editor.ql-blank::before {
+  color: var(--muted);
+  font-style: normal;
+}
+.ql-snow .ql-stroke {
+  stroke: var(--icon);
+}
+.ql-snow .ql-fill {
+  fill: var(--icon);
+}
+.ql-snow .ql-picker {
+  color: var(--icon);
+}
+.ql-snow.ql-toolbar button:hover .ql-stroke,
+.ql-snow.ql-toolbar button.ql-active .ql-stroke {
+  stroke: var(--accent);
+}
+.ql-snow.ql-toolbar button:hover .ql-fill,
+.ql-snow.ql-toolbar button.ql-active .ql-fill {
+  fill: var(--accent);
+}
+.ql-snow .ql-tooltip {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+.ql-snow .ql-tooltip input[type='text'] {
+  background: var(--sunken);
+  color: var(--text);
+  border-color: var(--border);
+}
+.ql-snow .ql-editor pre.ql-syntax,
+.ql-editor .ql-code-block-container {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 6px;
+}

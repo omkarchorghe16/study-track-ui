@@ -1,0 +1,69 @@
+<div class="head">
+  <h2>My notes</h2>
+  <button type="button" class="btn btn-success" [disabled]="!notes()" (click)="add()">Add note</button>
+</div>
+@if (error()) {
+  <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
+} @else if (notes(); as list) {
+  <div class="squares">
+    @for (note of list; track note.key) {
+      @let number = $index + 1;
+      <article class="card">
+        <div class="row">
+          <span class="status text-muted" aria-live="polite">
+            @switch (note.state) {
+              @case ('saving') {
+                Saving…
+              }
+              @case ('failed') {
+                <span class="load-error">Not saved.</span>
+                <button type="button" class="btn btn-small" (click)="save(note.key)">Try again</button>
+              }
+              @default {
+                @if (isSaved(note)) {
+                  Saved
+                }
+              }
+            }
+          </span>
+          <button type="button" class="btn btn-small btn-danger" [attr.aria-label]="'Delete note ' + number" (click)="askDelete(note)">
+            Delete
+          </button>
+        </div>
+        <ul class="lines" (mousedown)="focusEnd($event, note)">
+          @for (line of note.lines; track line.id) {
+            <li [class.done]="line.done">
+              <input
+                type="checkbox"
+                [checked]="line.done"
+                [disabled]="!line.text.trim()"
+                [attr.aria-label]="'Done: note ' + number + ', line ' + ($index + 1)"
+                (change)="toggle(note.key, line.id)"
+              />
+              <textarea
+                rows="1"
+                maxlength="20000"
+                [placeholder]="$first && $count === 1 ? 'Type or paste anything' : ''"
+                [attr.aria-label]="'Note ' + number + ', line ' + ($index + 1)"
+                [attr.data-line]="line.id"
+                [value]="line.text"
+                (input)="edit(note.key, line.id, $event)"
+                (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
+                (blur)="save(note.key)"
+              ></textarea>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+  </div>
+} @else {
+  <p class="skeleton" role="status">Loading your notes…</p>
+}
+<app-confirm-dialog
+  [open]="toDelete() !== null"
+  heading="Delete note?"
+  message="This note is removed for good."
+  (cancelled)="toDelete.set(null)"
+  (confirmed)="confirmDelete()"
+/>

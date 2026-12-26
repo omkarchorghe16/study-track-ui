@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  margin-bottom: 24px;
+}
+.head,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.squares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  aspect-ratio: 1;
+  padding: 14px;
+}
+.row {
+  min-height: 32px;
+}
+.status {
+  flex: 1;
+  font-size: var(--text-xs);
+}
+.lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  cursor: text;
+}
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid transparent;
+}
+/* A line under what is being written shows where you are, without a box around it. */
+li:focus-within {
+  border-bottom-color: var(--primary);
+}
+li input {
+  margin-top: 4px;
+}
+textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-md);
+  resize: none;
+  field-sizing: content;
+  outline: none;
+}
+.done textarea {
+  color: var(--muted);
+  text-decoration: line-through;
+}
