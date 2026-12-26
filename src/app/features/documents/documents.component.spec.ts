@@ -51,8 +51,9 @@ describe('documents page', () => {
     http.expectOne('/api/v1/documents').flush(stored(2, 'TXT', []));
     fixture.detectChanges();
     expect(Array.from(page.querySelectorAll('.load-error'), (each) => each.textContent!.trim())).toEqual([
-      'a.txt, b.txt are already in your documents.',
+      'Not saved: a.txt, b.txt are already in your documents.',
     ]);
+    expect(page.querySelector('.saved')!.textContent).toContain('c.txt saved successfully.');
 
     Array.from(page.querySelectorAll('button'))
       .find((each) => each.textContent!.trim() === 'Rearrange')!

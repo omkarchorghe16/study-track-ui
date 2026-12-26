@@ -11,7 +11,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/start` | `features/start/` (role picker, also shown on an empty dashboard) | catalog |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
 | `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `flow-diagram.component.ts`) | users |
-| `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`; `document-preview.component.ts` previews a Word or PDF file below Import CSV) | catalog, catalog-drafts, explanations, users, toast |
+| `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, catalog-drafts, explanations, users, toast |
 | `/topics` | `features/topics/` | topics, toast |
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
@@ -22,7 +22,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
 | `/items/:id` | `features/item-view/` | items, topics, subtopics, progress, toast |
 | `/study/:topicId` | `features/study/` | progress, topics |
-| `/import` | `features/import/` | imports, topics, subtopics, progress, toast |
+| `/import` | `features/import/` (`document-preview.component.ts` reads a Word or PDF file and saves its questions; admin only) | catalog, imports, topics, subtopics, progress, users, toast |
 | `/search` | `features/search/` | search, topics |
 | `/settings` | `features/settings/` | settings, theme, toast |
 

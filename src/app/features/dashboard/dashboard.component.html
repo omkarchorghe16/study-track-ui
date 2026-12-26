@@ -25,16 +25,12 @@
     } @else if (stats(); as stats) {
       <app-role-picker class="roles" [showTopics]="false" (prioritised)="load()" />
       @if (stats.topics.length === 0) {
-        <p class="text-muted">
-          Add topics from the <a class="inline-link" routerLink="/catalog">Catalog</a>, or
-          <a class="inline-link" routerLink="/import">import notes</a>.
-        </p>
+        <p class="text-muted">Add topics from the <a class="inline-link" routerLink="/catalog">Catalog</a>.</p>
       } @else if (stats.totalItems === 0) {
         <app-empty-state>
           <p>Nothing to track yet. Create a topic, add subtopics and questions, and your progress shows up here.</p>
           <div class="actions-row empty-actions">
             <a class="btn btn-primary" routerLink="/topics">Go to topics</a>
-            <a class="btn" routerLink="/import">Import notes</a>
           </div>
         </app-empty-state>
       } @else {

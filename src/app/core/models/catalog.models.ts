@@ -100,6 +100,8 @@ export interface CatalogRoleSummary {
 
 /** One question found in a Word document; `topic` is null for text the AI did not recognise as a question. */
 export interface DocumentPreviewItem {
+  /** The role to save under unless another is chosen. */
+  suggestedRole?: string;
   topic: string | null;
   subtopic: string | null;
   newTopic: boolean;
@@ -125,4 +127,20 @@ export interface DocumentCheck {
 export interface DocumentDuplicate {
   index: number;
   source: string;
+  /** In the catalog or repeated in the file, so it is not saved. */
+  blocked: boolean;
+}
+
+export interface ImportedQuestion {
+  role: string;
+  topic: string;
+  subtopic: string | null;
+  questionHtml: string;
+  answerHtml: string | null;
+}
+
+export interface SaveImportedResult {
+  saved: number;
+  duplicates: number;
+  rejected: string[];
 }

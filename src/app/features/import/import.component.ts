@@ -1,18 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { Observable, Subscription, forkJoin, of, switchMap, takeWhile, tap, timer } from 'rxjs';
-import {
-  IMPORT_EXTENSIONS,
-  IMPORT_STATUS_LABELS,
-  ImportCandidate,
-  ImportJob,
-  MAX_IMPORT_BYTES,
-  isCandidateOpen,
-  isImportRunning,
-} from '../../core/models/import.models';
+import { RouterLink } from '@angular/router';
+import { Subscription, forkJoin, switchMap, takeWhile, timer } from 'rxjs';
+import { IMPORT_STATUS_LABELS, ImportCandidate, ImportJob, isCandidateOpen, isImportRunning } from '../../core/models/import.models';
 import { ITEM_TYPES, ItemStatus } from '../../core/models/item.models';
 import { Topic } from '../../core/models/topic.models';
 import { SubtopicOption, flattenSubtopics } from '../../core/models/subtopic.models';
@@ -22,17 +13,19 @@ import { ProgressService } from '../../core/services/progress.service';
 import { TopicsService } from '../../core/services/topics.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SubtopicsService } from '../../core/services/subtopics.service';
+import { UsersService } from '../../core/services/users.service';
 import { ProgressBarComponent } from '../../shared/components/progress-bar/progress-bar.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { DocumentPreviewComponent } from './document-preview.component';
 
 const POLL_INTERVAL_MS = 2500;
 
 /**
- * Import page (`/import`, `/import?job=`): upload a document or CSV for a topic and follow its progress. The API
- * saves every question it finds straight away (questions the topic already has are skipped as duplicates); the
- * page then lists them, each with an unticked "completed" checkbox stored as the question's DONE status.
+ * Import page (`/import`, `/import?job=`): an admin reads questions from a Word or PDF file and saves them to await
+ * approval. Earlier file imports into a topic are listed, each with its saved questions and a "completed" checkbox
+ * stored as the question's DONE status.
  */
 @Component({
   selector: 'app-import',
@@ -41,11 +34,11 @@ const POLL_INTERVAL_MS = 2500;
     ErrorBannerComponent,
     ShellComponent,
     RouterLink,
-    FormsModule,
     DatePipe,
     DecimalPipe,
     ProgressBarComponent,
     RichContentComponent,
+    DocumentPreviewComponent,
   ],
   templateUrl: './import.component.html',
   styleUrl: './import.component.scss',
@@ -55,26 +48,19 @@ export class ImportComponent {
   private readonly progressService = inject(ProgressService);
   private readonly topicsService = inject(TopicsService);
   private readonly subtopicsService = inject(SubtopicsService);
-  private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Query parameter ?job= to open an import. */
   readonly job = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
 
-  protected readonly acceptedTypes = IMPORT_EXTENSIONS.join(',');
   protected readonly statusLabels = IMPORT_STATUS_LABELS;
   protected readonly isCandidateOpen = isCandidateOpen;
 
   protected readonly topics = signal<Topic[]>([]);
   protected readonly recentImports = signal<ImportJob[]>([]);
   protected readonly loadError = signal<string | null>(null);
-  /** Topic field text: an existing topic's name, or a new name that is created when the import starts. */
-  protected readonly topicText = signal('');
-  protected readonly selectedFile = signal<File | null>(null);
-  protected readonly fileError = signal<string | null>(null);
-  protected readonly starting = signal(false);
-  protected readonly startError = signal<string | null>(null);
+  protected readonly isAdmin = signal(false);
 
   protected readonly currentJob = signal<ImportJob | null>(null);
   protected readonly jobError = signal<string | null>(null);
@@ -96,13 +82,6 @@ export class ImportComponent {
   });
   protected readonly openCandidates = computed(() => this.candidates().filter((candidate) => isCandidateOpen(candidate.status)));
   protected readonly completedCount = computed(() => this.candidates().filter((candidate) => candidate.questionStatus === 'DONE').length);
-  protected readonly activeTopics = computed(() => this.topics().filter((topic) => !topic.archived));
-  protected readonly typedTopicName = computed(() => this.topicText().trim());
-  /** The active topic whose name matches the field (ignoring case), or null when the name is new. */
-  protected readonly matchedTopic = computed(() => {
-    const name = this.typedTopicName().toLowerCase();
-    return name ? (this.activeTopics().find((topic) => topic.name.trim().toLowerCase() === name) ?? null) : null;
-  });
   protected readonly topicName = computed(() => {
     const job = this.currentJob();
     return job ? (this.topics().find((topic) => topic.id === job.topicId)?.name ?? '—') : '—';
@@ -112,70 +91,16 @@ export class ImportComponent {
 
   constructor() {
     this.loadStartData();
+    inject(UsersService)
+      .getCurrentUser()
+      .subscribe({
+        next: (user) => this.isAdmin.set(user.admin),
+        error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your account.')),
+      });
     effect(() => {
       const jobId = this.job();
       untracked(() => (jobId === undefined ? this.closeJob() : this.openJob(jobId)));
     });
-  }
-
-  protected chooseFile(event: Event): void {
-    const field = event.target as HTMLInputElement;
-    const file = field.files?.[0] ?? null;
-    this.startError.set(null);
-    if (!file) {
-      this.selectedFile.set(null);
-      this.fileError.set(null);
-      return;
-    }
-    const lowerName = file.name.toLowerCase();
-    if (!IMPORT_EXTENSIONS.some((extension) => lowerName.endsWith(extension))) {
-      this.fileError.set('Choose a .docx, .pdf, .md, .txt or .csv file.');
-      this.selectedFile.set(null);
-    } else if (file.size > MAX_IMPORT_BYTES) {
-      this.fileError.set('The file is larger than 20 MB.');
-      this.selectedFile.set(null);
-    } else {
-      this.fileError.set(null);
-      this.selectedFile.set(file);
-    }
-  }
-
-  protected startImport(): void {
-    const file = this.selectedFile();
-    const name = this.typedTopicName();
-    if (!file || !name || this.starting()) {
-      this.startError.set(!name ? 'Choose or type a topic.' : 'Choose a file.');
-      return;
-    }
-    this.starting.set(true);
-    this.startError.set(null);
-    this.topicForImport(name)
-      .pipe(switchMap((topic) => this.importsService.startImport(file, topic.id)))
-      .subscribe({
-        next: (job) => {
-          this.starting.set(false);
-          this.selectedFile.set(null);
-          this.router.navigate(['/import'], { queryParams: { job: job.id } });
-        },
-        error: (error: unknown) => {
-          this.starting.set(false);
-          this.startError.set(apiErrorMessage(error, 'Could not start the import.'));
-        },
-      });
-  }
-
-  /** The matching topic, or a new topic with this name (kept in the list so a retry reuses it). */
-  private topicForImport(name: string): Observable<Topic> {
-    const existing = this.matchedTopic();
-    if (existing) {
-      return of(existing);
-    }
-    return this.topicsService.createTopic({ name }).pipe(
-      tap((created) => {
-        this.topics.update((list) => [...list, created]);
-        this.toastService.showSuccess(`Created topic “${created.name}”.`);
-      }),
-    );
   }
 
   protected loadStartData(): void {
@@ -184,10 +109,6 @@ export class ImportComponent {
       next: ({ topics, imports }) => {
         this.topics.set(topics);
         this.recentImports.set(imports);
-        const active = this.activeTopics();
-        if (!this.topicText() && active.length === 1) {
-          this.topicText.set(active[0].name);
-        }
       },
       error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your topics and imports.')),
     });

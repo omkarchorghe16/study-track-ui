@@ -2,14 +2,11 @@
   <section class="page-shell">
     <header class="page-header">
       <div>
-        <h1>Import notes</h1>
-        <p>
-          Upload a Word, PDF, Markdown or text file and the LLM finds the questions and answers, or upload a CSV of questions and answers.
-          Every question is saved to the topic straight away.
-        </p>
+        <h1>Import</h1>
+        <p>Read questions from a Word or PDF document and save them to the catalog, to await approval.</p>
       </div>
       @if (job() !== undefined) {
-        <a class="btn" routerLink="/import">＋ New import</a>
+        <a class="btn" routerLink="/import">Back to import</a>
       } @else {
         <a class="btn" routerLink="/settings">LLM settings</a>
       }
@@ -19,67 +16,9 @@
       @if (loadError()) {
         <app-error-banner [message]="loadError()" [retryable]="true" (retry)="loadStartData()" />
       }
-      <form class="card upload-card" (ngSubmit)="startImport()">
-        <h2>1. Choose a topic and a file</h2>
-        @if (startError()) {
-          <p class="form-error" role="alert">{{ startError() }}</p>
-        }
-        <div class="field-row">
-          <label class="field"
-            ><span>Topic</span>
-            <input
-              type="text"
-              name="topic"
-              list="topic-options"
-              autocomplete="off"
-              required
-              maxlength="120"
-              placeholder="Choose or type a topic"
-              [ngModel]="topicText()"
-              (ngModelChange)="topicText.set($event)"
-              aria-describedby="topic-hint"
-            />
-            <datalist id="topic-options">
-              @for (topic of activeTopics(); track topic.id) {
-                <option [value]="topic.name"></option>
-              }
-            </datalist>
-            <span class="field-hint" id="topic-hint" aria-live="polite">
-              @if (typedTopicName() && !matchedTopic()) {
-                A new topic “{{ typedTopicName() }}” will be created.
-              } @else {
-                Pick from the list or type a new name.
-              }
-            </span>
-          </label>
-          <label class="field"
-            ><span>File</span>
-            <input type="file" name="file" [accept]="acceptedTypes" (change)="chooseFile($event)" aria-describedby="file-hint" />
-            <span class="field-hint" id="file-hint">.docx, .pdf, .md, .txt or .csv, up to 20 MB.</span>
-          </label>
-        </div>
-        @if (fileError()) {
-          <p class="form-error" role="alert">{{ fileError() }}</p>
-        }
-        <details class="csv-help">
-          <summary>CSV format</summary>
-          <p>
-            Column 1 is the question, column 2 the answer, and an optional column 3 the subtopic (use <code>&gt;</code> for subtopics). A
-            first row such as <code>question,answer,subtopic</code> is skipped. Rows without a subtopic go to a subtopic named after the
-            file. Save from Excel or Google Sheets as <strong>CSV UTF-8</strong>. No LLM is used. Rows that repeat a question already in the
-            topic are skipped.
-          </p>
-          <pre>
-question,answer,subtopic
-What is a HashMap?,A hash table keyed by hashCode(),Collections
-"What does final do, on a variable?",It can be assigned only once,Java &gt; Keywords</pre>
-        </details>
-        <div class="actions-row">
-          <button type="submit" class="btn btn-primary" [disabled]="starting() || !selectedFile() || !typedTopicName()">
-            {{ starting() ? 'Uploading…' : 'Start import' }}
-          </button>
-        </div>
-      </form>
+      @if (isAdmin()) {
+        <app-document-preview />
+      }
 
       <h2 class="section-heading">Recent imports</h2>
       @if (recentImports().length === 0) {

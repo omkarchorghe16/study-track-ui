@@ -9,6 +9,7 @@ const question = (topic: string | null, html: string) => ({
   newTopic: false,
   newSubtopic: false,
   roles: ['Role'],
+  suggestedRole: 'Role',
   questionHtml: topic && html,
   answerHtml: '<p><img src="data:image/png;base64,iVBORw0KGgo=" alt=""></p>',
 });
@@ -31,14 +32,22 @@ describe('document preview', () => {
     http.expectOne((r) => r.params.get('part') === '0').flush({ parts: 2, items: [question('Java', '<p>First?</p>')] });
     http.expectOne((r) => r.params.get('part') === '1').flush({ parts: 2, items: [question('Java', '<p>Second?</p>')] });
     const record = http.expectOne((r) => r.url.endsWith('/previewed'));
-    expect(record.request.body.questions).toEqual(['First?', 'Second?']);
-    record.flush({ duplicates: [{ index: 1, source: 'the catalog' }] });
+    expect(record.request.body.questions).toEqual(['<p>First?</p>', '<p>Second?</p>']);
+    record.flush({ duplicates: [{ index: 1, source: 'the catalog', blocked: true }] });
+    http.expectOne('/api/v1/admin/catalog/visibility').flush([{ name: 'Role', topics: [] }]);
     fixture.detectChanges();
 
     expect(page.querySelector('.success')?.textContent).toContain('1 new and 1 duplicate');
     expect(page.textContent).toContain('Duplicate: already in the catalog');
     expect(page.querySelector('.summary')?.textContent).toContain('2 questions about 1 topics');
     expect(page.textContent).toContain('Second?');
+    page.querySelector<HTMLButtonElement>('.btn-success')!.click();
+    const saved = http.expectOne('/api/v1/admin/catalog/documents/questions');
+    // Only the question that is not a duplicate, under the suggested role.
+    expect(saved.request.body.questions).toEqual([expect.objectContaining({ role: 'Role', topic: 'Java', questionHtml: '<p>First?</p>' })]);
+    saved.flush({ saved: 1, duplicates: 0, rejected: [] });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Saved 1 question, waiting for approval');
     expect(page.querySelector('img')?.getAttribute('src')).toContain('data:image/png');
     http.verify();
   });

@@ -1,8 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subscription, expand, tap } from 'rxjs';
-import { DocumentCheck, DocumentPreview, DocumentPreviewItem } from '../../core/models/catalog.models';
+import { EMPTY, Observable, Subscription, concatMap, expand, from, tap } from 'rxjs';
+import {
+  DocumentCheck,
+  DocumentDuplicate,
+  DocumentPreview,
+  DocumentPreviewItem,
+  ImportedQuestion,
+  SaveImportedResult,
+} from '../../core/models/catalog.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { CatalogService } from '../../core/services/catalog.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
@@ -46,14 +53,28 @@ function groupByTopic(items: readonly DocumentPreviewItem[]): TopicGroup[] {
   return [...topics.values()];
 }
 
-/** A question as plain text for comparing; one with code is marked so that it has to match exactly. */
-function plainText(html: string): string {
-  const body = new DOMParser().parseFromString(html, 'text/html').body;
-  const text = (body.textContent ?? '').replace(/\s+/g, ' ').trim();
-  return text && body.querySelector('pre') ? '``` ' + text : text;
+/** Questions per save request, and the size that ends a request early, so that pictures do not make it too large. */
+const SAVE_COUNT = 20;
+const SAVE_CHARACTERS = 5_000_000;
+
+function batches(questions: readonly ImportedQuestion[]): ImportedQuestion[][] {
+  const result: ImportedQuestion[][] = [];
+  let size = 0;
+  for (const question of questions) {
+    const own = question.questionHtml.length + (question.answerHtml?.length ?? 0);
+    const last = result.at(-1);
+    if (!last || last.length >= SAVE_COUNT || size + own > SAVE_CHARACTERS) {
+      result.push([question]);
+      size = own;
+    } else {
+      last.push(question);
+      size += own;
+    }
+  }
+  return result;
 }
 
-/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Adds no question. */
+/** Admin only: reads a Word or PDF document with AI and shows its questions by topic, formatting kept. Saves them, to await approval, when asked. */
 @Component({
   selector: 'app-document-preview',
   standalone: true,
@@ -64,16 +85,16 @@ function plainText(html: string): string {
       @if (done()) {
         <p class="success" role="status">
           ✓ File read successfully: {{ questionCount() }} {{ questionCount() === 1 ? 'question' : 'questions' }} previewed,
-          {{ questionCount() - duplicates().size }} new and {{ duplicates().size }} duplicate.
+          {{ toSave().length }} new and {{ questionCount() - toSave().length }} duplicate.
         </p>
-        @if (duplicates().size) {
-          <p class="warning" role="alert">Duplicate questions are marked below and will be left out when saving is added.</p>
+        @if (questionCount() > toSave().length) {
+          <p class="warning" role="alert">Duplicate questions are marked below and are not saved.</p>
         }
       }
       <p class="text-muted">
         For your own notes of questions and answers. AI finds each question and suggests its topic and subtopic. The text, tables, code and
         pictures shown are your document's; a PDF gives its text only, without pictures or tables. Its text is sent to your AI provider.
-        <b>No question is saved yet</b>; only the file and its questions are noted, to point out repeats.
+        Nothing is added to the catalog until you press Save.
       </p>
       <label class="field"
         ><span>Word or PDF file (.docx or .pdf)</span>
@@ -115,14 +136,47 @@ function plainText(html: string): string {
             }
           </ul>
         </div>
+        @if (done()) {
+          <div class="save">
+            <button type="button" class="btn btn-success" [disabled]="saving() || saved() || !canSave()" (click)="save()">
+              {{ saving() ? 'Saving…' : 'Save ' + toSave().length + ' for approval' }}
+            </button>
+            @if (!saved() && toSave().length && !canSave()) {
+              <span class="text-muted">Choose a role for every topic first.</span>
+            }
+          </div>
+          @if (saved(); as result) {
+            <p class="success" role="status">
+              ✓ Saved {{ result.saved }} {{ result.saved === 1 ? 'question' : 'questions' }}, waiting for approval on the Questions tab.
+              {{ result.duplicates ? result.duplicates + ' duplicates were left out.' : '' }} New topics and subtopics wait for approval on
+              their tabs.
+            </p>
+            @for (reason of result.rejected; track $index) {
+              <p class="load-error" role="alert">Not saved: {{ reason }}</p>
+            }
+          }
+        }
         @for (topic of topics(); track topic.name) {
           <h3>{{ topic.name }}</h3>
+          @if (done()) {
+            <label class="field role"
+              ><span>Save {{ topic.name }} under the role</span>
+              <select #role [disabled]="saving() || !!saved()" (change)="chooseRole(topic.name, role.value)">
+                <option value="" [selected]="!roleOf(topic)">Choose a role</option>
+                @for (name of rolesFor(topic); track name) {
+                  <option [value]="name" [selected]="name === roleOf(topic)">{{ name }}</option>
+                }
+              </select>
+            </label>
+          }
           @for (subtopic of topic.subtopics; track subtopic.name) {
             <h4>{{ subtopic.name }}</h4>
             @for (item of subtopic.items; track $index) {
               <article class="entry">
-                @if (duplicates().get(item); as source) {
-                  <p class="warning">Duplicate: already in {{ source }}. It will not be imported.</p>
+                @if (duplicates().get(item); as found) {
+                  <p class="warning">
+                    {{ found.blocked ? 'Duplicate: already in ' + found.source + '. It is not saved.' : 'Also in ' + found.source + '.' }}
+                  </p>
                 }
                 <app-rich-content class="question" [html]="item.questionHtml" [allowInlineImages]="true" />
                 <app-rich-content [html]="item.answerHtml" [allowInlineImages]="true" emptyText="No answer in the document." />
@@ -173,6 +227,16 @@ function plainText(html: string): string {
         gap: 10px;
         margin-top: 12px;
         font-size: var(--text-sm);
+      }
+      .save {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .role {
+        max-width: 320px;
       }
       progress {
         flex: 1 1 240px;
@@ -225,8 +289,18 @@ export class DocumentPreviewComponent {
   protected readonly before = signal<DocumentCheck | null>(null);
   /** Every part is read and the file is noted. */
   protected readonly done = signal(false);
-  /** Questions known already, with where. */
-  protected readonly duplicates = signal<ReadonlyMap<DocumentPreviewItem, string>>(new Map());
+  /** Questions seen before, with where. */
+  protected readonly duplicates = signal<ReadonlyMap<DocumentPreviewItem, DocumentDuplicate>>(new Map());
+  /** The questions that are not blocked as duplicates. */
+  protected readonly toSave = computed(() =>
+    this.items().filter((item) => item.topic && item.questionHtml && !this.duplicates().get(item)?.blocked),
+  );
+  protected readonly saving = signal(false);
+  protected readonly saved = signal<SaveImportedResult | null>(null);
+  /** Every role's name, for choosing where a topic goes. */
+  private readonly allRoles = signal<string[]>([]);
+  private readonly chosen = signal<ReadonlyMap<string, string>>(new Map());
+  protected readonly canSave = computed(() => this.toSave().length > 0 && this.toSave().every((item) => this.roleFor(item)));
   private hash = '';
   private checkRequest: Subscription | null = null;
 
@@ -239,6 +313,9 @@ export class DocumentPreviewComponent {
     this.before.set(null);
     this.done.set(false);
     this.duplicates.set(new Map());
+    this.saving.set(false);
+    this.saved.set(null);
+    this.chosen.set(new Map());
     this.hash = '';
     this.file.set(null);
     this.error.set(null);
@@ -282,12 +359,14 @@ export class DocumentPreviewComponent {
       .recordPreview(
         file.name,
         this.hash,
-        questions.map((item) => plainText(item.questionHtml ?? '')),
+        // Pictures say nothing about whether two questions are the same, and would only make the request large.
+        questions.map((item) => (item.questionHtml ?? '').replace(/<img[^>]*>/g, '')),
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ duplicates }) => {
-          this.duplicates.set(new Map(duplicates.map((each) => [questions[each.index], each.source])));
+          this.duplicates.set(new Map(duplicates.map((each) => [questions[each.index], each])));
+          this.loadRoles();
           this.busy.set(false);
           this.done.set(true);
         },
@@ -296,6 +375,64 @@ export class DocumentPreviewComponent {
           this.error.set(apiErrorMessage(error, 'Read, but could not check for duplicates.'));
         },
       });
+  }
+
+  protected rolesFor(topic: TopicGroup): string[] {
+    // The roles that have the topic come first; any role can take it.
+    return [...topic.roles, ...this.allRoles().filter((role) => !topic.roles.includes(role))];
+  }
+
+  protected roleOf(topic: TopicGroup): string {
+    return this.roleFor(topic.subtopics[0].items[0]);
+  }
+
+  protected chooseRole(topic: string, role: string): void {
+    this.chosen.update((chosen) => new Map(chosen).set(topic.toLowerCase(), role));
+  }
+
+  /** Request after request; saving again after a failure is safe, as saved questions count as duplicates. */
+  protected save(): void {
+    const questions = this.toSave().map((item) => ({
+      role: this.roleFor(item),
+      topic: item.topic!,
+      subtopic: item.subtopic ?? null,
+      questionHtml: item.questionHtml!,
+      answerHtml: item.answerHtml,
+    }));
+    const total: SaveImportedResult = { saved: 0, duplicates: 0, rejected: [] };
+    this.saving.set(true);
+    this.error.set(null);
+    this.reading = from(batches(questions))
+      .pipe(
+        concatMap((batch) => this.catalogService.saveImportedQuestions(batch)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result) => {
+          total.saved += result.saved;
+          total.duplicates += result.duplicates;
+          total.rejected.push(...result.rejected);
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.error.set(apiErrorMessage(error, `Saved ${total.saved} questions, then saving failed. Press Save again.`));
+        },
+        complete: () => {
+          this.saving.set(false);
+          this.saved.set(total);
+        },
+      });
+  }
+
+  private roleFor(item: DocumentPreviewItem): string {
+    return this.chosen().get(item.topic?.toLowerCase() ?? '') ?? item.suggestedRole ?? '';
+  }
+
+  private loadRoles(): void {
+    this.catalogService.listCatalogVisibility().subscribe({
+      next: (tracks) => this.allRoles.set(tracks.map((track) => track.name).sort((a, b) => a.localeCompare(b))),
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load the roles.')),
+    });
   }
 
   /** Reads part after part; after a failure it carries on from the part that failed. */

@@ -43,8 +43,16 @@
       <ol>
         @for (question of group.questions; track question.id) {
           <li>
-            <strong>{{ question.question }}</strong>
-            <div class="text-muted">{{ question.answer }}</div>
+            @if (question.questionHtml) {
+              <app-rich-content [html]="question.questionHtml" />
+            } @else {
+              <strong>{{ question.question }}</strong>
+            }
+            @if (question.answerHtml) {
+              <app-rich-content [html]="question.answerHtml" />
+            } @else {
+              <div class="text-muted">{{ question.answer }}</div>
+            }
             <button
               type="button"
               class="btn btn-small btn-danger"

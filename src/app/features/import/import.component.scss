@@ -4,12 +4,8 @@ h2 {
 .section-heading {
   margin: 26px 0 12px;
 }
-.upload-card,
 .job-card {
   padding: 18px;
-}
-.upload-card .field-row {
-  align-items: start;
 }
 .link {
   color: var(--info-text);
@@ -135,26 +131,6 @@ h2 {
 }
 .actions-row {
   flex-wrap: wrap;
-}
-.csv-help {
-  margin: 4px 0 12px;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.csv-help summary {
-  cursor: pointer;
-  color: var(--info-text);
-}
-.csv-help p {
-  margin: 8px 0;
-}
-.csv-help pre {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 7px;
-  background: var(--sunken);
-  font-size: var(--text-xs);
-  overflow-x: auto;
 }
 .list-hint {
   margin: -6px 0 12px;

@@ -76,6 +76,9 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
           <button type="button" class="btn btn-primary" [disabled]="!files().length || busy()" (click)="upload()">
             {{ busy() ? 'Uploading ' + progress() + ' of ' + files().length + '…' : 'Upload' }}
           </button>
+          @if (savedMessage()) {
+            <p class="saved" role="status">{{ savedMessage() }}</p>
+          }
           @for (problem of problems(); track $index) {
             <p class="load-error" role="alert">{{ problem }}</p>
           }
@@ -86,10 +89,10 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
         } @else if (documents()) {
           @if (documents()!.length) {
             <div class="toolbar">
-              <span class="text-muted">{{ documents()!.length }} {{ documents()!.length === 1 ? 'file' : 'files' }}</span>
               <button type="button" class="btn" [disabled]="arranging() || busy()" (click)="rearrange()">
                 {{ arranging() ? 'Rearranging…' : 'Rearrange' }}
               </button>
+              <span class="text-muted">{{ documents()!.length }} {{ documents()!.length === 1 ? 'file' : 'files' }}</span>
             </div>
           } @else {
             <app-empty-state><p>No documents yet. Add your first file above.</p></app-empty-state>
@@ -174,27 +177,37 @@ function grouped(documents: readonly StoredDocument[]): Group[] {
   `,
   styles: [
     `
-      /* The file box takes the row and the button sits beside it. */
+      /* Only as wide as its content, with the button right beside the file box. */
       .upload {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
         gap: 0 12px;
+        width: fit-content;
+        max-width: 100%;
         padding: 14px 18px;
         margin-bottom: 14px;
       }
       .upload .field {
-        flex: 1 1 280px;
+        flex: 0 1 auto;
+        width: 420px;
+        max-width: 100%;
         margin: 0;
       }
+      /* A message takes its own line without widening the card. */
+      .upload .saved,
       .upload .load-error {
         flex-basis: 100%;
+        width: 0;
         margin: 8px 0 0;
+      }
+      .saved {
+        color: var(--positive);
+        font-weight: 600;
       }
       .toolbar {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 12px;
         margin-bottom: 10px;
       }
@@ -277,6 +290,8 @@ export class DocumentsComponent {
 
   protected readonly documents = signal<StoredDocument[] | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** Names the files that the last upload saved. */
+  protected readonly savedMessage = signal<string | null>(null);
   /** Files left out or refused, one line each. */
   protected readonly problems = signal<string[]>([]);
   protected readonly files = signal<File[]>([]);
@@ -333,6 +348,7 @@ export class DocumentsComponent {
         return false;
       }),
     );
+    this.savedMessage.set(null);
     this.problems.set(problemLines(left));
   }
 
@@ -342,17 +358,18 @@ export class DocumentsComponent {
     if (!files.length) {
       return;
     }
-    let saved = 0;
+    const saved: string[] = [];
     const refused: { name: string; reason: string }[] = [];
     this.busy.set(true);
     this.problems.set([]);
+    this.savedMessage.set(null);
     from(files)
       .pipe(
         concatMap((file, index) => {
           this.progress.set(index + 1);
           return this.documentsService.uploadDocument(file).pipe(
             tap((document) => {
-              saved++;
+              saved.push(file.name);
               this.documents.update((documents) => [document, ...(documents ?? [])]);
             }),
             catchError((error: unknown) => {
@@ -366,13 +383,13 @@ export class DocumentsComponent {
       .subscribe({
         complete: () => {
           this.busy.set(false);
-          this.problems.set(problemLines(refused));
+          this.problems.set(problemLines(refused).map((line) => `Not saved: ${line}`));
           this.files.set([]);
           if (this.fileInput) {
             this.fileInput.value = '';
           }
-          if (saved) {
-            this.toastService.showSuccess(`${saved} ${saved === 1 ? 'file' : 'files'} saved.`);
+          if (saved.length) {
+            this.savedMessage.set(`✓ ${saved.join(', ')} saved successfully.`);
           }
         },
       });

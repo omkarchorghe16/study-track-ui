@@ -10,10 +10,6 @@ export type ImportJobStatus = 'UPLOADED' | 'PARSING' | 'EXTRACTING' | 'READY_FOR
 /** APPROVED: saved as a question. DUPLICATE: the topic already had it. PENDING/EDITED: not saved yet (older imports). */
 export type CandidateStatus = 'PENDING' | 'EDITED' | 'APPROVED' | 'REJECTED' | 'DUPLICATE';
 
-/** File extensions and size the API accepts for imports. */
-export const IMPORT_EXTENSIONS: readonly string[] = ['.docx', '.pdf', '.md', '.markdown', '.txt', '.csv'];
-export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
-
 export const IMPORT_STATUS_LABELS: Record<ImportJobStatus, string> = {
   UPLOADED: 'Uploaded',
   PARSING: 'Reading the file',

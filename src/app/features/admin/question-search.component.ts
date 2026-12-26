@@ -6,6 +6,7 @@ import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 
@@ -20,7 +21,7 @@ interface Group {
 /** Finds any catalog question by words. Nothing is read until something is typed, then one page at a time. */
 @Component({
   selector: 'app-question-search',
-  imports: [ConfirmDialogComponent, ErrorBannerComponent, PagerComponent],
+  imports: [ConfirmDialogComponent, RichContentComponent, ErrorBannerComponent, PagerComponent],
   template: `
     <h2>Find questions</h2>
     <label class="field field-search"
@@ -72,7 +73,11 @@ interface Group {
                 @if (question.answer) {
                   <details>
                     <summary>Answer</summary>
-                    <div class="answer">{{ question.answer }}</div>
+                    @if (question.answerHtml) {
+                      <app-rich-content [html]="question.answerHtml" />
+                    } @else {
+                      <div class="answer">{{ question.answer }}</div>
+                    }
                   </details>
                 }
               </li>

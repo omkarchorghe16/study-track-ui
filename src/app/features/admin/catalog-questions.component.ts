@@ -4,6 +4,7 @@ import { PendingQuestions } from '../../core/models/admin.models';
 import { AdminService } from '../../core/services/admin.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ToastService } from '../../core/services/toast.service';
+import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
@@ -13,7 +14,7 @@ import { createSelection } from './selection';
 /** Every question waiting for approval, grouped by its role, topic and subtopic. */
 @Component({
   selector: 'app-catalog-questions',
-  imports: [ApprovalToolbarComponent, ErrorBannerComponent, PagerComponent, QuestionSearchComponent],
+  imports: [ApprovalToolbarComponent, RichContentComponent, ErrorBannerComponent, PagerComponent, QuestionSearchComponent],
   templateUrl: './catalog-questions.component.html',
   styles: `
     .card {

@@ -8,6 +8,8 @@ import {
   DocumentCheck,
   DocumentDuplicate,
   DocumentPreview,
+  ImportedQuestion,
+  SaveImportedResult,
   CatalogTopic,
   CatalogTrack,
   CatalogRole,
@@ -91,6 +93,11 @@ export class CatalogService {
       hash,
       questions,
     });
+  }
+
+  /** Saves questions read from a document, to await approval. */
+  saveImportedQuestions(questions: ImportedQuestion[]): Observable<SaveImportedResult> {
+    return this.http.post<SaveImportedResult>('/api/v1/admin/catalog/documents/questions', { questions });
   }
 
   previewDocument(file: File, part: number): Observable<DocumentPreview> {

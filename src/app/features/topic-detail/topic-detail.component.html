@@ -147,11 +147,6 @@
                         : 'No questions in this topic yet.'
                 }}
               </p>
-              @if (!statusFilter && !difficultyFilter && !tagFilter) {
-                <div class="actions-row empty-actions">
-                  <a class="btn btn-small" routerLink="/import">Import notes</a>
-                </div>
-              }
             </div>
           } @else {
             <nav class="steps" aria-label="Questions">

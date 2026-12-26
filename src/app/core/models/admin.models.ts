@@ -12,6 +12,9 @@ export interface ContentQuestion {
   type: QuestionType;
   draft: boolean;
   visible: boolean;
+  /** Set for questions that keep a document's formatting. */
+  questionHtml?: string;
+  answerHtml?: string;
 }
 
 export interface ContentSubtopic {
@@ -47,6 +50,8 @@ export interface FoundQuestion {
   answer: string | null;
   /** Still waiting for approval. */
   draft: boolean;
+  questionHtml?: string;
+  answerHtml?: string;
 }
 
 export interface FoundQuestions {
