@@ -139,6 +139,8 @@ export interface ImportedQuestion {
   topic: string;
   subtopic: string | null;
   questionHtml: string;
+  /** The document's wording, so that the same document is recognised however the AI words it next time. */
+  originalQuestionHtml: string | null;
   answerHtml: string | null;
 }
 

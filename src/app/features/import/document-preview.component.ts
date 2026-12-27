@@ -163,6 +163,7 @@ export class DocumentPreviewComponent {
       topic: item.topic!,
       subtopic: item.subtopic ?? null,
       questionHtml: item.questionHtml!,
+      originalQuestionHtml: withoutPictures(item.originalQuestionHtml ?? null) || null,
       answerHtml: item.answerHtml,
     }));
     const total: SaveImportedResult = { saved: 0, duplicates: 0, rejected: [] };
