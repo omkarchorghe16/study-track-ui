@@ -64,11 +64,11 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 
 | Folder | Holds |
 |---|---|
-| `shared/ui/` | error-banner, empty-state, pager, youtube-link |
+| `shared/ui/` | error-banner, empty-state, listen-button (reads a part of the page aloud), pager, youtube-link |
 | `core/guards/` | admin guard for `/admin` and `/admin/architecture` |
 | `core/http/` | http-policy interceptor (retry, timeout, one copy of identical reads, short cache) |
 | `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, flow-diagram, progress-bar, toast-host |
 | `shared/editor/` | Quill image upload and paste handling, editor HTML helpers |
-| `shared/util/` | speech text, code as HTML, word matching for search boxes, study hours |
+| `shared/util/` | what is read aloud and its highlight (`reading-*.ts`), code as HTML, word matching for search boxes, study hours |
 
 "Add questions" runs through `core/services/question-writer.service.ts`. Who sees edit and delete controls comes from `core/services/admin-access.service.ts`. Minimised menus are remembered by `core/services/layout-preferences.service.ts`. Writing a role's pending topics and questions is shown on the Roles and Topics tabs, and `core/services/writing-status.service.ts` follows the jobs for it and for the sidebar's `shared/components/notifications/`. Short lists page with `shared/ui/pager.component.ts`. The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services. It is the only way into search (the sidebar has no Search item) and links to `/search` for filters. On `/admin`, questions the AI writes wait for approval; imported and hand-written ones are published at once. The Subtopics tab lists every subtopic with a search over role, topic and name; "Add question" (`add-question-dialog.component.ts`) writes one by hand; "Generate questions" asks how many in `generate-questions-dialog.component.ts`. Catalog questions are not listed there.

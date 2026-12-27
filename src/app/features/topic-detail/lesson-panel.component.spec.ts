@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Lesson, LessonSection, LessonStatus } from '../../core/models/lesson.models';
 import { SpeechService } from '../../core/services/speech.service';
 import { TestPage, openPage } from '../../../testing/page';
+import { stubVoice } from '../../../testing/voice';
 import { LessonPanelComponent, POLL_MS } from './lesson-panel.component';
 
 const section = (more: Partial<LessonSection>): LessonSection => ({
@@ -42,18 +43,11 @@ async function waitForNextLook(page: TestPage<LessonPanelComponent>): Promise<vo
 }
 
 describe('LessonPanelComponent', () => {
-  let spoken: string[];
+  let voice: ReturnType<typeof stubVoice>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    spoken = [];
-    vi.stubGlobal('speechSynthesis', { speak: (each: { text: string }) => spoken.push(each.text), cancel: () => undefined });
-    vi.stubGlobal(
-      'SpeechSynthesisUtterance',
-      class {
-        constructor(readonly text: string) {}
-      },
-    );
+    voice = stubVoice();
   });
 
   afterEach(() => {
@@ -156,16 +150,34 @@ describe('LessonPanelComponent', () => {
     const page = await open();
     await page.answer('GET', URL, ready(lesson(section({ title: 'In short', text: 'Keys and values.' }))));
     await page.click('Listen to the explanation of Maps');
-    expect(spoken).toEqual(['In short. Keys and values.']);
+    expect(voice.spoken.map((each) => each.text)).toEqual(['In short.']);
+    voice.spoken[0].onend();
+    expect(page.element.querySelector('.is-being-read')!.textContent).toBe('Keys and values.');
     const speech = TestBed.inject(SpeechService);
     await page.click('Stop listening to the explanation of Maps');
-    expect(speech.speakingKey()).toBeNull();
+    expect(speech.source()).toBeNull();
 
     await page.click('Listen to the explanation of Maps');
-    expect(speech.speakingKey()).not.toBeNull();
+    expect(speech.source()).not.toBeNull();
     page.fixture.componentRef.setInput('subtopicId', 6);
     await page.settle();
-    expect(speech.speakingKey()).toBeNull();
+    expect(speech.source()).toBeNull();
+  });
+
+  it('stops reading when a rewritten lesson takes its place, but not while it is being written', async () => {
+    const page = await open(true);
+    const old = lesson(section({ text: 'Old words.' }));
+    await page.answer('GET', URL, ready(old));
+    await page.click('Listen to the explanation of Maps');
+    await page.click('Rewrite the explanation of Maps');
+    await page.answer('POST', URL, { state: 'WRITING', lesson: { ...old } });
+    expect(page.find('Stop listening to the explanation of Maps')).toBeDefined();
+
+    await waitForNextLook(page);
+    await page.answer('GET', URL, ready({ ...lesson(section({ text: 'New words.' })), updatedAt: '2026-01-16T10:00:00Z' }));
+    await page.settle();
+    expect(page.text).toContain('New words.');
+    expect(page.find('Listen to the explanation of Maps')).toBeDefined();
   });
 
   it('reads the next subtopic when another is picked, and lets the old answer go', async () => {
@@ -203,6 +215,6 @@ describe('LessonPanelComponent', () => {
     expect(view.querySelector('pre')!.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(view.querySelector('img')).toBeNull();
     expect(view.querySelector('[aria-label="Lookup"] svg')).not.toBeNull();
-    expect(view.textContent).toContain('Key → Bucket: hash');
+    expect(view.textContent).toContain('Key to Bucket: hash');
   });
 });

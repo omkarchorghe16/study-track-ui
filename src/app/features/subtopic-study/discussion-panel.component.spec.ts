@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { stubVoice } from '../../../testing/voice';
 import { DiscussionPanelComponent } from './discussion-panel.component';
 
 describe('DiscussionPanelComponent', () => {
   it('sends a suggestion about the question and shows the reply', () => {
+    const voice = stubVoice();
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(DiscussionPanelComponent);
@@ -22,5 +24,10 @@ describe('DiscussionPanelComponent', () => {
 
     expect(page.textContent).toContain('<b>Plain</b>');
     expect(page.textContent).toContain('29 messages left today');
+
+    page.querySelector<HTMLButtonElement>('[aria-label="Listen to this reply"]')!.click();
+    expect(voice.spoken[0].text).toBe('<b>Plain</b>.');
+    fixture.destroy();
+    vi.unstubAllGlobals();
   });
 });

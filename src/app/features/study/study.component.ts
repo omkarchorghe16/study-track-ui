@@ -14,7 +14,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
-import { htmlToSpeakableText } from '../../shared/util/speech-text';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { DiscussionPanelComponent } from '../subtopic-study/discussion-panel.component';
 import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
 
@@ -33,6 +33,7 @@ const CARDS_PER_SESSION = 100;
     ChoiceListComponent,
     EmptyStateComponent,
     ErrorBannerComponent,
+    ListenButtonComponent,
     ShellComponent,
     RouterLink,
     RichContentComponent,
@@ -47,7 +48,7 @@ const CARDS_PER_SESSION = 100;
 export class StudyComponent {
   private readonly progressService = inject(ProgressService);
   private readonly topicsService = inject(TopicsService);
-  protected readonly speechService = inject(SpeechService);
+  private readonly speechService = inject(SpeechService);
 
   /** Route parameter :topicId. */
   readonly topicId = input.required({ transform: numberAttribute });
@@ -156,17 +157,6 @@ export class StudyComponent {
 
   protected toggleAi(card: DueItem): void {
     this.aiCard.set(this.aiOpen() ? null : card.id);
-  }
-
-  /** Reads the question, or the answer, aloud; pressing again stops. */
-  protected listen(part: 'question' | 'answer', card: DueItem): void {
-    const key = `${part}-${card.id}`;
-    if (this.speechService.speakingKey() === key) {
-      this.speechService.stop();
-      return;
-    }
-    const text = part === 'question' ? `${card.title}. ${htmlToSpeakableText(card.questionHtml)}` : htmlToSpeakableText(card.answerHtml);
-    this.speechService.speakText(key, text);
   }
 }
 

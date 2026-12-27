@@ -11,6 +11,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 const RESULTS: readonly { value: PracticeResult; label: string }[] = [
   { value: 'CORRECT', label: 'I got it' },
@@ -22,7 +23,7 @@ const RESULTS: readonly { value: PracticeResult; label: string }[] = [
 @Component({
   selector: 'app-practice-attempt',
   standalone: true,
-  imports: [ChoiceListComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
+  imports: [ChoiceListComponent, ErrorBannerComponent, ListenButtonComponent, ShellComponent, RouterLink, RichContentComponent],
   templateUrl: './practice-attempt.component.html',
   styleUrl: './practice-attempt.component.scss',
 })

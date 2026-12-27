@@ -17,6 +17,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
 import { DiscussionPanelComponent } from './discussion-panel.component';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
@@ -33,6 +34,7 @@ const PAGE_SIZE = 100;
   standalone: true,
   imports: [
     AnswerCheckComponent,
+    ListenButtonComponent,
     ReportAnswerComponent,
     ChoiceListComponent,
     EmptyStateComponent,

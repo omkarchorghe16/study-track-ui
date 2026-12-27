@@ -14,23 +14,14 @@
   @if (lesson(); as current) {
     <div class="actions-row">
       <span class="text-muted by">AI · {{ current.model }} · {{ current.updatedAt | date: 'mediumDate' }}</span>
-      @if (speechService.supported) {
-        <button
-          type="button"
-          class="btn btn-small"
-          [attr.aria-label]="(listening() ? 'Stop listening to the explanation of ' : 'Listen to the explanation of ') + name()"
-          (click)="toggleListen(current)"
-        >
-          <span aria-hidden="true">{{ listening() ? '■' : '▶' }}</span> {{ listening() ? 'Stop' : 'Listen' }}
-        </button>
-      }
+      <app-listen-button [source]="words" [what]="'the explanation of ' + name()" />
       @if (isAdmin() && !busy()) {
         <button type="button" class="btn btn-small" [attr.aria-label]="'Rewrite the explanation of ' + name()" (click)="write(true)">
           Rewrite
         </button>
       }
     </div>
-    <app-lesson-view [content]="current.content" />
+    <div #words><app-lesson-view [content]="current.content" /></div>
   } @else if (!busy()) {
     <div class="empty-state">
       <p>No explanation yet. The AI writes it once, from the basics up to architect level, with examples, comparisons and diagrams.</p>

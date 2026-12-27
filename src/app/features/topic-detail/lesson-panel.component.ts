@@ -1,13 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { EMPTY, Observable, Subscription, expand, switchMap, timer } from 'rxjs';
 import { Lesson, LessonStatus } from '../../core/models/lesson.models';
 import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { LessonsService } from '../../core/services/lessons.service';
-import { SpeechService } from '../../core/services/speech.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { lessonToSpeakableText } from '../../shared/util/speech-text';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { LessonViewComponent } from './lesson-view.component';
 
 /** Pause between two looks at a lesson that is being written. */
@@ -20,7 +19,7 @@ export const POLL_MS = 3000;
  */
 @Component({
   selector: 'app-lesson-panel',
-  imports: [DatePipe, ErrorBannerComponent, LessonViewComponent],
+  imports: [DatePipe, ErrorBannerComponent, LessonViewComponent, ListenButtonComponent],
   templateUrl: './lesson-panel.component.html',
   styles: `
     .actions-row {
@@ -34,7 +33,6 @@ export const POLL_MS = 3000;
 })
 export class LessonPanelComponent {
   private readonly lessonsService = inject(LessonsService);
-  protected readonly speechService = inject(SpeechService);
   protected readonly isAdmin = inject(AdminAccessService).isAdmin;
 
   readonly topicId = input.required<number>();
@@ -47,17 +45,10 @@ export class LessonPanelComponent {
   protected readonly busy = signal<'loading' | 'writing' | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly writeError = signal<string | null>(null);
-  private readonly speechKey = computed(() => `lesson-${this.topicId()}-${this.subtopicId() ?? 'topic'}`);
-  protected readonly listening = computed(() => this.speechService.speakingKey() === this.speechKey());
   private request?: Subscription;
-  /** The key being read aloud: when another subtopic is picked, `speechKey` is already the new one. */
-  private spokenKey: string | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.request?.unsubscribe();
-      this.stopListening();
-    });
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
     effect(() => {
       this.topicId();
       this.subtopicId();
@@ -66,7 +57,6 @@ export class LessonPanelComponent {
   }
 
   protected load(): void {
-    this.stopListening();
     this.lesson.set(null);
     this.busy.set('loading');
     this.follow(this.lessonsService.getLesson(this.topicId(), this.subtopicId()), (error) =>
@@ -80,15 +70,6 @@ export class LessonPanelComponent {
     this.follow(this.lessonsService.startLesson(this.topicId(), this.subtopicId(), rewrite), (error) =>
       this.writeError.set(apiErrorMessage(error, 'Could not write the explanation.')),
     );
-  }
-
-  protected toggleListen(lesson: Lesson): void {
-    if (this.listening()) {
-      this.speechService.stop();
-    } else {
-      this.spokenKey = this.speechKey();
-      this.speechService.speakText(this.spokenKey, lessonToSpeakableText(lesson.content));
-    }
   }
 
   /** Shows the first answer and, while the server is writing, looks again until it has finished. */
@@ -115,9 +96,8 @@ export class LessonPanelComponent {
 
   private show(status: LessonStatus): void {
     const lesson = status.lesson ?? null;
+    // The same lesson is left alone, so that asking again does not redraw what is being read.
     if (lesson?.updatedAt !== this.lesson()?.updatedAt) {
-      // Other words than those being read aloud.
-      this.stopListening();
       this.lesson.set(lesson);
     }
     this.busy.set(status.state === 'WRITING' ? 'writing' : null);
@@ -125,12 +105,5 @@ export class LessonPanelComponent {
       const problem = status.problem?.replace(/\.$/, '');
       this.writeError.set(`Could not write the explanation.${problem ? ` ${problem}.` : ''}`);
     }
-  }
-
-  private stopListening(): void {
-    if (this.spokenKey && this.speechService.speakingKey() === this.spokenKey) {
-      this.speechService.stop();
-    }
-    this.spokenKey = null;
   }
 }

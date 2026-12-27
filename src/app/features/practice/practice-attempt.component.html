@@ -59,16 +59,21 @@
             }
             @if (revealed() || (item.choices?.length && q.result)) {
               @if (item.answerHtml) {
-                <app-rich-content [html]="item.answerHtml"></app-rich-content>
-              } @else {
-                <p class="text-muted">No answer is stored for this question.</p>
+                <app-listen-button [source]="answer" what="the answer" />
               }
-              @if (item.explanationHtml) {
-                <details class="explain-more">
-                  <summary>Explain more</summary>
-                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
-                </details>
-              }
+              <div #answer>
+                @if (item.answerHtml) {
+                  <app-rich-content [html]="item.answerHtml"></app-rich-content>
+                } @else {
+                  <p class="text-muted">No answer is stored for this question.</p>
+                }
+                @if (item.explanationHtml) {
+                  <details class="explain-more">
+                    <summary>Explain more</summary>
+                    <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                  </details>
+                }
+              </div>
               @if (!item.choices?.length) {
                 <div class="marks" role="group" aria-label="Mark your answer">
                   @for (result of results; track result.value) {

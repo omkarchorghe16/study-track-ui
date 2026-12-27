@@ -12,6 +12,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { bodyBeyondTitle } from '../../shared/question-body';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 export const SECONDS_PER_QUESTION = 120;
 
@@ -35,7 +36,15 @@ interface Progress {
  */
 @Component({
   selector: 'app-interview',
-  imports: [AnswerCheckComponent, ChoiceListComponent, ErrorBannerComponent, ShellComponent, RouterLink, RichContentComponent],
+  imports: [
+    AnswerCheckComponent,
+    ChoiceListComponent,
+    ErrorBannerComponent,
+    ListenButtonComponent,
+    ShellComponent,
+    RouterLink,
+    RichContentComponent,
+  ],
   templateUrl: './interview.component.html',
   styleUrl: './practice-attempt.component.scss',
 })

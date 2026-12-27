@@ -61,13 +61,18 @@
                 ></app-answer-check>
               }
               <h3>Model answer</h3>
-              <app-rich-content [html]="item.answerHtml" emptyText="No answer is stored for this question."></app-rich-content>
-              @if (item.explanationHtml) {
-                <details class="explain-more">
-                  <summary>Explain more</summary>
-                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
-                </details>
+              @if (item.answerHtml) {
+                <app-listen-button [source]="answer" what="the model answer" />
               }
+              <div #answer>
+                <app-rich-content [html]="item.answerHtml" emptyText="No answer is stored for this question."></app-rich-content>
+                @if (item.explanationHtml) {
+                  <details class="explain-more">
+                    <summary>Explain more</summary>
+                    <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                  </details>
+                }
+              </div>
               @if (!item.choices?.length) {
                 <div class="marks" role="group" aria-label="Mark your answer">
                   @for (result of results; track result.value) {

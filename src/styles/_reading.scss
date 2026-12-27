@@ -20,6 +20,30 @@ details.explain-more {
   }
 }
 
+/* Reading aloud (SpeechService): the paragraph or row, its sentence and the word being spoken. */
+.is-being-read {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+/* Inside the row, as a table's wrapper cuts off what is outside. */
+tr.is-being-read {
+  outline-offset: -2px;
+}
+/* The words to read, under their button. */
+app-listen-button + div {
+  margin-top: var(--space-3);
+}
+::highlight(reading-sentence) {
+  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text);
+}
+/* The page colour on the accent reads well in every palette, dark and light. */
+::highlight(reading-word) {
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
 .spinner {
   display: inline-block;
   width: 14px;

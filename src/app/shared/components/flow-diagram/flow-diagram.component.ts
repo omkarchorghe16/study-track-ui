@@ -46,13 +46,16 @@ export interface DiagramArrow {
         }
       </svg>
     </div>
-    <ul class="sr-only">
+    <ul class="sr-only" data-reading="aloud">
       @for (arrow of arrows(); track $index) {
         <li>{{ arrow.says }}</li>
       }
     </ul>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .scroll {
       overflow-x: auto;
     }

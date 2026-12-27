@@ -43,23 +43,16 @@
             <span class="status-pill">New</span>
           }
         </p>
-        <div class="question-line">
-          <h2 id="card-title">{{ card.title }}</h2>
-          @if (speechService.supported) {
-            <button
-              type="button"
-              class="btn btn-small"
-              [attr.aria-pressed]="speechService.speakingKey() === 'question-' + card.id"
-              (click)="listen('question', card)"
-            >
-              <span aria-hidden="true">{{ speechService.speakingKey() === 'question-' + card.id ? '■' : '🔊' }}</span> Listen
-            </button>
+        <div #question>
+          <div class="question-line">
+            <h2 id="card-title">{{ card.title }}</h2>
+            <app-listen-button [source]="question" what="the question" />
+            <button type="button" class="btn btn-small" [attr.aria-expanded]="aiOpen()" (click)="toggleAi(card)">✨ AI</button>
+          </div>
+          @if (card.questionHtml) {
+            <app-rich-content [html]="card.questionHtml"></app-rich-content>
           }
-          <button type="button" class="btn btn-small" [attr.aria-expanded]="aiOpen()" (click)="toggleAi(card)">✨ AI</button>
         </div>
-        @if (card.questionHtml) {
-          <app-rich-content [html]="card.questionHtml"></app-rich-content>
-        }
 
         @if (card.choices?.length) {
           <app-choice-list
@@ -72,23 +65,18 @@
         @if (revealed()) {
           <section class="answer" aria-labelledby="answer-heading">
             <h3 id="answer-heading" class="eyebrow">Answer</h3>
-            @if (speechService.supported && card.answerHtml) {
-              <button
-                type="button"
-                class="btn btn-small"
-                [attr.aria-pressed]="speechService.speakingKey() === 'answer-' + card.id"
-                (click)="listen('answer', card)"
-              >
-                <span aria-hidden="true">{{ speechService.speakingKey() === 'answer-' + card.id ? '■' : '🔊' }}</span> Listen to the answer
-              </button>
+            @if (card.answerHtml) {
+              <app-listen-button [source]="answer" what="the answer" />
             }
-            <app-rich-content [html]="card.answerHtml" emptyText="No answer yet. Add one from the item page."></app-rich-content>
-            @if (card.explanationHtml) {
-              <details class="explain-more">
-                <summary>Explain more</summary>
-                <app-rich-content [html]="card.explanationHtml"></app-rich-content>
-              </details>
-            }
+            <div #answer>
+              <app-rich-content [html]="card.answerHtml" emptyText="No answer yet. Add one from the item page."></app-rich-content>
+              @if (card.explanationHtml) {
+                <details class="explain-more">
+                  <summary>Explain more</summary>
+                  <app-rich-content [html]="card.explanationHtml"></app-rich-content>
+                </details>
+              }
+            </div>
             @if (card.notesHtml) {
               <h3 class="eyebrow">Notes</h3>
               <app-rich-content [html]="card.notesHtml"></app-rich-content>

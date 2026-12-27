@@ -4,6 +4,7 @@ import { Discussion, DiscussionSubject } from '../../core/models/discussion.mode
 import { apiErrorMessage } from '../../core/services/api-error';
 import { DiscussionsService } from '../../core/services/discussions.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me about it like an interviewer'];
 
@@ -11,6 +12,7 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
 @Component({
   selector: 'app-discussion-panel',
   standalone: true,
+  imports: [ListenButtonComponent],
   template: `
     <section class="card discussion" aria-label="Discuss with AI">
       <h3><span aria-hidden="true">✨</span> Discuss with AI</h3>
@@ -20,11 +22,16 @@ const SUGGESTIONS = ['Explain it more simply', 'Give me a real example', 'Ask me
           @for (message of current.messages; track message.id) {
             <li [class.mine]="message.role === 'USER'">
               <strong>{{ message.role === 'USER' ? 'You' : 'AI' }}</strong>
-              <p>{{ message.content }}</p>
-              @if (message.role === 'ASSISTANT' && itemId() !== undefined) {
-                <button type="button" class="btn btn-small" [disabled]="savedIds().has(message.id)" (click)="saveToNotes(message.id)">
-                  {{ savedIds().has(message.id) ? '✓ Saved to notes' : 'Save to notes' }}
-                </button>
+              <p #reply>{{ message.content }}</p>
+              @if (message.role === 'ASSISTANT') {
+                <div class="actions-row">
+                  <app-listen-button [source]="reply" what="this reply" />
+                  @if (itemId() !== undefined) {
+                    <button type="button" class="btn btn-small" [disabled]="savedIds().has(message.id)" (click)="saveToNotes(message.id)">
+                      {{ savedIds().has(message.id) ? '✓ Saved to notes' : 'Save to notes' }}
+                    </button>
+                  }
+                </div>
               }
             </li>
           }

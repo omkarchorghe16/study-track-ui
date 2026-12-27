@@ -38,7 +38,7 @@ export function layOutDiagram(given: LessonArrow[]): LaidOutDiagram {
   const arrows = given.map((arrow) => {
     const from = boxes.get(arrow.from)!;
     const to = boxes.get(arrow.to)!;
-    const says = `${arrow.from} → ${arrow.to}${arrow.label ? `: ${arrow.label}` : ''}`;
+    const says = `${arrow.from} to ${arrow.to}${arrow.label ? `: ${arrow.label}` : ''}`;
     if (to.row === from.row + 1) {
       const [x1, y1, x2, y2] = [from.x + from.width / 2, from.y + BOX_HEIGHT, to.x + to.width / 2, to.y];
       return { path: `M${x1} ${y1}L${x2} ${y2}`, says, label: labelAt((x1 + x2) / 2, (y1 + y2) / 2 + 4, arrow.label) };

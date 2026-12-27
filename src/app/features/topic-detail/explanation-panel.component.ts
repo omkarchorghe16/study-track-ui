@@ -1,12 +1,11 @@
-import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { Explanation, ExplanationContent } from '../../core/models/explanation.models';
+import { Explanation } from '../../core/models/explanation.models';
 import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ExplanationsService } from '../../core/services/explanations.service';
-import { SpeechService } from '../../core/services/speech.service';
 import { ExplanationViewComponent } from '../../shared/components/explanation-view/explanation-view.component';
-import { explanationToSpeakableText } from '../../shared/util/speech-text';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 /**
  * Under an opened question's answer: the saved AI explanation. It is looked up when the question is opened; only
@@ -15,17 +14,14 @@ import { explanationToSpeakableText } from '../../shared/util/speech-text';
 @Component({
   selector: 'app-explanation-panel',
   standalone: true,
-  imports: [ExplanationViewComponent],
+  imports: [ExplanationViewComponent, ListenButtonComponent],
   templateUrl: './explanation-panel.component.html',
   styleUrl: './explanation-panel.component.scss',
 })
 export class ExplanationPanelComponent {
   private readonly explanationsService = inject(ExplanationsService);
-  protected readonly speechService = inject(SpeechService);
 
   readonly itemId = input.required<number>();
-  /** Emitted when the explanation is known (or null when it could not be loaded), for reading it aloud. */
-  readonly loaded = output<ExplanationContent | null>();
 
   protected readonly explanation = signal<Explanation | null>(null);
   protected readonly busy = signal(true);
@@ -34,13 +30,10 @@ export class ExplanationPanelComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly isAdmin = inject(AdminAccessService).isAdmin;
   protected readonly stopped = signal(false);
-  protected readonly listening = computed(() => this.speechService.speakingKey() === `explanation-${this.itemId()}`);
   /** The call being waited for. */
   private request?: Subscription;
 
   constructor() {
-    // Closing the panel or moving on also ends the reading.
-    inject(DestroyRef).onDestroy(() => this.stopListening());
     effect(() => {
       this.itemId();
       untracked(() => this.loadOrWrite());
@@ -67,22 +60,7 @@ export class ExplanationPanelComponent {
     });
   }
 
-  protected toggleListen(content: ExplanationContent): void {
-    if (this.listening()) {
-      this.speechService.stop();
-    } else {
-      this.speechService.speakText(`explanation-${this.itemId()}`, explanationToSpeakableText(content));
-    }
-  }
-
-  private stopListening(): void {
-    if (this.listening()) {
-      this.speechService.stop();
-    }
-  }
-
   protected rewrite(): void {
-    this.stopListening();
     const itemId = this.itemId();
     this.busy.set(true);
     this.error.set(null);
@@ -113,13 +91,11 @@ export class ExplanationPanelComponent {
     this.explanation.set(explanation);
     this.busy.set(false);
     this.writing.set(false);
-    this.loaded.emit(explanation.content);
   }
 
   private fail(error: unknown, fallback: string): void {
     this.busy.set(false);
     this.writing.set(false);
     this.error.set(apiErrorMessage(error, fallback));
-    this.loaded.emit(this.explanation()?.content ?? null);
   }
 }

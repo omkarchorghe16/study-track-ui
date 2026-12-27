@@ -17,6 +17,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ItemProgressPanelComponent } from './item-progress-panel.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 /**
  * Reading view of one item: progress controls, question, answer and notes, previous/next in its subtopic.
@@ -29,6 +30,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     ReportAnswerComponent,
     ChoiceListComponent,
     ErrorBannerComponent,
+    ListenButtonComponent,
     ShellComponent,
     RouterLink,
     RichContentComponent,
@@ -84,13 +86,18 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           @if (item.itemType === 'QUESTION' || item.answerHtml) {
             <section class="card block" aria-labelledby="answer-heading">
               <h2 id="answer-heading" class="eyebrow">Answer</h2>
-              <app-rich-content [html]="item.answerHtml" emptyText="No answer yet."></app-rich-content>
-              @if (item.explanationHtml) {
-                <details class="explain-more">
-                  <summary>Explain more</summary>
-                  <app-rich-content [html]="item.explanationHtml"></app-rich-content>
-                </details>
+              @if (item.answerHtml) {
+                <app-listen-button [source]="answer" what="the answer" />
               }
+              <div #answer>
+                <app-rich-content [html]="item.answerHtml" emptyText="No answer yet."></app-rich-content>
+                @if (item.explanationHtml) {
+                  <details class="explain-more">
+                    <summary>Explain more</summary>
+                    <app-rich-content [html]="item.explanationHtml"></app-rich-content>
+                  </details>
+                }
+              </div>
             </section>
           }
           <app-report-answer [itemId]="item.id"></app-report-answer>

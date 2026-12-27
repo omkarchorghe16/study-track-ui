@@ -185,7 +185,7 @@ test('a search on the topic page narrows the subtopics menu and the questions', 
 
 test('an answer is marked and saved, and the question can be read aloud', async ({ page }) => {
   await page.goto('/topics/1?view=questions');
-  await expect(page.getByRole('button', { name: /^Read the question aloud/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Listen to the question/ })).toBeVisible();
   await page.getByRole('button', { name: 'What is a sample?', exact: false }).first().click();
   const saved = page.waitForRequest((request) => request.url().endsWith('/items/1/answers'));
   await page.route('**/api/v1/items/1/answers', (route) => route.fulfill({ json: { correct: true, status: 'DONE' } }));
@@ -469,3 +469,40 @@ test('an admin changes the prompt for subtopics in a popup', async ({ page }) =>
   expect((await saved).postDataJSON()).toEqual({ content: 'Explain it with a table and a diagram.' });
   await expect(page.getByText('Prompt saved.')).toBeVisible();
 });
+
+/** Each screen with an answer, and what to press until the answer shows. */
+const ANSWERS: { path: string; press: (string | RegExp)[]; listen: string; word: string }[] = [
+  { path: '/topics/1', press: [], listen: 'Listen to the explanation of Sample topic', word: 'In' },
+  { path: '/topics/1?view=questions', press: [/^(Bookmarked )?What is a sample\?$/], listen: 'Listen to the answer', word: 'Answer' },
+  { path: '/study/1', press: [/^Show answer/], listen: 'Listen to the answer', word: 'An' },
+  { path: '/subtopics/1/study', press: ['Show answer'], listen: 'Listen to the answer', word: 'An' },
+  { path: '/items/1', press: [], listen: 'Listen to the answer', word: 'An' },
+  { path: '/practice/1', press: ['Show answer'], listen: 'Listen to the answer', word: 'An' },
+  { path: '/interview/1', press: ['Finish answering'], listen: 'Listen to the model answer', word: 'An' },
+];
+
+for (const { path, press, listen, word } of ANSWERS) {
+  test(`listening highlights the word being read on ${path}`, async ({ page }) => {
+    const errors = collectErrors(page);
+    // Stands in for the browser's voice: it reports its first word and then waits.
+    await page.addInitScript(() => {
+      window.speechSynthesis.speak = (each) =>
+        each.onboundary?.(new SpeechSynthesisEvent('boundary', { utterance: each, name: 'word', charIndex: 0 }));
+    });
+    const highlighted = () => page.evaluate(() => Array.from(CSS.highlights.get('reading-word') ?? []).join(''));
+    await page.goto(path);
+    for (const name of press) {
+      await page.getByRole('button', { name }).first().click();
+    }
+    await page.getByRole('button', { name: listen }).click();
+
+    await expect.poll(highlighted).toBe(word);
+    await expect(page.locator('.is-being-read')).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    await page.getByRole('button', { name: /^Stop listening/ }).click();
+    await expect(page.locator('.is-being-read')).toHaveCount(0);
+    expect(await highlighted()).toBe('');
+    expect(errors).toEqual([]);
+  });
+}

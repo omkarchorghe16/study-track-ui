@@ -16,7 +16,7 @@ describe('layOutDiagram', () => {
 
     expect(diagram.arrows[0].path).toMatch(/^M[\d.]+ [\d.]+L/);
     expect(diagram.arrows[2].path).toMatch(/H[\d.]+V[\d.]+H/);
-    expect(diagram.arrows[2].says).toBe('C → A: starts again');
+    expect(diagram.arrows[2].says).toBe('C to A: starts again');
     expect(diagram.arrows[2].label!.x).toBeLessThan(diagram.width);
   });
 
