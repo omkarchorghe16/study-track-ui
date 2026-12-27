@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AiControls,
   AiPrompt,
   AnswerReport,
   ContentSubtopic,
@@ -13,10 +12,10 @@ import {
 } from '../models/admin.models';
 
 const CATALOG_URL = '/api/v1/admin/catalog';
-const AI_URL = '/api/v1/admin/ai';
+const PROMPTS_URL = '/api/v1/admin/ai/prompts';
 const REPORTS_URL = '/api/v1/admin/reports';
 
-/** Admin-only calls: catalog content, AI switches and reported answers. */
+/** Admin-only calls: catalog content, AI prompts and reported answers. */
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -73,28 +72,12 @@ export class AdminService {
     return this.http.delete<void>(`${CATALOG_URL}/subtopics/${id}`);
   }
 
-  readAiControls(): Observable<AiControls> {
-    return this.http.get<AiControls>(AI_URL);
-  }
-
-  setAiFeature(feature: string, enabled: boolean): Observable<void> {
-    return this.http.put<void>(`${AI_URL}/features/${feature}`, { enabled });
-  }
-
-  setTopicAi(topicId: number, enabled: boolean): Observable<void> {
-    return this.http.put<void>(`${AI_URL}/topics/${topicId}`, { enabled });
-  }
-
-  setDailyLimit(dailyLimit: number): Observable<void> {
-    return this.http.put<void>(`${AI_URL}/daily-limit`, { dailyLimit });
-  }
-
   listAiPrompts(): Observable<AiPrompt[]> {
-    return this.http.get<AiPrompt[]>(`${AI_URL}/prompts`);
+    return this.http.get<AiPrompt[]>(PROMPTS_URL);
   }
 
   updateAiPrompt(key: string, content: string): Observable<AiPrompt> {
-    return this.http.put<AiPrompt>(`${AI_URL}/prompts/${key}`, { content });
+    return this.http.put<AiPrompt>(`${PROMPTS_URL}/${key}`, { content });
   }
 
   listReports(): Observable<AnswerReport[]> {

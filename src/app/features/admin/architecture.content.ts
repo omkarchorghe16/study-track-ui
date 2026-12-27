@@ -42,17 +42,15 @@ export const FLOW_ARROWS: DiagramArrow[] = [
 
 export const AI_BOXES: DiagramBox[] = [
   { x: 10, y: 10, width: 150, title: 'AI is asked', note: 'by a button or import' },
-  { x: 210, y: 10, width: 150, title: 'Switched on?', note: 'Admin, Settings' },
-  { x: 410, y: 10, width: 150, title: 'Under the limit?', note: 'calls per day' },
-  { x: 610, y: 10, width: 150, title: 'Providers in turn', note: 'until one answers' },
-  { x: 810, y: 10, width: 140, title: 'Saved', note: 'or an error shown' },
+  { x: 270, y: 10, width: 150, title: 'Switched on?', note: 'Settings' },
+  { x: 530, y: 10, width: 150, title: 'Providers in turn', note: 'until one answers' },
+  { x: 790, y: 10, width: 160, title: 'Saved', note: 'or an error shown' },
 ];
 
 export const AI_ARROWS: DiagramArrow[] = [
-  { path: 'M160 40H210', says: 'First the API checks that the feature is switched on.' },
-  { path: 'M360 40H410', says: 'Then that the daily limit is not used up.' },
-  { path: 'M560 40H610', says: 'Then it tries the providers that are on until one answers.' },
-  { path: 'M760 40H810', says: 'The answer is saved, or an error is shown.' },
+  { path: 'M160 40H270', says: 'First the API checks that AI is switched on in Settings.' },
+  { path: 'M420 40H530', says: 'Then it tries the providers that are on until one answers.' },
+  { path: 'M680 40H790', says: 'The answer is saved, or an error is shown.' },
 ];
 
 export const ENVIRONMENTS = [
@@ -83,9 +81,9 @@ export const RULES = [
   {
     rule: 'Subtopic explanations',
     today:
-      'Written once by the AI when a learner asks, following the prompt under Admin, AI prompts, then shared by everyone. An admin can rewrite one.',
+      'Written once by the AI when a learner asks, following the prompt under Admin, AI prompts, then shared by everyone. It is written in the background, so you can leave the page. An admin can rewrite one.',
   },
-  { rule: 'AI limits', today: 'Each feature can be switched off; calls per day are limited (300 unless changed).' },
+  { rule: 'AI limits', today: 'Those of the providers, and 30 chat messages in 24 hours.' },
   { rule: 'Marking an item done', today: 'Flashcards: three “Good” or “Easy” ratings in a row.' },
   { rule: 'Users and login', today: 'One user and no login, so whoever opens the app is that user.' },
 ];

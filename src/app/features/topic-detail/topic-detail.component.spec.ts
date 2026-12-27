@@ -287,7 +287,7 @@ describe('TopicDetailComponent', () => {
     await page.answer('GET', '/topics/2', topic);
     expect(page.requests('GET', '/topics/2/lesson')).toHaveLength(0);
     await page.answer('GET', '/topics/2/subtopics', tree);
-    const asked = await page.answer('GET', '/topics/2/lesson', null);
+    const asked = await page.answer('GET', '/topics/2/lesson', { state: 'NONE' });
 
     expect(asked.request.params.get('subtopicId')).toBe('5');
     expect(page.control('Subtopics').getAttribute('aria-pressed')).toBe('true');
@@ -300,7 +300,7 @@ describe('TopicDetailComponent', () => {
   it('shows the whole topic when no subtopic is picked', async () => {
     const page = await openPage(TopicDetailComponent, { id: '2' });
     await answerTopic(page);
-    const asked = await page.answer('GET', '/topics/2/lesson', null);
+    const asked = await page.answer('GET', '/topics/2/lesson', { state: 'NONE' });
 
     expect(asked.request.params.has('subtopicId')).toBe(false);
     expect(page.find('Explain with AI: Java')).toBeDefined();

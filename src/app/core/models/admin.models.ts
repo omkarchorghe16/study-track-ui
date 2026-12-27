@@ -74,14 +74,6 @@ export interface SyncResult {
   skipped: number;
 }
 
-/** GET /api/v1/admin/ai */
-export interface AiControls {
-  features: { feature: string; label: string; enabled: boolean }[];
-  dailyLimit: number;
-  usedToday: number;
-  topics: { topicId: number; name: string; aiEnabled: boolean }[];
-}
-
 /** GET /api/v1/admin/ai/prompts: instructions to the AI that an admin can change. */
 export interface AiPrompt {
   key: string;

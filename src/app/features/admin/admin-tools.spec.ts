@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AddRolesDialogComponent } from './add-roles-dialog.component';
-import { AiControlsComponent } from './ai-controls.component';
 import { ToastService } from '../../core/services/toast.service';
 import { CatalogQuestionsComponent } from './catalog-questions.component';
 import { CatalogRolesComponent } from './catalog-roles.component';
@@ -24,30 +23,6 @@ describe('admin tools', () => {
   });
 
   afterEach(() => http.verify());
-
-  it('switches an AI feature off and reads the settings again', () => {
-    const controls = {
-      features: [{ feature: 'CHAT', label: 'AI chat', enabled: true }],
-      dailyLimit: 300,
-      usedToday: 2,
-      topics: [{ topicId: 4, name: 'Core Java', aiEnabled: true }],
-    };
-    const fixture = TestBed.createComponent(AiControlsComponent);
-    http.expectOne('/api/v1/admin/ai').flush(controls);
-    fixture.detectChanges();
-
-    const page = fixture.nativeElement as HTMLElement;
-    const [feature, topic] = Array.from(page.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    feature.click();
-    const change = http.expectOne('/api/v1/admin/ai/features/CHAT');
-    expect(change.request.body).toEqual({ enabled: false });
-    change.flush(null);
-    http.expectOne('/api/v1/admin/ai').flush(controls);
-
-    topic.click();
-    http.expectOne('/api/v1/admin/ai/topics/4').flush(null);
-    http.expectOne('/api/v1/admin/ai').flush(controls);
-  });
 
   const visibility = '/api/v1/admin/catalog/visibility';
   const question = { id: 7, question: 'Why?', answer: 'Because.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true };

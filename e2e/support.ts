@@ -109,7 +109,7 @@ const READS: [RegExp, unknown][] = [
   [/\/documents\/1\/file$/, Buffer.from(SAMPLE_DOCX, 'base64')],
   [/\/topics$/, [topic]],
   [/\/topics\/1$/, topic],
-  [/\/topics\/1\/lesson$/, lesson],
+  [/\/topics\/1\/lesson$/, { state: 'READY', lesson }],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
   [/\/topics\/1\/items$/, page([summary])],
   [/\/topics\/1\/items\/subtopic-ids$/, [1]],

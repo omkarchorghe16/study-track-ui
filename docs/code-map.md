@@ -31,7 +31,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | Service | Calls |
 |---|---|
 | `admin-access` | none (whether the user is an admin, through `users`) |
-| `admin` | `/admin/catalog/subtopics`, `/questions`, `/drafts/pending`, `/drafts/approve`, `/tracks/approve`, `/topics/approve`, `/admin/ai`, `/admin/ai/prompts`, `/admin/reports` |
+| `admin` | `/admin/catalog/subtopics`, `/questions`, `/drafts/pending`, `/drafts/approve`, `/tracks/approve`, `/topics/approve`, `/admin/ai/prompts`, `/admin/reports` |
 | `catalog-drafts` | `/admin/catalog/subtopics/{id}/drafts`, `/questions/preview`, `/questions/import`, `/topics/{id}/coverage`, `/questions/extract`, `/subtopics/missing`, `/import-prompt` |
 | `catalog` | `/catalog/*`, `/admin/catalog/import`, `/documents/preview`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
 | `discussions` | `/discussions` |

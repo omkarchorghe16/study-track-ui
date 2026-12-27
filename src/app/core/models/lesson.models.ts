@@ -25,7 +25,7 @@ export interface LessonContent {
   sections: LessonSection[];
 }
 
-/** GET and POST /api/v1/topics/{id}/lesson; without `subtopicId` it is about the topic as a whole. */
+/** Without `subtopicId` it is about the topic as a whole. */
 export interface Lesson {
   topicId: number;
   subtopicId?: number | null;
@@ -33,4 +33,15 @@ export interface Lesson {
   provider: string;
   model: string;
   updatedAt: string;
+}
+
+/** NONE: not written yet. FAILED: the last try failed. */
+export type LessonState = 'NONE' | 'WRITING' | 'READY' | 'FAILED';
+
+/** GET and POST /api/v1/topics/{id}/lesson. A saved lesson is there in every state, also while it is written again. */
+export interface LessonStatus {
+  state: LessonState;
+  lesson?: Lesson | null;
+  /** Why it FAILED. */
+  problem?: string | null;
 }

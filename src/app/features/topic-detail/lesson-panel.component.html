@@ -4,30 +4,36 @@
   <p class="skeleton" role="status">Loading the explanation…</p>
 } @else {
   @if (busy() === 'writing') {
-    <div class="actions-row">
-      <p class="text-muted by" role="status">
-        <span aria-hidden="true">✨</span> The AI is writing. This can take up to a minute; the answer is then saved.
-      </p>
-      <button type="button" class="btn btn-small" (click)="stop()">Stop</button>
-    </div>
+    <p class="text-muted by" role="status">
+      <span aria-hidden="true">✨</span> The AI is writing. This can take a few minutes. You can open another page meanwhile; the answer
+      will be here when you come back.
+    </p>
   } @else if (writeError()) {
     <p class="form-error" role="alert">{{ writeError() }}</p>
   }
   @if (lesson(); as current) {
-    @if (!busy()) {
-      <div class="actions-row">
-        <span class="text-muted by">AI · {{ current.model }} · {{ current.updatedAt | date: 'mediumDate' }}</span>
-        @if (isAdmin()) {
-          <button type="button" class="btn btn-small" [attr.aria-label]="'Rewrite the explanation of ' + name()" (click)="write(true)">
-            Rewrite
-          </button>
-        }
-      </div>
-    }
+    <div class="actions-row">
+      <span class="text-muted by">AI · {{ current.model }} · {{ current.updatedAt | date: 'mediumDate' }}</span>
+      @if (speechService.supported) {
+        <button
+          type="button"
+          class="btn btn-small"
+          [attr.aria-label]="(listening() ? 'Stop listening to the explanation of ' : 'Listen to the explanation of ') + name()"
+          (click)="toggleListen(current)"
+        >
+          <span aria-hidden="true">{{ listening() ? '■' : '▶' }}</span> {{ listening() ? 'Stop' : 'Listen' }}
+        </button>
+      }
+      @if (isAdmin() && !busy()) {
+        <button type="button" class="btn btn-small" [attr.aria-label]="'Rewrite the explanation of ' + name()" (click)="write(true)">
+          Rewrite
+        </button>
+      }
+    </div>
     <app-lesson-view [content]="current.content" />
   } @else if (!busy()) {
     <div class="empty-state">
-      <p>No explanation yet. The AI writes it once: theory, an example, differences and a diagram where they help.</p>
+      <p>No explanation yet. The AI writes it once, from the basics up to architect level, with examples, comparisons and diagrams.</p>
       <button type="button" class="btn btn-primary" [attr.aria-label]="'Explain with AI: ' + name()" (click)="write(false)">
         <span aria-hidden="true">✨</span> Explain with AI
       </button>

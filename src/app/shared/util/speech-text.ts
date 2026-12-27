@@ -1,4 +1,5 @@
 import { ExplanationContent } from '../../core/models/explanation.models';
+import { LessonContent } from '../../core/models/lesson.models';
 
 const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, br, div, tr';
 const MAX_CHUNK_LENGTH = 220;
@@ -65,7 +66,7 @@ export function explanationToSpeakableText(content: ExplanationContent): string 
   }
   if (content.comparison?.rows.length) {
     const { title, headers, rows } = content.comparison;
-    parts.push(title, ...rows.map((row) => row.map((cell, index) => (index ? `${headers[index]}: ${cell}` : cell)).join(', ')));
+    parts.push(title, ...rowsToSpeak(headers, rows));
   }
   if (content.howItWorks.length) {
     parts.push('How it works.', ...content.howItWorks.map((step, index) => `Step ${index + 1}. ${asSentence(step.title)} ${step.detail}`));
@@ -87,6 +88,28 @@ export function explanationToSpeakableText(content: ExplanationContent): string 
   if (content.interviewTip) {
     parts.push('Interview tip.', content.interviewTip);
   }
+  return joinSentences(parts);
+}
+
+/** A lesson as text for a speech voice, section by section. Code is left out; a diagram is read arrow by arrow. */
+export function lessonToSpeakableText(content: LessonContent): string {
+  return joinSentences(
+    content.sections.flatMap((section) => [
+      section.title,
+      ...section.text.split(/\n+/),
+      ...section.items.map((item, index) => (section.kind === 'STEPS' ? `Step ${index + 1}. ${item}` : item)),
+      ...rowsToSpeak(section.headers, section.rows),
+      ...section.arrows.map(({ from, to, label }) => (label ? `${from} to ${to}: ${label}` : `${from} to ${to}`)),
+    ]),
+  );
+}
+
+/** Each row as its first cell, then the other cells with their headers. */
+function rowsToSpeak(headers: string[], rows: string[][]): string[] {
+  return rows.map((row) => row.map((cell, index) => (index ? `${headers[index]}: ${cell}` : cell)).join(', '));
+}
+
+function joinSentences(parts: string[]): string {
   return parts
     .filter((part) => part.trim().length > 0)
     .map(asSentence)

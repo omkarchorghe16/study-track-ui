@@ -127,6 +127,8 @@ sequenceDiagram
 - **A lesson explains a subtopic before its questions** (`LessonPanelComponent`). It is saved and shared like an explanation,
   but written as a list of sections, because an admin's prompt decides what they are. The API fixes the kinds of section, and
   `LessonViewComponent` draws each. The AI gives a diagram as arrows only; `lesson-diagram.ts` places the boxes.
+- **A lesson is written in the background.** `POST` only starts it, and the panel asks for the state every 3 s while it is
+  open. The writing goes on when the page is left, so the answer is there on coming back.
 - **Reading aloud uses the browser** (`SpeechService`, Web Speech API): free, nothing is sent anywhere. Code is skipped,
   and the icon is hidden where speech is missing. Leaving the page or starting another answer stops it.
 - **Keys stay on the server.** The Settings page only says whether each provider's key is set.
