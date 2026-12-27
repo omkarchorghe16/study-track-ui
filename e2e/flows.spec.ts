@@ -209,7 +209,8 @@ test('one question shows at a time, and ticking it moves to the next', async ({ 
   await page.goto('/topics/1?view=questions');
   await expect(page.getByRole('button', { name: 'What comes next?' })).toBeHidden();
 
-  await page.getByRole('checkbox', { name: 'Mark What is a sample? as completed' }).check();
+  // Not check(): the question, and its checkbox, are gone as soon as it is ticked.
+  await page.getByRole('checkbox', { name: 'Mark What is a sample? as completed' }).click();
 
   await expect(page.getByRole('button', { name: 'What comes next?', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'step');
