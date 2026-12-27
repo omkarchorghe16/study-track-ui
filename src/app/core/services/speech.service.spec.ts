@@ -15,6 +15,7 @@ describe('SpeechService', () => {
   const marked = () => Array.from(document.querySelectorAll(`.${READING_CLASS}`), (each) => each.textContent);
 
   beforeEach(() => {
+    localStorage.clear();
     voice = stubVoice();
     speech = TestBed.inject(SpeechService);
   });
@@ -89,6 +90,51 @@ describe('SpeechService', () => {
     answer.children[1].firstChild!.nodeValue = 'Another question';
     await Promise.resolve();
     expect(speech.source()).toBeNull();
+  });
+
+  it('pauses with its place marked, and goes on with that piece', () => {
+    const answer = add('<p>One</p><p>Two</p>');
+    speech.read(answer);
+    voice.spoken[0].onend();
+    speech.pause();
+    voice.spoken[1].onend();
+    expect([speech.paused(), speech.source(), marked()]).toEqual([true, answer, ['Two']]);
+    expect(voice.spoken).toHaveLength(2);
+
+    speech.resume();
+    expect(speech.paused()).toBe(false);
+    expect(voice.spoken[2].text).toBe('Two.');
+
+    speech.pause();
+    speech.read(add('<p>Other</p>'));
+    expect(speech.paused()).toBe(false);
+  });
+
+  it('repeats the piece at a new speed, waits with it while paused, and remembers it', () => {
+    speech.read(add('<p>One</p>'));
+    speech.setSpeed(1.5);
+    expect(voice.spoken.map((each) => [each.text, each.rate])).toEqual([
+      ['One.', 1],
+      ['One.', 1.5],
+    ]);
+    speech.pause();
+    speech.setSpeed(1.25);
+    expect(voice.spoken).toHaveLength(2);
+
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(SpeechService).speed()).toBe(1.25);
+  });
+
+  it('scrolls the part of the page that scrolls by itself', () => {
+    const area = add('<p>Below</p>');
+    area.style.overflowY = 'auto';
+    Object.defineProperties(area, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
+    area.getBoundingClientRect = () => ({ top: 100, bottom: 400, height: 300 }) as DOMRect;
+    area.children[0].getBoundingClientRect = () => ({ top: 600, bottom: 620, height: 20 }) as DOMRect;
+    const scrolled = (area.scrollBy = vi.fn());
+
+    speech.read(area.children[0].parentElement!);
+    expect(scrolled).toHaveBeenCalledWith({ top: 360 });
   });
 
   it('scrolls to what is read only when it is out of view', () => {

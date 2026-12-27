@@ -23,7 +23,32 @@ export const POLL_MS = 3000;
   templateUrl: './lesson-panel.component.html',
   styles: `
     .actions-row {
-      margin-bottom: var(--space-4);
+      margin-bottom: var(--space-2);
+    }
+    /* While it is read, its controls stay in view. */
+    .actions-row:has(app-listen-button.active) {
+      position: sticky;
+      top: calc(var(--sticky-top) - var(--space-1));
+      z-index: 2;
+      padding: var(--space-1) 0;
+      background: var(--panel);
+    }
+    /* On a wide window the words scroll under their buttons. */
+    @media (min-width: 821px) {
+      :host {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .words {
+        flex: 1;
+        min-height: 0;
+        margin: 0 calc(-1 * var(--space-4));
+        padding: var(--space-3) var(--space-4);
+        border-top: 1px solid var(--border);
+        overflow: auto;
+      }
     }
     .by {
       margin-right: auto;

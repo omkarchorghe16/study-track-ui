@@ -291,7 +291,7 @@ describe('TopicDetailComponent', () => {
 
     expect(asked.request.params.get('subtopicId')).toBe('5');
     expect(page.control('Subtopics').getAttribute('aria-pressed')).toBe('true');
-    expect(page.element.querySelector('#items-heading')!.textContent).toBe('Collections');
+    expect(page.element.querySelector('#items-heading')!.textContent!.trim()).toBe('Collections');
     expect(page.find('Search YouTube for Java Collections (opens in a new tab)')).toBeDefined();
     expect(page.find('Explain with AI: Collections')).toBeDefined();
     expect(page.element.querySelector('form.filters')).toBeNull();
@@ -304,6 +304,27 @@ describe('TopicDetailComponent', () => {
 
     expect(asked.request.params.has('subtopicId')).toBe(false);
     expect(page.find('Explain with AI: Java')).toBeDefined();
+  });
+
+  it('goes to the next subtopic of the menu, whatever its depth, until the last', async () => {
+    const page = await openPage(TopicDetailComponent, { id: '2' });
+    const node = (id: number, name: string, children: object[] = []) => ({ ...tree[0], id, name, children });
+    await page.answer('GET', '/topics/2', topic);
+    await page.answer('GET', '/topics/2/subtopics', [node(5, 'Collections', [node(6, 'Maps')]), node(8, 'Threads')]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(page.element.querySelector('.all-items')!.textContent!.trim()).toBe('Java');
+
+    for (const [name, id] of [
+      ['Collections', 5],
+      ['Maps', 6],
+      ['Threads', 8],
+    ]) {
+      await page.click(`Next subtopic: ${name}`);
+      expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { subtopic: id } }));
+      page.fixture.componentRef.setInput('subtopic', id);
+      await page.settle();
+    }
+    expect(page.control('Next subtopic').disabled).toBe(true);
   });
 
   it('keeps the chosen view in the address', async () => {

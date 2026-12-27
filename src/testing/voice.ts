@@ -1,6 +1,7 @@
 /** One piece of text given to the browser's voice; a test says what the voice reports about it. */
 export interface Spoken {
   text: string;
+  rate: number;
   onend: () => void;
   onerror: () => void;
   onboundary: (event: { name: string; charIndex: number; charLength?: number }) => void;

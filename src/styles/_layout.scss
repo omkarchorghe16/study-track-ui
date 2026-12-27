@@ -2,6 +2,15 @@
 .app-shell {
   min-height: 100vh;
 }
+/* Where something that stays in view while the page scrolls stops: on a phone, under the menu bar. */
+:root {
+  --sticky-top: var(--space-1);
+}
+@media (max-width: 620px) {
+  :root {
+    --sticky-top: 58px;
+  }
+}
 .page-shell {
   padding: 12px 0 40px;
 }

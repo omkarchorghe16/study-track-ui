@@ -55,7 +55,7 @@ flowchart TD
 - `core` does not import from `features`, and from `shared` only helpers without state of the app (`reading-text.ts`, `reading-highlight.ts`).
 - State a page owns is in its signals. State that outlives a page is in a root service: `QuestionWriterService` (AI
   question writing), `WritingStatusService` (roles being written), `FocusTimerService`, `StudyTimeService`, `ThemeService`.
-- Browser storage holds display choices only (theme, text size, menu and widget layout), never study data.
+- Browser storage holds display choices only (theme, text size, reading speed, menu and widget layout), never study data.
 
 ## What happens to a call
 

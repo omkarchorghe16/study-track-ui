@@ -21,7 +21,9 @@
         </button>
       }
     </div>
-    <div #words><app-lesson-view [content]="current.content" /></div>
+    <div #words class="words" role="region" tabindex="0" [attr.aria-label]="'Explanation of ' + name()">
+      <app-lesson-view [content]="current.content" />
+    </div>
   } @else if (!busy()) {
     <div class="empty-state">
       <p>No explanation yet. The AI writes it once, from the basics up to architect level, with examples, comparisons and diagrams.</p>

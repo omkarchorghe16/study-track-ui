@@ -154,6 +154,10 @@ describe('LessonPanelComponent', () => {
     voice.spoken[0].onend();
     expect(page.element.querySelector('.is-being-read')!.textContent).toBe('Keys and values.');
     const speech = TestBed.inject(SpeechService);
+    await page.click('Pause reading the explanation of Maps');
+    expect(speech.paused()).toBe(true);
+    await page.click('Resume reading the explanation of Maps');
+    expect(speech.paused()).toBe(false);
     await page.click('Stop listening to the explanation of Maps');
     expect(speech.source()).toBeNull();
 

@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, input, output, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject, input, output, signal } from '@angular/core';
 import { SubtopicNode } from '../../../core/models/subtopic.models';
+import { scrollAreaOf, scrollNeeded } from '../../util/scroll-within';
 
 /** A topic's subtopic tree as nested lists, for reading. The parent page is told which one is selected. */
 @Component({
@@ -151,6 +152,23 @@ export class SubtopicTreeComponent {
   /** The subtopic the user is reading in right now, when that differs from the one picked. */
   readonly currentId = input<number | null>(null);
   readonly selected = output<number>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // Next can pick a subtopic further down than the menu shows. Only the menu scrolls, never the page.
+    afterRenderEffect(() => {
+      if (this.selectedId() === null) {
+        return;
+      }
+      const row = this.host.nativeElement.querySelector('.tree-row.selected');
+      const area = row && scrollAreaOf(row);
+      if (area) {
+        const { top, bottom } = area.getBoundingClientRect();
+        area.scrollTop += scrollNeeded(row.getBoundingClientRect(), top, bottom, 0);
+      }
+    });
+  }
 
   private readonly collapsedIds = signal<ReadonlySet<number>>(new Set());
 

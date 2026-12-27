@@ -470,6 +470,89 @@ test('an admin changes the prompt for subtopics in a popup', async ({ page }) =>
   await expect(page.getByText('Prompt saved.')).toBeVisible();
 });
 
+test('a long explanation scrolls inside its card, with the reading controls and Next in view', async ({ page }) => {
+  const part = {
+    title: '',
+    kind: 'TEXT',
+    text: 'A long part. '.repeat(30),
+    items: [],
+    headers: [],
+    rows: [],
+    language: '',
+    code: '',
+    arrows: [],
+  };
+  const lesson = { topicId: 1, provider: 'GROQ', model: 'sample-model', updatedAt: '2026-01-15T10:00:00Z' };
+  await page.route('**/topics/1/lesson*', (route) =>
+    route.fulfill({ json: { state: 'READY', lesson: { ...lesson, content: { sections: Array(20).fill(part) } } } }),
+  );
+  await page.addInitScript(() => (window.speechSynthesis.speak = () => undefined));
+  await page.goto('/topics/1');
+  await page.getByRole('button', { name: /^Listen to the explanation/ }).click();
+  const words = page.getByRole('region', { name: /^Explanation of/ });
+  await words.evaluate((each) => each.scrollTo({ top: each.scrollHeight }));
+
+  expect(await words.evaluate((each) => each.scrollTop)).toBeGreaterThan(500);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  await page.getByRole('button', { name: /^Pause reading/ }).click();
+  await expect(page.getByRole('button', { name: /^Resume reading/ })).toBeInViewport();
+  await page.getByRole('combobox', { name: 'Reading speed' }).selectOption('1.5');
+  await page.getByRole('button', { name: 'Next subtopic: Sample subtopic' }).click();
+  await expect(page).toHaveURL(/subtopic=1/);
+  await expect(page.getByRole('button', { name: 'Next subtopic' })).toBeDisabled();
+});
+
+for (const width of [1280, 390]) {
+  test(`the reading controls stay in view down a long answer, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const long = '<p>Many words about it. </p>'.repeat(80);
+    const about = { provider: 'GROQ', model: 'sample-model', updatedAt: '2026-01-15T10:00:00Z' };
+    const explanation = {
+      summary: 'Many words. '.repeat(400),
+      analogy: '',
+      keyPoints: ['The end'],
+      howItWorks: [],
+      example: { title: '', language: '', code: '', explanation: '' },
+      realWorldExample: { title: '', scenario: '', howItApplies: '' },
+      commonMistakes: [],
+      interviewTip: '',
+    };
+    const section = {
+      title: '',
+      kind: 'LIST',
+      text: '',
+      items: Array(80).fill('Words'),
+      headers: [],
+      rows: [],
+      language: '',
+      code: '',
+      arrows: [],
+    };
+    await page.route('**/topics/1/lesson*', (route) =>
+      route.fulfill({ json: { state: 'READY', lesson: { ...about, topicId: 1, content: { sections: [section] } } } }),
+    );
+    await page.route('**/items/1/explanation', (route) => route.fulfill({ json: { ...about, questionId: 1, content: explanation } }));
+    await page.route('**/api/v1/items/1', (route) => route.fulfill({ json: { id: 1, answerHtml: long } }));
+    await page.addInitScript(() => (window.speechSynthesis.speak = () => undefined));
+
+    const staysInView = async (listen: RegExp, end: string) => {
+      await page.getByRole('button', { name: listen }).click();
+      await page.locator(end).last().scrollIntoViewIfNeeded();
+      // A click fails when something covers the button.
+      const pause = page.getByRole('button', { name: /^Pause reading/ });
+      await expect(pause).toBeInViewport({ ratio: 1 });
+      await pause.click();
+      await page.getByRole('button', { name: /^Stop listening/ }).click();
+    };
+    await page.goto('/topics/1');
+    await staysInView(/^Listen to the explanation/, 'app-lesson-view li');
+    await page.goto('/topics/1?view=questions');
+    await page.getByRole('button', { name: 'AI answer: What is a sample?' }).click();
+    await staysInView(/^Listen to the answer/, '.answer > app-rich-content p');
+    await staysInView(/^Listen to the detailed explanation/, 'app-explanation-view li');
+  });
+}
+
 /** Each screen with an answer, and what to press until the answer shows. */
 const ANSWERS: { path: string; press: (string | RegExp)[]; listen: string; word: string }[] = [
   { path: '/topics/1', press: [], listen: 'Listen to the explanation of Sample topic', word: 'In' },

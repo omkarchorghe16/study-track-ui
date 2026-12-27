@@ -1,11 +1,12 @@
 import { ReadingChunk } from './reading-text';
+import { scrollAreaOf, scrollNeeded } from './scroll-within';
 
 /** Styled in src/styles/_reading.scss. */
 export const SENTENCE_HIGHLIGHT = 'reading-sentence';
 export const WORD_HIGHLIGHT = 'reading-word';
 export const READING_CLASS = 'is-being-read';
-/** Room kept free above and below what is being read. */
-const EDGE_PIXELS = 70;
+/** Room kept free above and below what is being read, for the bars that stay on top. */
+const EDGE_PIXELS = 100;
 
 /**
  * Shows the place being read: marks its paragraph, list item or row, highlights the sentence and the current word, and
@@ -60,13 +61,24 @@ export class ReadingHighlight {
     return ranges;
   }
 
-  /** A paragraph longer than the window is followed sentence by sentence. */
+  /** A paragraph longer than what is seen at once is followed sentence by sentence. */
   private bringIntoView(element: Element, ranges: Range[]): void {
-    const room = globalThis.innerHeight - 2 * EDGE_PIXELS;
+    const area = scrollAreaOf(element);
+    const seen = area?.getBoundingClientRect() ?? { top: 0, bottom: globalThis.innerHeight };
     const whole = element.getBoundingClientRect();
-    const box = whole.height > room ? ranges[0]?.getBoundingClientRect?.() : whole;
-    if (box && (box.top < EDGE_PIXELS || box.bottom > globalThis.innerHeight - EDGE_PIXELS)) {
-      globalThis.scrollBy({ top: box.top - (globalThis.innerHeight - box.height) / 2 });
+    const tooLong = whole.height > seen.bottom - seen.top - 2 * EDGE_PIXELS;
+    const box = tooLong ? ranges[0]?.getBoundingClientRect?.() : whole;
+    if (!box) {
+      return;
+    }
+    const inside = scrollNeeded(box, seen.top, seen.bottom, EDGE_PIXELS);
+    if (inside) {
+      (area ?? globalThis).scrollBy({ top: inside });
+    }
+    // On a low window the part that scrolls can itself be out of view.
+    const inWindow = area ? scrollNeeded({ top: box.top - inside, bottom: box.bottom - inside }, 0, globalThis.innerHeight, 0) : 0;
+    if (inWindow) {
+      globalThis.scrollBy({ top: inWindow });
     }
   }
 }

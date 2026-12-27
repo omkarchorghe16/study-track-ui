@@ -50,7 +50,7 @@
 .answer {
   position: relative;
   margin-top: 10px;
-  padding: 10px 44px 10px 14px;
+  padding: 10px 14px;
   border-radius: 7px;
   background: var(--sunken);
   min-width: 0;
@@ -70,9 +70,8 @@
   margin-right: 2px;
 }
 .listen-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  float: right;
+  margin: 0 0 var(--space-1) var(--space-2);
 }
 .item-top app-youtube-link {
   margin-top: -3px;

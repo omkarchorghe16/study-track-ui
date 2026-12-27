@@ -1,5 +1,5 @@
 <app-shell>
-  <section class="page-shell">
+  <section class="page-shell topic-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/topics">Topics</a><span aria-hidden="true">›</span><span>{{ topic()?.name ?? '…' }}</span>
       @if (selectedSubtopic(); as subtopic) {
@@ -14,7 +14,9 @@
             <app-youtube-link [query]="current.name" />
           }
         </div>
-        <p>{{ topic()?.description || 'Open a subtopic to study it.' }}</p>
+        @if (topic()?.description; as description) {
+          <p>{{ description }}</p>
+        }
       </div>
       @if (topic(); as current) {
         <div class="actions-row header-actions">
@@ -97,7 +99,7 @@
             (click)="showAllItems()"
           >
             @if (view() === 'subtopics') {
-              Whole topic
+              {{ topic()?.name ?? 'Topic' }}
             } @else {
               {{ store.matchingSubtopicIds() ? 'All questions found' : 'All questions · ' + (topic()?.itemCount ?? 0) }}
             }
@@ -123,9 +125,23 @@
 
       <section class="card items-pane" aria-labelledby="items-heading">
         <div class="title-row subtopic-title">
-          <h2 id="items-heading">{{ currentSubtopic()?.name ?? (view() === 'questions' ? 'All questions' : 'The whole topic') }}</h2>
+          <h2 id="items-heading">
+            {{ currentSubtopic()?.name ?? (view() === 'questions' ? 'All questions' : (topic()?.name ?? 'Topic')) }}
+          </h2>
           @if (subtopicSearch(); as search) {
             <app-youtube-link [query]="search" />
+          }
+          @if (tree().length) {
+            <button
+              type="button"
+              class="btn btn-small next-subtopic"
+              [disabled]="!nextSubtopic()"
+              [attr.aria-label]="nextSubtopic() ? 'Next subtopic: ' + nextSubtopic()!.name : 'Next subtopic'"
+              [title]="nextSubtopic()?.name ?? 'This is the last subtopic'"
+              (click)="selectSubtopic(nextSubtopic()!.id)"
+            >
+              Next <span aria-hidden="true">›</span>
+            </button>
           }
         </div>
         @if (view() === 'subtopics') {

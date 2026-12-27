@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
 import { DIFFICULTIES, ITEM_STATUSES, ItemSummary } from '../../core/models/item.models';
-import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
+import { SubtopicNode, findSubtopicNode, flattenSubtopics } from '../../core/models/subtopic.models';
 import { Topic } from '../../core/models/topic.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
@@ -103,6 +103,11 @@ export class TopicDetailComponent {
   protected readonly currentSubtopic = computed(() => {
     const onScreen = this.view() === 'questions' ? this.store.current()?.subtopicId : undefined;
     return this.selectedSubtopic() ?? (onScreen === undefined ? null : findSubtopicNode(this.tree(), onScreen));
+  });
+  /** The one after it in the menu, whatever its depth; the first when none is named. Null at the end. */
+  protected readonly nextSubtopic = computed(() => {
+    const listed = flattenSubtopics(this.shownTree());
+    return listed[listed.findIndex((each) => each.id === this.currentSubtopic()?.id) + 1] ?? null;
   });
   /** The topic once it is known what is picked in it, so that no other lesson is asked for first. */
   protected readonly lessonTopic = computed(() =>
