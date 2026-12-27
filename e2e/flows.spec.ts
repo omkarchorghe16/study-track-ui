@@ -172,9 +172,19 @@ test('what waits for approval is shown first on both admin pages', async ({ page
   }
 });
 
+test('a search on the topic page narrows the subtopics menu and the questions', async ({ page }) => {
+  await page.goto('/topics/1');
+  await page.route('**/api/v1/topics/1/items/subtopic-ids?*', (route) => route.fulfill({ json: [] }));
+  const listed = page.waitForRequest((request) => request.url().includes('/topics/1/items?') && request.url().includes('search='));
+  await page.getByRole('searchbox', { name: 'Search subtopics and questions' }).fill('nothing here');
+  expect(new URL((await listed).url()).searchParams.get('search')).toBe('nothing here');
+  await expect(page.getByText('No subtopics match.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(page.locator('app-subtopic-tree')).toContainText('Sample subtopic');
+});
+
 test('an answer is marked and saved, and the question can be read aloud', async ({ page }) => {
   await page.goto('/topics/1');
-  await expect(page.getByText('Continue here')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Read the question aloud/ })).toBeVisible();
   await page.getByRole('button', { name: 'What is a sample?', exact: false }).first().click();
   const saved = page.waitForRequest((request) => request.url().endsWith('/items/1/answers'));
@@ -377,4 +387,48 @@ test('a question of your own is started from the topic page', async ({ page }) =
   await page.getByRole('link', { name: 'Add question' }).click();
   await expect(page).toHaveURL(/\/items\/new\?subtopicId=1$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('a to-do list is spoken and saved, and a note can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Stands in for the browser's speech recognition: the test says the words.
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      onresult?: (event: unknown) => void;
+      onend?: () => void;
+      start() {
+        (window as unknown as Record<string, unknown>)['say'] = (transcript: string) =>
+          this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript }], { isFinal: true })] });
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
+  });
+  const say = (text: string) => page.evaluate((words) => (window as unknown as { say(words: string): void }).say(words), text);
+  const sent: unknown[] = [];
+  await page.route(/\/api\/v1\/notes(\/\d+)?$/, (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fallback();
+    }
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: 2, ...route.request().postDataJSON() } });
+  });
+  await page.goto('/notes');
+
+  const lists = page.getByRole('region', { name: 'To-do lists' });
+  await lists.getByLabel('Title of to-do list 1').fill('StudyTrack');
+  const record = lists.getByRole('button', { name: 'Record to-do list 1' });
+  await record.click();
+  await say('Add a timer');
+  await say('Show more charts');
+  await record.click();
+  await expect(record).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => sent.at(-1)).toEqual({ kind: 'TODO', title: 'StudyTrack', body: 'Add a timer\nShow more charts', done: false });
+
+  await page.getByRole('button', { name: 'Copy note 1' }).click();
+  await expect(page.getByText('Copied')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Sample note\nMade-up text.');
 });

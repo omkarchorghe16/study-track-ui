@@ -22,7 +22,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
         <header class="page-header">
           <div>
             <h1>Notes</h1>
-            <p>Your own notes and to-dos, and what you noted on questions.</p>
+            <p>Your own notes and to-do lists, saved as you write, and what you noted on questions.</p>
           </div>
           @if (notes()?.length) {
             <button type="button" class="btn" (click)="download()">Export</button>

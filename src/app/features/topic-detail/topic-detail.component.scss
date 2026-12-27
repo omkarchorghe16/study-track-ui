@@ -98,6 +98,9 @@
   margin: 0;
   flex-wrap: wrap;
 }
+.topic-search {
+  width: 260px;
+}
 .steps {
   display: flex;
   flex-wrap: wrap;
@@ -130,10 +133,6 @@
   margin: 6px 0 0;
   font-size: var(--text-sm);
 }
-.up-next {
-  border-left: 3px solid var(--accent);
-  padding-left: 8px;
-}
 .kind {
   display: flex;
   padding-bottom: 2px;
@@ -146,4 +145,13 @@
 }
 .kind .btn:last-child {
   border-radius: 0 6px 6px 0;
+}
+/* On a phone the search box and buttons go under the title. */
+@media (max-width: 620px) {
+  .page-header {
+    flex-wrap: wrap;
+  }
+  .topic-search {
+    width: 100%;
+  }
 }

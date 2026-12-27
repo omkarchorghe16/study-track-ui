@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { Difficulty, ItemPage, ItemStatus, ItemSummary, StudyItem } from '../../core/models/item.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ItemsService } from '../../core/services/items.service';
@@ -32,8 +32,12 @@ export class TopicQuestionsStore {
   private readonly subtopicId = signal<number | null>(null);
   readonly statusFilter = signal<ItemStatus | null>(null);
   readonly difficultyFilter = signal<Difficulty | null>(null);
-  readonly tagFilter = signal('');
-  readonly filtered = computed(() => !!(this.statusFilter() || this.difficultyFilter() || this.tagFilter()));
+  /** Words looked for in the questions and the names of the subtopics. */
+  readonly search = signal('');
+  /** The subtopics with a question the search finds; null without a search, or when they could not be read. */
+  readonly matchingSubtopicIds = signal<ReadonlySet<number> | null>(null);
+  private matchesRequest?: Subscription;
+  readonly filtered = computed(() => !!(this.statusFilter() || this.difficultyFilter() || this.search().trim()));
   /** Multiple choice questions and written ones are studied separately; written ones first. */
   readonly multipleChoice = signal(false);
 
@@ -46,8 +50,6 @@ export class TopicQuestionsStore {
 
   // ---- The one on screen ----
 
-  /** The question to carry on with, marked in the list. */
-  readonly nextItemId = signal<number | null>(null);
   /** Position, within the loaded page, of the one question on screen. */
   private readonly index = signal(0);
   readonly current = computed(() => {
@@ -78,14 +80,18 @@ export class TopicQuestionsStore {
     inject(DestroyRef).onDestroy(() => {
       this.speechService.stop();
       clearTimeout(this.advanceTimer);
+      this.matchesRequest?.unsubscribe();
     });
   }
 
-  /** Shows the page holding the first question not yet answered, and marks it. */
+  /** Shows the first question not yet answered; with filters or a search, the first one they find. */
   open(topicId: number, subtopicId: number | null): void {
+    if (topicId !== this.topicId()) {
+      this.search.set('');
+    }
     this.topicId.set(topicId);
     this.subtopicId.set(subtopicId);
-    this.nextItemId.set(null);
+    this.loadMatches();
     this.closeQuestion();
     this.index.set(0);
     this.page.set(0);
@@ -99,24 +105,26 @@ export class TopicQuestionsStore {
       this.index.set(position % PAGE_SIZE);
       this.load();
     };
+    if (this.filtered()) {
+      openAt(0);
+      return;
+    }
     this.progressService.findNextItem(topicId, subtopicId, this.multipleChoice()).subscribe({
-      next: (next) => {
-        this.nextItemId.set(next.itemId);
-        openAt(next.position ?? 0);
-      },
+      next: (next) => openAt(next.position ?? 0),
       // Not knowing where to carry on only means starting at the top.
       error: () => openAt(0),
     });
   }
 
   applyFilters(): void {
+    this.loadMatches();
     this.goToPage(0, 0);
   }
 
   clearFilters(): void {
     this.statusFilter.set(null);
     this.difficultyFilter.set(null);
-    this.tagFilter.set('');
+    this.search.set('');
     this.applyFilters();
   }
 
@@ -232,9 +240,6 @@ export class TopicQuestionsStore {
       next: ({ correct, status }) => {
         this.setSaving(item.id, false);
         this.patchItem(item.id, { status, lastAnswerCorrect: correct });
-        if (this.nextItemId() === item.id) {
-          this.nextItemId.set(null);
-        }
         this.progressSaved.next();
         if (correct) {
           this.advanceTimer = setTimeout(() => this.moveOn(item.id), NEXT_AFTER_CORRECT_MS);
@@ -286,6 +291,25 @@ export class TopicQuestionsStore {
 
   // ---- Loading ----
 
+  private loadMatches(): void {
+    this.matchesRequest?.unsubscribe();
+    if (!this.search().trim()) {
+      this.matchingSubtopicIds.set(null);
+      return;
+    }
+    const filters = {
+      search: this.search(),
+      status: this.statusFilter(),
+      difficulty: this.difficultyFilter(),
+      multipleChoice: this.multipleChoice(),
+    };
+    this.matchesRequest = this.itemsService.findMatchingSubtopicIds(this.topicId(), filters).subscribe({
+      next: (ids) => this.matchingSubtopicIds.set(new Set(ids)),
+      // The questions are still found; the menu then stays whole.
+      error: () => this.matchingSubtopicIds.set(null),
+    });
+  }
+
   /** The chosen subtopic's items, or every item of the topic without one. */
   private load(): void {
     this.error.set(null);
@@ -294,7 +318,7 @@ export class TopicQuestionsStore {
     const filters = {
       status: this.statusFilter(),
       difficulty: this.difficultyFilter(),
-      tag: this.tagFilter(),
+      search: this.search(),
       multipleChoice: this.multipleChoice(),
       page: this.page(),
       size: PAGE_SIZE,

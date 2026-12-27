@@ -16,7 +16,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
 | `/saved` | `features/saved/` | items |
-| `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes in square tiles, every line a to-do with its checkbox, saved as written) | notes, items |
+| `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes and to-do lists in square tiles, typed or spoken, every line with its checkbox, saved as written) | notes, dictation, items |
 | `/documents`, `/documents/:id` | `features/documents/` (upload several, one card per file, Rearrange groups them by role and topic; `word-view.component.ts` draws a Word file with `docx-preview` on the reading page, in a new tab) | documents, users |
 | `/practice`, `/practice/:id`, `/interview/:id` | `features/practice/` | practice, topics, subtopics, items, toast |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |
@@ -49,6 +49,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `search` | `/items/search` |
 | `settings` | `/settings/llm`, `/settings/llm/providers`, `/settings/llm/usage` |
 | `speech` | none (browser Web Speech API) |
+| `dictation` | none (browser speech recognition; words only, no sound is kept) |
 | `stats` | `/stats/overview`, `/stats/activity`, `/stats/study-time`, `/study-goal` |
 | `study-time` | none (counts study time and sends it through `stats`) |
 | `subtopics` | `/topics/{id}/subtopics`, `/subtopics` |

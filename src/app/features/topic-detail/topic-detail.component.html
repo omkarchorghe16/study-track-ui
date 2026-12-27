@@ -18,6 +18,17 @@
       </div>
       @if (topic(); as current) {
         <div class="actions-row header-actions">
+          <input
+            type="search"
+            name="search"
+            class="input topic-search"
+            aria-label="Search subtopics and questions"
+            placeholder="Search subtopics and questions"
+            autocomplete="off"
+            maxlength="200"
+            [value]="store.search()"
+            (input)="typed$.next($any($event.target).value)"
+          />
           @if (current.itemCount) {
             <a class="btn btn-primary" [routerLink]="['/study', current.id]">Study flashcards</a>
             <a class="btn" routerLink="/practice" [queryParams]="{ topic: current.id }">Practice test</a>
@@ -65,7 +76,7 @@
             [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
             (click)="showAllItems()"
           >
-            All questions · {{ topic()?.itemCount ?? 0 }}
+            {{ store.matchingSubtopicIds() ? 'All questions found' : 'All questions · ' + (topic()?.itemCount ?? 0) }}
           </button>
           @if (loadingTree() && tree().length === 0) {
             <p class="skeleton" role="status">Loading subtopics…</p>
@@ -73,9 +84,11 @@
             <div class="empty-state">
               <p>No subtopics yet.</p>
             </div>
+          } @else if (shownTree().length === 0) {
+            <p class="text-muted">No subtopics match.</p>
           } @else {
             <app-subtopic-tree
-              [nodes]="tree()"
+              [nodes]="shownTree()"
               [selectedId]="selectedSubtopic()?.id ?? null"
               [currentId]="store.current()?.subtopicId ?? null"
               (selected)="selectSubtopic($event)"
@@ -91,7 +104,7 @@
             <app-youtube-link [query]="search" />
           }
         </div>
-        <form class="filters" (ngSubmit)="store.applyFilters()" aria-label="Filter items">
+        <form class="filters" aria-label="Filter items">
           <label class="field"
             ><span>Status</span>
             <select name="status" [(ngModel)]="store.statusFilter" (ngModelChange)="store.applyFilters()">
@@ -109,10 +122,6 @@
                 <option [ngValue]="difficulty.value">{{ difficulty.label }}</option>
               }
             </select>
-          </label>
-          <label class="field"
-            ><span>Tag</span>
-            <input name="tag" [(ngModel)]="store.tagFilter" placeholder="e.g. jvm" autocomplete="off" />
           </label>
           <div class="kind" role="group" aria-label="Question type">
             <button
@@ -134,12 +143,11 @@
               MCQ
             </button>
           </div>
-          <div class="filter-actions">
-            <button type="submit" class="btn btn-small">Apply</button>
-            @if (store.filtered()) {
+          @if (store.filtered()) {
+            <div class="filter-actions">
               <button type="button" class="btn btn-small" (click)="store.clearFilters()">Clear</button>
-            }
-          </div>
+            </div>
+          }
         </form>
 
         @if (store.error()) {
@@ -152,7 +160,7 @@
               <p>
                 {{
                   store.filtered()
-                    ? 'No items match these filters.'
+                    ? 'No questions match.'
                     : store.multipleChoice()
                       ? 'No MCQ questions here yet.'
                       : selectedSubtopic()
@@ -196,7 +204,7 @@
             </nav>
             <ul class="item-list" [attr.aria-busy]="store.loading()">
               @for (item of shown(); track item.id) {
-                <li class="item-row" [class.up-next]="item.id === store.nextItemId()" [id]="'item-' + item.id">
+                <li class="item-row" [id]="'item-' + item.id">
                   <app-topic-question [item]="item" (deleteAsked)="askDeleteItem(item)" />
                 </li>
               }

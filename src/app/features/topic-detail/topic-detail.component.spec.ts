@@ -63,11 +63,11 @@ const heading = (page: Page) => page.element.querySelector('.item-title')?.textC
 const select = (page: Page, name: string) => page.element.querySelector<HTMLSelectElement>(`select[name=${name}]`)!;
 
 describe('TopicDetailComponent', () => {
-  it('opens at the first question not answered yet and marks it', async () => {
+  it('opens at the first question not answered yet', async () => {
     const page = await openAtSecond();
 
     expect(heading(page)).toContain('Question 12?');
-    expect(page.text).toContain('Continue here');
+    expect(page.text).not.toContain('Continue here');
     expect(page.text).toContain('0 of 3 items done (0%)');
   });
 
@@ -114,13 +114,45 @@ describe('TopicDetailComponent', () => {
     await page.type(status, status.options[3].value);
     const filtered = await page.answer('GET', '/topics/2/items', pageOf([]));
     expect(filtered.request.params.get('status')).toBe('DONE');
-    expect(page.text).toContain('No items match these filters.');
+    expect(page.text).toContain('No questions match.');
 
     await page.click('Clear');
     const cleared = await page.answer('GET', '/topics/2/items', pageOf([11, 12]));
     expect(cleared.request.params.has('status')).toBe(false);
     expect(select(page, 'status').selectedIndex).toBe(0);
     expect(page.find('Clear')).toBeUndefined();
+  });
+
+  it('searches the questions and shows only the subtopics found', async () => {
+    const page = await openPage(TopicDetailComponent, { id: '2' });
+    await page.answer('GET', '/topics/2', topic);
+    const node = (id: number, name: string, children: object[] = []) => ({ ...tree[0], id, name, children });
+    await page.answer('GET', '/topics/2/subtopics', [
+      node(5, 'Collections', [node(6, 'Maps'), node(7, 'Lists')]),
+      node(8, 'Threads'),
+      node(9, 'Safe resize'),
+    ]);
+    await page.answer('GET', '/topics/2/items/next', { itemId: 11, position: 0 });
+    await page.answer('GET', '/topics/2/items', pageOf([11, 12, 13]));
+    const names = () => Array.from(page.element.querySelectorAll('.name-text')).map((each) => each.textContent!.trim());
+
+    const search = page.control<HTMLInputElement>('Search subtopics and questions');
+    search.value = 'resize safe';
+    search.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const found = await page.answer('GET', '/topics/2/items/subtopic-ids', [6]);
+    expect(found.request.params.get('search')).toBe('resize safe');
+    const listed = await page.answer('GET', '/topics/2/items', pageOf([12]));
+    expect(listed.request.params.get('search')).toBe('resize safe');
+
+    // Maps by its question, with Collections above it; the last by its own name.
+    expect(names()).toEqual(['Collections', 'Maps', 'Safe resize']);
+    expect(heading(page)).toContain('Question 12?');
+
+    await page.click('Clear');
+    await page.answer('GET', '/topics/2/items', pageOf([11, 12, 13]));
+    expect(names()).toHaveLength(5);
+    expect(search.value).toBe('');
   });
 
   it('ignores an answer that a later request replaced', async () => {

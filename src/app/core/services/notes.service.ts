@@ -5,7 +5,7 @@ import { Note, NoteDraft } from '../models/note.models';
 
 const NOTES_URL = '/api/v1/notes';
 
-/** The user's own short notes and to-dos; notes kept on a question are read by `ItemsService`. */
+/** The user's own notes and to-do lists; notes kept on a question are read by `ItemsService`. */
 @Injectable({ providedIn: 'root' })
 export class NotesService {
   private readonly http = inject(HttpClient);

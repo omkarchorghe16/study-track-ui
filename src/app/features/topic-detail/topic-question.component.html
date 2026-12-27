@@ -54,9 +54,6 @@
     } @else if (item().lastAnswerCorrect === false) {
       <span class="answered wrong">✗ Wrong</span>
     }
-    @if (item().id === store.nextItemId()) {
-      <span class="next-up">Continue here</span>
-    }
     @if (item().status !== 'NOT_STARTED' || item().itemType !== 'QUESTION') {
       <span [class]="'status-pill ' + item().status.toLowerCase()">{{ itemStatusLabel(item().status) }}</span>
     }

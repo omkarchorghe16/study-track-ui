@@ -88,7 +88,8 @@ export interface ItemPage {
 export interface ItemFilters {
   status?: ItemStatus | null;
   difficulty?: Difficulty | null;
-  tag?: string | null;
+  /** Every word must be in the question or the names of its subtopics, in any order. */
+  search?: string | null;
   /** true: only multiple choice questions; false: only the others. */
   multipleChoice?: boolean;
   page?: number;

@@ -22,6 +22,12 @@ export class ItemsService {
     return this.http.get<ItemPage>(`/api/v1/topics/${topicId}/items`, { params: filterParams(filters) });
   }
 
+  /** The topic's subtopics that hold a question `listTopicItems` finds with the same search and filters. */
+  findMatchingSubtopicIds(topicId: number, filters: ItemFilters): Observable<number[]> {
+    const params = filterParams(filters).delete('page').delete('size');
+    return this.http.get<number[]>(`/api/v1/topics/${topicId}/items/subtopic-ids`, { params });
+  }
+
   /** Bookmarked questions and those with notes. */
   /** One page of the items that have notes, by topic and subtopic. */
   listNotedItems(page = 0, size = 100): Observable<SavedPage> {
@@ -71,8 +77,8 @@ function filterParams(filters: ItemFilters): HttpParams {
   if (filters.difficulty) {
     params = params.set('difficulty', filters.difficulty);
   }
-  if (filters.tag?.trim()) {
-    params = params.set('tag', filters.tag.trim());
+  if (filters.search?.trim()) {
+    params = params.set('search', filters.search.trim());
   }
   if (filters.multipleChoice !== undefined) {
     params = params.set('multipleChoice', filters.multipleChoice);

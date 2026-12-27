@@ -16,9 +16,7 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
               class="tree-row"
               [class.selected]="node.id === selectedId()"
               [class.current]="node.id === currentId()"
-              [class.started]="node.totalDoneCount > 0"
               [class.finished]="node.totalItemCount > 0 && node.totalDoneCount === node.totalItemCount"
-              [style.--done]="node.percentDone + '%'"
             >
               @if (node.children.length) {
                 <button
@@ -84,17 +82,13 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
       .tree-row:hover {
         background: var(--overlay-1);
       }
-      /* How far each one is: a bar along its foot, filled by the share completed. Green once all of it is. */
-      .tree-row.started {
-        background: linear-gradient(var(--primary), var(--primary)) left bottom / var(--done) 3px no-repeat;
-      }
+      /* All of it completed; how far the others are is in their percentage. */
       .tree-row.finished {
         background: color-mix(in srgb, var(--positive) 14%, transparent);
       }
       /* The subtopic of the question on screen. */
       .tree-row.current {
         background-color: color-mix(in srgb, var(--accent) 22%, transparent);
-        box-shadow: inset 3px 0 0 var(--accent);
       }
       .tree-row.current .subtopic-name {
         font-weight: 700;
@@ -106,7 +100,6 @@ import { SubtopicNode } from '../../../core/models/subtopic.models';
       /* The one picked in this menu. */
       .tree-row.selected {
         background: color-mix(in srgb, var(--primary) 28%, transparent);
-        box-shadow: inset 3px 0 0 var(--primary);
       }
       .tree-row.selected .subtopic-name {
         font-weight: 700;

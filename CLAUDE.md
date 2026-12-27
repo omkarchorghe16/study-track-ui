@@ -59,6 +59,12 @@ Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves
 
 - `study-track-api` (8084): the only backend. Flyway migrations; keep its H2 `test-schema.sql` in step.
 
+## Building from the user's to-do lists
+
+The Notes page keeps to-do lists. Only when the user asks to work on them, read them from the running app: `curl -s localhost:8088/api/v1/notes`
+(Kubernetes: 8091), entries with `kind` `TODO`; `body` has one item per line, and a line starting with `[x] ` is finished. Say which open
+items you found and ask about unclear ones, then build one at a time. Leave ticking an item off to the user, unless they ask for it.
+
 ## Before debugging "no data" problems
 
 Check that the API was started after the relevant change (`lsof -nP -iTCP:8084 -sTCP:LISTEN`). `ng serve`

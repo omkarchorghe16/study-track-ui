@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, numberAttribute, signal, un
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subject, debounceTime } from 'rxjs';
 import { DIFFICULTIES, ITEM_STATUSES, ItemSummary } from '../../core/models/item.models';
 import { SubtopicNode, findSubtopicNode } from '../../core/models/subtopic.models';
 import { Topic } from '../../core/models/topic.models';
@@ -17,14 +18,19 @@ import { ProgressBarComponent } from '../../shared/components/progress-bar/progr
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/subtopic-tree.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { matchesWords } from '../../shared/util/matches-words';
 import { YoutubeLinkComponent } from '../../shared/ui/youtube-link.component';
 import { TopicQuestionComponent } from './topic-question.component';
 import { TopicQuestionsStore } from './topic-questions.store';
+
+const TYPING_DELAY_MS = 300;
 
 /**
  * Two-pane topic page: subtopic tree on the left, one question of the selected subtopic on the right, with numbered
  * buttons to move between them (`TopicQuestionsStore`). With no subtopic selected it goes through every question of the
  * topic. Ticking a question, or answering it right, moves to the next one; questions can be deleted here by an admin.
+ *
+ * The search box narrows both the tree and the questions to what has every word typed.
  *
  * The selected subtopic is kept in the URL (`?subtopic=`), so back navigation returns to it, and is saved as
  * the topic's resume point. Completion follows the ticked and answered questions.
@@ -72,6 +78,13 @@ export class TopicDetailComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly loadingTree = signal(true);
 
+  /** The tree, or with a search only the subtopics it finds, by name or by their questions, with those above them. */
+  protected readonly shownTree = computed(() => {
+    const matching = this.store.matchingSubtopicIds();
+    return matching ? keepMatching(this.tree(), this.store.search(), matching) : this.tree();
+  });
+  protected readonly typed$ = new Subject<string>();
+
   protected readonly selectedSubtopic = computed(() => {
     const subtopicId = this.subtopic();
     return subtopicId === undefined ? null : findSubtopicNode(this.tree(), subtopicId);
@@ -102,6 +115,7 @@ export class TopicDetailComponent {
   protected readonly deleteError = signal<string | null>(null);
 
   constructor() {
+    this.typed$.pipe(debounceTime(TYPING_DELAY_MS), takeUntilDestroyed()).subscribe((words) => this.search(words));
     // Progress bars and "% done" of the topic and its subtopics follow every answer.
     this.store.progressSaved.pipe(takeUntilDestroyed()).subscribe(() => this.loadTopic(this.id()));
     effect(() => {
@@ -114,6 +128,16 @@ export class TopicDetailComponent {
       const subtopicId = this.subtopic() ?? null;
       untracked(() => this.store.open(topicId, subtopicId));
     });
+  }
+
+  /** Looks through the whole topic, so a picked subtopic is let go; one can be picked again among the results. */
+  private search(words: string): void {
+    this.store.search.set(words);
+    if (words.trim() && this.subtopic() !== undefined) {
+      this.showAllItems();
+    } else {
+      this.store.applyFilters();
+    }
   }
 
   protected selectSubtopic(subtopicId: number): void {
@@ -174,4 +198,12 @@ export class TopicDetailComponent {
       },
     });
   }
+}
+
+function keepMatching(nodes: SubtopicNode[], words: string, matching: ReadonlySet<number>, above = ''): SubtopicNode[] {
+  return nodes.flatMap((node) => {
+    const path = `${above} ${node.name}`;
+    const children = keepMatching(node.children, words, matching, path);
+    return children.length || matching.has(node.id) || matchesWords(path, words) ? [{ ...node, children }] : [];
+  });
 }

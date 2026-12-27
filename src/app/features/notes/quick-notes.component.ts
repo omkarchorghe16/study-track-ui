@@ -1,21 +1,46 @@
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
-import { Note } from '../../core/models/note.models';
+import { NoteDraft, NoteKind } from '../../core/models/note.models';
 import { apiErrorMessage } from '../../core/services/api-error';
+import { Dictation, DictationService } from '../../core/services/dictation.service';
 import { NotesService } from '../../core/services/notes.service';
-import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { Line, NoteCard, TICKED, draftOf, isChanged } from './note-card';
+import { Line, MAX_BODY, MAX_TITLE, copyTextOf, draftOf, linesOf } from './note-lines';
 
 /** A pause in typing this long saves the note; leaving the field saves at once. */
 export const SAVE_PAUSE_MS = 1000;
-/** This many squares are always there to write in; "Add note" gives more. */
-const SQUARES = 6;
+/** Each half always has this many squares to write in; its Add button gives more. */
+const SQUARES = 4;
 
-/** The user's own notes and to-dos, saved as they are written. */
+interface NoteCard {
+  /** Stays the same when a new note gets its id. */
+  key: number;
+  id: number | null;
+  kind: NoteKind;
+  title: string;
+  lines: Line[];
+  /** What the API last confirmed, to know whether there is anything to save. */
+  saved: NoteDraft;
+  state: 'idle' | 'saving' | 'saved' | 'failed' | 'too-long';
+}
+
+/** Where the words being spoken go. */
+interface Recording {
+  key: number;
+  /** The line being written, or null when the next phrase starts one. */
+  lineId: number | null;
+  /** What the line held before this phrase. */
+  before: string;
+}
+
+function isChanged(card: NoteCard): boolean {
+  const draft = draftOf(card);
+  return draft.title !== card.saved.title || draft.body !== card.saved.body || draft.done !== card.saved.done;
+}
+
+/** The user's own notes and to-do lists, side by side, typed or spoken and saved as they are written. */
 @Component({
   selector: 'app-quick-notes',
-  standalone: true,
   imports: [ConfirmDialogComponent, ErrorBannerComponent],
   host: { '(window:beforeunload)': 'warnIfUnsaved($event)' },
   templateUrl: './quick-notes.component.html',
@@ -23,31 +48,46 @@ const SQUARES = 6;
 })
 export class QuickNotesComponent {
   private readonly notesService = inject(NotesService);
-  private readonly toastService = inject(ToastService);
+  private readonly dictation = inject(DictationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly changes = inject(ChangeDetectorRef);
 
   protected readonly notes = signal<NoteCard[] | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly actionError = signal('');
+  /** The key of the note whose text was copied last. */
+  protected readonly copied = signal<number | null>(null);
+  protected readonly recording = signal<Recording | null>(null);
+  protected readonly canRecord = this.dictation.isSupported;
+  protected readonly maxTitle = MAX_TITLE;
+  protected readonly halves: readonly { kind: NoteKind; heading: string; name: string; add: string; hint: string }[] = [
+    { kind: 'NOTE', heading: 'Notes', name: 'note', add: 'Add note', hint: 'Type, paste or speak' },
+    { kind: 'TODO', heading: 'To-do lists', name: 'to-do list', add: 'Add to-do list', hint: 'First thing to do' },
+  ];
   protected readonly toDelete = signal<number | null>(null);
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly deleted = new Set<number>();
+  private listening: Dictation | null = null;
   private nextKey = 0;
   private nextLine = 0;
 
   constructor() {
     this.load();
     // Leaving the page saves what a pause or a blur has not yet.
-    inject(DestroyRef).onDestroy(() => [...this.timers.keys()].forEach((key) => this.save(key)));
+    inject(DestroyRef).onDestroy(() => {
+      this.stopListening();
+      [...this.timers.keys()].forEach((key) => this.save(key));
+    });
   }
 
   protected load(): void {
-    this.error.set(null);
+    this.stopListening();
+    this.loadError.set(null);
     this.notes.set(null);
     this.notesService.listNotes().subscribe({
       // The API lists the newest first; oldest first keeps a note in the square it was written in.
-      next: (notes) => this.notes.set(this.filled([...notes].reverse().map((note) => this.toCard(note)))),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Could not load your notes.')),
+      next: (notes) => this.notes.set(this.filled([...notes].reverse().map((note) => this.card(note.id, note, linesOf(note))))),
+      error: (error: unknown) => this.loadError.set(apiErrorMessage(error, 'Could not load your notes.')),
     });
   }
 
@@ -55,10 +95,71 @@ export class QuickNotesComponent {
     return note.id !== null && !isChanged(note);
   }
 
-  protected add(): void {
-    const card = this.blank();
+  protected cardsOf(list: NoteCard[], kind: NoteKind): NoteCard[] {
+    return list.filter((card) => card.kind === kind);
+  }
+
+  protected add(kind: NoteKind): void {
+    const card = this.blank(kind);
     this.notes.update((list) => [...(list ?? []), card]);
     this.focus(card.lines[0].id, 0);
+  }
+
+  protected editTitle(key: number, event: Event): void {
+    this.patch(key, { title: (event.target as HTMLInputElement).value });
+    this.touch(key);
+    this.saveSoon(key);
+  }
+
+  /** Enter in the title goes on to the first line. */
+  protected leaveTitle(key: number, event: Event): void {
+    event.preventDefault();
+    const first = this.find(key)?.lines[0];
+    if (first) {
+      this.focus(first.id, 0);
+    }
+  }
+
+  /** Starts writing down what is said at the end of the note, or stops. One note at a time. */
+  protected record(key: number): void {
+    if (this.recording()?.key === key) {
+      this.listening?.stop();
+      return;
+    }
+    this.stopListening();
+    const last = this.find(key)?.lines.at(-1);
+    if (!last) {
+      return;
+    }
+    this.actionError.set('');
+    // A to-do list goes on with a new item, a note in its last line.
+    const isNewLine = this.find(key)?.kind === 'TODO' && !!last.text.trim();
+    this.recording.set({ key, lineId: isNewLine ? null : last.id, before: isNewLine ? '' : last.text });
+    this.listening = this.dictation.start({
+      words: (text, final) => this.hear(text.trim(), final),
+      ended: (problem) => {
+        this.listening = null;
+        this.recording.set(null);
+        this.actionError.set(problem);
+      },
+    });
+  }
+
+  protected copy(key: number): void {
+    const card = this.find(key);
+    if (!card) {
+      return;
+    }
+    const failed = () => this.actionError.set('Could not copy the text.');
+    if (!navigator.clipboard) {
+      failed();
+      return;
+    }
+    navigator.clipboard.writeText(copyTextOf(draftOf(card))).then(() => this.copied.set(key), failed);
+  }
+
+  protected isEmpty(card: NoteCard): boolean {
+    return !card.title.trim() && !card.lines.some((line) => line.text.trim());
   }
 
   /** A line break, typed or pasted, starts a new line with its own checkbox. */
@@ -68,6 +169,7 @@ export class QuickNotesComponent {
     if (!card || at < 0) {
       return;
     }
+    this.stopListening(key);
     const box = event.target as HTMLTextAreaElement;
     const [first, ...rest] = box.value.split('\n');
     const added = rest.map((text) => this.line(text));
@@ -76,12 +178,9 @@ export class QuickNotesComponent {
     if (added.length) {
       const before = box.value.slice(0, box.selectionStart).split('\n');
       box.value = first;
-      this.focus(lines[at + before.length - 1].id, before.at(-1)!.length);
+      this.focus(lines[at + before.length - 1].id, before[before.length - 1].length);
     }
-    this.timers.set(
-      key,
-      setTimeout(() => this.save(key), SAVE_PAUSE_MS),
-    );
+    this.saveSoon(key);
   }
 
   /** Backspace in an empty line removes it and goes to the end of the one above. */
@@ -92,6 +191,7 @@ export class QuickNotesComponent {
       return;
     }
     event.preventDefault();
+    this.stopListening(key);
     const lines = card.lines.filter((line) => line.id !== lineId);
     const above = lines[Math.max(0, at - 1)];
     this.change(key, lines);
@@ -100,10 +200,10 @@ export class QuickNotesComponent {
   }
 
   /** A click on the empty part of a square writes in its last line. */
-  protected focusEnd(event: Event, note: NoteCard): void {
-    if (event.target === event.currentTarget) {
+  protected focusEnd(event: Event, key: number): void {
+    const last = this.find(key)?.lines.at(-1);
+    if (last && event.target === event.currentTarget) {
       event.preventDefault();
-      const last = note.lines.at(-1)!;
       this.focus(last.id, last.text.length);
     }
   }
@@ -128,6 +228,10 @@ export class QuickNotesComponent {
       return;
     }
     const draft = draftOf(card);
+    if (draft.body.length > MAX_BODY) {
+      this.patch(key, { state: 'too-long' });
+      return;
+    }
     this.patch(key, { state: 'saving' });
     const request = card.id === null ? this.notesService.createNote(draft) : this.notesService.updateNote(card.id, draft);
     request.subscribe({
@@ -144,11 +248,12 @@ export class QuickNotesComponent {
   }
 
   /** An empty note goes without asking. */
-  protected askDelete(card: NoteCard): void {
-    if (card.lines.some((line) => line.text.trim())) {
-      this.toDelete.set(card.key);
+  protected askDelete(key: number): void {
+    const card = this.find(key);
+    if (card && !this.isEmpty(card)) {
+      this.toDelete.set(key);
     } else {
-      this.discard(card.key);
+      this.discard(key);
     }
   }
 
@@ -171,6 +276,8 @@ export class QuickNotesComponent {
     if (!card) {
       return;
     }
+    this.stopListening(key);
+    this.actionError.set('');
     clearTimeout(this.timers.get(key));
     this.timers.delete(key);
     this.notes.update((list) => (list ?? []).filter((each) => each.key !== key));
@@ -185,25 +292,51 @@ export class QuickNotesComponent {
   private remove(id: number): void {
     this.notesService.deleteNote(id).subscribe({
       error: (error: unknown) => {
-        this.toastService.showError(apiErrorMessage(error, 'Could not delete the note.'));
+        this.actionError.set(apiErrorMessage(error, 'Could not delete the note.'));
         this.load();
       },
     });
   }
 
-  /** A title written before notes had lines becomes the first line. */
-  private toCard(note: Note): NoteCard {
-    const text = [note.title, note.body].filter(Boolean).join('\n');
-    const lines = text.split('\n').map((each) => {
-      const ticked = each.startsWith(TICKED);
-      return this.line(ticked ? each.slice(TICKED.length) : each, ticked || (note.done && !!each.trim()));
-    });
-    return { key: this.nextKey++, id: note.id, lines, saved: draftOf({ lines }), state: 'idle' };
+  /** Puts the words in place of what was heard of this phrase so far. */
+  private hear(words: string, final: boolean): void {
+    const recording = this.recording();
+    const card = recording && this.find(recording.key);
+    if (!card || !words) {
+      return;
+    }
+    const at = card.lines.findIndex((line) => line.id === recording.lineId);
+    const before = at < 0 ? '' : recording.before;
+    const text = before && !/\s$/.test(before) ? `${before} ${words}` : before + words;
+    const line = at < 0 ? this.line(text) : { ...card.lines[at], text };
+    this.change(card.key, at < 0 ? [...card.lines, line] : card.lines.map((each) => (each.id === line.id ? line : each)));
+    // In a to-do list every phrase is its own item.
+    const isItemDone = final && card.kind === 'TODO';
+    this.recording.set({ key: card.key, lineId: isItemDone ? null : line.id, before: final ? text : before });
+    this.showEnd(card.key);
+    if (final) {
+      this.save(card.key);
+    } else {
+      this.saveSoon(card.key);
+    }
   }
 
-  private blank(): NoteCard {
-    const lines = [this.line('')];
-    return { key: this.nextKey++, id: null, lines, saved: draftOf({ lines }), state: 'idle' };
+  /** Stops listening at once, for typing in that note, for another note or for leaving. */
+  private stopListening(key = this.recording()?.key): void {
+    if (this.listening && this.recording()?.key === key) {
+      this.listening.cancel();
+      this.listening = null;
+      this.recording.set(null);
+    }
+  }
+
+  private card(id: number | null, { kind, title }: Pick<NoteDraft, 'kind' | 'title'>, stored: Omit<Line, 'id'>[]): NoteCard {
+    const lines = stored.map((line) => this.line(line.text, line.done));
+    return { key: this.nextKey++, id, kind, title, lines, saved: draftOf({ kind, title, lines }), state: 'idle' };
+  }
+
+  private blank(kind: NoteKind): NoteCard {
+    return this.card(null, { kind, title: '' }, [{ text: '', done: false }]);
   }
 
   private line(text: string, done = false): Line {
@@ -211,8 +344,33 @@ export class QuickNotesComponent {
   }
 
   private change(key: number, lines: Line[]): void {
-    this.patch(key, { lines, state: this.find(key)?.state === 'saving' ? 'saving' : 'idle' });
+    this.patch(key, { lines });
+    this.touch(key);
+  }
+
+  /** The note has something new to save. */
+  private touch(key: number): void {
+    this.patch(key, { state: this.find(key)?.state === 'saving' ? 'saving' : 'idle' });
     clearTimeout(this.timers.get(key));
+    if (this.copied() === key) {
+      this.copied.set(null);
+    }
+  }
+
+  private saveSoon(key: number): void {
+    this.timers.set(
+      key,
+      setTimeout(() => this.save(key), SAVE_PAUSE_MS),
+    );
+  }
+
+  /** Keeps the words being spoken in view. */
+  private showEnd(key: number): void {
+    this.changes.detectChanges();
+    const lines = this.host.nativeElement.querySelector(`[data-note="${key}"]`);
+    if (lines) {
+      lines.scrollTop = lines.scrollHeight;
+    }
   }
 
   /** Draws the lines first, so that what is typed next lands in the right one. */
@@ -224,7 +382,8 @@ export class QuickNotesComponent {
   }
 
   private filled(list: NoteCard[]): NoteCard[] {
-    return [...list, ...Array.from({ length: Math.max(0, SQUARES - list.length) }, () => this.blank())];
+    const missing = (kind: NoteKind) => Math.max(0, SQUARES - this.cardsOf(list, kind).length);
+    return [...list, ...this.halves.flatMap(({ kind }) => Array.from({ length: missing(kind) }, () => this.blank(kind)))];
   }
 
   private find(key: number): NoteCard | undefined {

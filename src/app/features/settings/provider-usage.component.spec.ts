@@ -28,9 +28,20 @@ describe('ProviderUsageComponent', () => {
     expect(page.querySelector('a')?.href).toBe('https://aistudio.google.com/rate-limit');
   });
 
-  it('counts itself against a limit learnt earlier, and says when a provider is paused', () => {
-    const page = show({ provider: 'GEMINI', dailyLimit: 20, pausedUntil: AT });
+  it('counts itself against a limit learnt earlier', () => {
+    const page = show({ provider: 'GEMINI', dailyLimit: 20 });
     expect(words(page)).toContain('5 of 20 requests used today, 15 left');
-    expect(words(page)).toContain('Paused until');
+    expect(page.querySelector('.badge')).toBeNull();
+  });
+
+  it('marks a reached daily limit, and does not take a busy provider for one', () => {
+    const limit = show({ provider: 'GEMINI', dailyLimit: 20, remaining: 0, lastFailure: 'DAY_LIMIT', lastFailedAt: AT, pausedUntil: AT });
+    expect(limit.querySelector('.badge.down')?.textContent).toBe('Daily limit reached');
+    expect(words(limit)).toContain('Not asked again until');
+    expect(words(limit)).not.toContain('counted by this app');
+
+    const busy = show({ provider: 'GEMINI', lastFailure: 'BUSY', lastFailedAt: AT });
+    expect(busy.querySelector('.badge.neutral')?.textContent).toBe('Busy');
+    expect(words(busy)).toContain('not the daily limit');
   });
 });

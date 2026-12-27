@@ -2,34 +2,85 @@
   display: block;
   margin-bottom: 24px;
 }
-.head,
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.hint {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
 }
-.head {
-  justify-content: space-between;
-  margin-bottom: 12px;
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+@media (max-width: 900px) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+h2 {
+  flex: 1;
+  margin: 0;
+}
+.halves .squares {
+  margin-top: var(--space-3);
 }
 .squares {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-3);
 }
 article {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   aspect-ratio: 1;
-  padding: 14px;
+  padding: var(--space-4);
 }
 .row {
-  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .status {
   flex: 1;
   font-size: var(--text-xs);
+}
+.listening::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--negative-text);
+}
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stop {
+  fill: currentColor;
+}
+.title {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  outline: none;
+}
+.title:focus {
+  border-bottom-color: var(--primary);
+}
+.failed {
+  color: var(--negative-text);
 }
 .lines {
   flex: 1;
@@ -43,7 +94,7 @@ article {
 li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 2px 0;
   border-bottom: 1px solid transparent;
 }
@@ -70,4 +121,7 @@ textarea {
 .done textarea {
   color: var(--muted);
   text-decoration: line-through;
+}
+.icon-btn[aria-pressed='true'] {
+  color: var(--negative-text);
 }

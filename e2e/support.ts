@@ -58,7 +58,7 @@ const SAMPLE_DOCX =
 /** Path (without the query) to the answer of a GET. The first match wins. */
 const READS: [RegExp, unknown][] = [
   [/\/users\/me$/, { id: 1, displayName: 'Tester', admin: true }],
-  [/\/api\/v1\/notes$/, [{ id: 1, title: 'Sample note', body: 'Made-up text.', done: false, createdAt: AT, updatedAt: AT }]],
+  [/\/api\/v1\/notes$/, [{ id: 1, kind: 'NOTE', title: 'Sample note', body: 'Made-up text.', done: false, createdAt: AT, updatedAt: AT }]],
   [
     /\/documents$/,
     [
@@ -82,6 +82,7 @@ const READS: [RegExp, unknown][] = [
   [/\/topics\/1$/, topic],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
   [/\/topics\/1\/items$/, page([summary])],
+  [/\/topics\/1\/items\/subtopic-ids$/, [1]],
   [/\/topics\/1\/items\/next$/, { itemId: 1, position: 0 }],
   [/\/subtopics\/1$/, { id: 1, topicId: 1, name: 'Sample subtopic', sortOrder: 0, createdAt: AT, updatedAt: AT }],
   [/\/subtopics\/1\/items$/, page([summary])],
@@ -230,6 +231,8 @@ const READS: [RegExp, unknown][] = [
         dailyLimit: 1000,
         remaining: 977,
         toldAt: AT,
+        lastFailure: 'DAY_LIMIT',
+        lastFailedAt: AT,
         pausedUntil: AT,
       },
     ],
