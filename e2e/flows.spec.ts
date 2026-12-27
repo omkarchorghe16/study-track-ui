@@ -137,6 +137,16 @@ test('a topic is opened by its card, removed and added back', async ({ page }) =
   await expect(page).toHaveURL(/\/topics\/1/);
 });
 
+test('topic, subtopic and question each link to a YouTube search', async ({ page }) => {
+  await page.goto('/topics/1');
+  await expect(page.locator('#items-heading')).toHaveText('Sample subtopic');
+  const search = (words: string) => page.getByRole('link', { name: `Search YouTube for ${words} (opens in a new tab)`, exact: true });
+  const url = 'https://www.youtube.com/results?search_query=';
+  await expect(search('Sample topic')).toHaveAttribute('href', `${url}Sample+topic`);
+  await expect(search('Sample topic Sample subtopic')).toHaveAttribute('href', `${url}Sample+topic+Sample+subtopic`);
+  await expect(search('What is a sample?')).toHaveAttribute('href', `${url}What+is+a+sample%3F`);
+});
+
 test('both side menus can be minimised, and stay so after a reload', async ({ page }) => {
   await page.goto('/topics/1');
   const width = async () => (await page.locator('.items-pane').boundingBox())!.width;

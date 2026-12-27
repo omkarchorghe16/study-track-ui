@@ -20,6 +20,7 @@
     }
     {{ item().title }}
   </button>
+  <app-youtube-link [query]="item().title" />
   @if (speechService.supported) {
     <button
       type="button"

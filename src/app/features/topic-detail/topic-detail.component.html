@@ -8,7 +8,12 @@
     </nav>
     <header class="page-header">
       <div>
-        <h1>{{ topic()?.icon }} {{ topic()?.name ?? 'Topic' }}</h1>
+        <div class="title-row">
+          <h1>{{ topic()?.icon }} {{ topic()?.name ?? 'Topic' }}</h1>
+          @if (topic(); as current) {
+            <app-youtube-link [query]="current.name" />
+          }
+        </div>
         <p>{{ topic()?.description || 'Open a subtopic to study it.' }}</p>
       </div>
       @if (topic(); as current) {
@@ -80,7 +85,12 @@
       </aside>
 
       <section class="card items-pane" aria-labelledby="items-heading">
-        <h2 id="items-heading" class="sr-only">{{ selectedSubtopic()?.name ?? 'All questions' }}</h2>
+        <div class="title-row subtopic-title">
+          <h2 id="items-heading">{{ currentSubtopic()?.name ?? 'All questions' }}</h2>
+          @if (subtopicSearch(); as search) {
+            <app-youtube-link [query]="search" />
+          }
+        </div>
         <form class="filters" (ngSubmit)="store.applyFilters()" aria-label="Filter items">
           <label class="field"
             ><span>Status</span>

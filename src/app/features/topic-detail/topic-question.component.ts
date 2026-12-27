@@ -6,13 +6,14 @@ import { SpeechService } from '../../core/services/speech.service';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { explanationToSpeakableText, htmlToSpeakableText } from '../../shared/util/speech-text';
+import { YoutubeLinkComponent } from '../../shared/ui/youtube-link.component';
 import { ExplanationPanelComponent } from './explanation-panel.component';
 import { TopicQuestionsStore } from './topic-questions.store';
 
 /** The question on the topic page: its tick, its answer once opened, reading aloud, the AI answer and "did you get it right". */
 @Component({
   selector: 'app-topic-question',
-  imports: [ChoiceListComponent, ExplanationPanelComponent, RichContentComponent],
+  imports: [ChoiceListComponent, ExplanationPanelComponent, RichContentComponent, YoutubeLinkComponent],
   templateUrl: './topic-question.component.html',
   styleUrl: './topic-question.component.scss',
 })

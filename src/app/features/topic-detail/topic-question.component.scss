@@ -78,6 +78,9 @@
   color: var(--accent);
   background: var(--overlay-1);
 }
+.item-top app-youtube-link {
+  margin-top: -3px;
+}
 .read-btn {
   flex: none;
   margin-top: -3px;

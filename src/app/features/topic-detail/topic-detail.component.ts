@@ -17,6 +17,7 @@ import { ProgressBarComponent } from '../../shared/components/progress-bar/progr
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/subtopic-tree.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { YoutubeLinkComponent } from '../../shared/ui/youtube-link.component';
 import { TopicQuestionComponent } from './topic-question.component';
 import { TopicQuestionsStore } from './topic-questions.store';
 
@@ -40,6 +41,7 @@ import { TopicQuestionsStore } from './topic-questions.store';
     ConfirmDialogComponent,
     ProgressBarComponent,
     TopicQuestionComponent,
+    YoutubeLinkComponent,
   ],
   providers: [TopicQuestionsStore],
   templateUrl: './topic-detail.component.html',
@@ -73,6 +75,17 @@ export class TopicDetailComponent {
   protected readonly selectedSubtopic = computed(() => {
     const subtopicId = this.subtopic();
     return subtopicId === undefined ? null : findSubtopicNode(this.tree(), subtopicId);
+  });
+  /** The subtopic named above the questions: the picked one, or else that of the question on screen. */
+  protected readonly currentSubtopic = computed(() => {
+    const onScreen = this.store.current()?.subtopicId;
+    return this.selectedSubtopic() ?? (onScreen === undefined ? null : findSubtopicNode(this.tree(), onScreen));
+  });
+  /** With the topic's name, as a subtopic such as "Basics" says little alone. */
+  protected readonly subtopicSearch = computed(() => {
+    const topic = this.topic();
+    const subtopic = this.currentSubtopic();
+    return topic && subtopic ? `${topic.name} ${subtopic.name}` : null;
   });
   /** Where a question of the user's own starts: the picked subtopic, or else the one on screen. The editor can change it. */
   protected readonly newQuestionSubtopicId = computed(
