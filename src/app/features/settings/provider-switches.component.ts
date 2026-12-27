@@ -33,8 +33,8 @@ import { ProviderUsageComponent } from './provider-usage.component';
               <span class="note">{{ describe(option) }}</span>
             </label>
             @if (usage().get(option.provider); as today) {
-              @if (option.enabled && (!option.apiKeyRequired || option.apiKeyConfigured)) {
-                <app-provider-usage [usage]="today" [label]="labels[option.provider]" />
+              @if (today.length && option.enabled && (!option.apiKeyRequired || option.apiKeyConfigured)) {
+                <app-provider-usage [usage]="today" />
               }
             }
           </li>
@@ -105,7 +105,7 @@ export class ProviderSwitchesComponent {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly usage = signal<ReadonlyMap<LlmProvider, LlmProviderUsage>>(new Map());
+  protected readonly usage = signal<ReadonlyMap<LlmProvider, LlmProviderUsage[]>>(new Map());
   protected readonly loadingUsage = signal(false);
   protected readonly usageError = signal<string | null>(null);
 
@@ -123,7 +123,7 @@ export class ProviderSwitchesComponent {
     this.settingsService.listLlmUsage().subscribe({
       next: (usage) => {
         this.loadingUsage.set(false);
-        this.usage.set(new Map(usage.map((each) => [each.provider, each])));
+        this.usage.set(new Map(this.providers().map(({ provider }) => [provider, usage.filter((each) => each.provider === provider)])));
       },
       error: (error: unknown) => {
         this.loadingUsage.set(false);

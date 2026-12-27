@@ -267,6 +267,7 @@ const READS: [RegExp, unknown][] = [
     [
       {
         provider: 'GROQ',
+        model: 'openai/gpt-oss-120b',
         requests: 5,
         failedRequests: 1,
         tokens: 1200,

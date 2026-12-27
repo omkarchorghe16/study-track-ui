@@ -58,9 +58,10 @@ export interface LlmConnectionTest {
 /** The day's limit is used up, too busy or not reachable, or the key or model is wrong. */
 export type LlmProviderProblem = 'DAY_LIMIT' | 'BUSY' | 'SETTINGS';
 
-/** One provider in GET /api/v1/settings/llm/usage: counted by the API for today; limits are requests per day. */
+/** One model of a provider in GET /api/v1/settings/llm/usage: counted by the API for today; limits are requests per day. */
 export interface LlmProviderUsage {
   provider: LlmProvider;
+  model: string;
   requests: number;
   failedRequests: number;
   tokens: number;

@@ -62,8 +62,8 @@ Docker and Kubernetes (Docker Desktop on a Mac): `Dockerfile` + `nginx/` (serves
 ## Building from the user's to-do lists
 
 The Notes page keeps to-do lists. Only when the user asks to work on them, read them from the running app: `curl -s localhost:8088/api/v1/notes`
-(Kubernetes: 8091), entries with `kind` `TODO`; `body` has one item per line, and a line starting with `[x] ` is finished. Say which open
-items you found and ask about unclear ones, then build one at a time. Leave ticking an item off to the user, unless they ask for it.
+(Kubernetes: 8091), entries with `kind` `TODO`; a list with `done` true is completed, and `body` has one item per line. Say which open
+items you found and ask about unclear ones, then build one at a time. Leave ticking a list as completed to the user, unless they ask for it.
 
 ## Before debugging "no data" problems
 

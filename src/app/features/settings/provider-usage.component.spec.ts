@@ -4,10 +4,12 @@ import { ProviderUsageComponent } from './provider-usage.component';
 
 const AT = '2026-12-26T18:00:00Z';
 
-function show(usage: Partial<LlmProviderUsage>): HTMLElement {
+function show(...usages: Partial<LlmProviderUsage>[]): HTMLElement {
   const fixture = TestBed.createComponent(ProviderUsageComponent);
-  fixture.componentRef.setInput('label', 'AI');
-  fixture.componentRef.setInput('usage', { provider: 'GROQ', requests: 5, failedRequests: 0, tokens: 1200, ...usage });
+  fixture.componentRef.setInput(
+    'usage',
+    usages.map((usage) => ({ provider: 'GROQ', model: 'm', requests: 5, failedRequests: 0, tokens: 1200, ...usage })),
+  );
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
@@ -34,11 +36,21 @@ describe('ProviderUsageComponent', () => {
     expect(page.querySelector('.badge')).toBeNull();
   });
 
+  it('shows every model with its own limit, and the note about Google once', () => {
+    const page = show(
+      { provider: 'GEMINI', model: 'flash', dailyLimit: 20, remaining: 0, lastFailure: 'DAY_LIMIT', lastFailedAt: AT },
+      { provider: 'GEMINI', model: 'flash-lite', requests: 3 },
+    );
+    expect(words(page)).toContain('flash-lite');
+    expect(page.querySelectorAll('.badge').length).toBe(1);
+    expect(page.querySelector('progress')?.getAttribute('aria-label')).toBe('flash daily limit used');
+    expect(page.querySelectorAll('a').length).toBe(1);
+  });
+
   it('marks a reached daily limit, and does not take a busy provider for one', () => {
     const limit = show({ provider: 'GEMINI', dailyLimit: 20, remaining: 0, lastFailure: 'DAY_LIMIT', lastFailedAt: AT, pausedUntil: AT });
     expect(limit.querySelector('.badge.down')?.textContent).toBe('Daily limit reached');
     expect(words(limit)).toContain('Not asked again until');
-    expect(words(limit)).not.toContain('counted by this app');
 
     const busy = show({ provider: 'GEMINI', lastFailure: 'BUSY', lastFailedAt: AT });
     expect(busy.querySelector('.badge.neutral')?.textContent).toBe('Busy');

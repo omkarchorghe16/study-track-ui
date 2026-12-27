@@ -78,7 +78,7 @@ export const RULES = [
   {
     rule: 'AI providers',
     today:
-      'Gemini, Groq, Anthropic, OpenAI, in that order. Switched-off and keyless ones are skipped, and one that fails is skipped for the rest of the day.',
+      'Every free Gemini model, then Groq, Anthropic, OpenAI. Switched-off and keyless ones are skipped, and a model at its daily limit is skipped for the rest of the day.',
   },
   {
     rule: 'Subtopic explanations',

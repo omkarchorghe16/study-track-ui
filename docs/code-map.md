@@ -16,7 +16,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/topics/:id` | `features/topic-detail/` (`lesson-panel.component.ts`: what to read about a subtopic; `lesson-diagram.ts` places the boxes of its diagrams) | topics, subtopics, lessons, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
 | `/saved` | `features/saved/` | items |
-| `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes and to-do lists in square tiles, typed or spoken, every line with its checkbox, saved as written) | notes, dictation, items |
+| `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes and to-do lists in square tiles, typed or spoken, one checkbox before the title for completed, saved as written) | notes, dictation, items |
 | `/documents`, `/documents/:id` | `features/documents/` (upload several, one card per file, Rearrange groups them by role and topic; `word-view.component.ts` draws a Word file with `docx-preview` on the reading page, in a new tab) | documents, users |
 | `/practice`, `/practice/:id`, `/interview/:id` | `features/practice/` | practice, topics, subtopics, items, toast |
 | `/items/new`, `/items/:id/edit` | `features/item-editor/` | items, subtopics, media, toast |

@@ -428,6 +428,8 @@ test('a to-do list is spoken and saved, and a note can be copied', async ({ page
   await record.click();
   await expect(record).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => sent.at(-1)).toEqual({ kind: 'TODO', title: 'StudyTrack', body: 'Add a timer\nShow more charts', done: false });
+  await lists.getByRole('checkbox', { name: 'Completed: to-do list 1' }).check();
+  await expect.poll(() => sent.at(-1)).toMatchObject({ title: 'StudyTrack', done: true });
 
   await page.getByRole('button', { name: 'Copy note 1' }).click();
   await expect(page.getByText('Copied')).toBeVisible();

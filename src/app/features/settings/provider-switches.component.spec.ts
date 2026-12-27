@@ -25,8 +25,8 @@ describe('ProviderSwitchesComponent', () => {
     fixture.detectChanges();
     const today = { requests: 2, failedRequests: 0, tokens: 10 };
     http.expectOne('/api/v1/settings/llm/usage').flush([
-      { provider: 'ANTHROPIC', ...today },
-      { provider: 'GROQ', ...today, dailyLimit: 1000, remaining: 998 },
+      { provider: 'ANTHROPIC', model: 'a', ...today },
+      { provider: 'GROQ', model: 'q', ...today, dailyLimit: 1000, remaining: 998 },
     ]);
     fixture.detectChanges();
     // Only for a provider that is on.
