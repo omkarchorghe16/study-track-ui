@@ -20,6 +20,7 @@ import { SubtopicTreeComponent } from '../../shared/components/subtopic-tree/sub
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { matchesWords } from '../../shared/util/matches-words';
 import { YoutubeLinkComponent } from '../../shared/ui/youtube-link.component';
+import { LessonPanelComponent } from './lesson-panel.component';
 import { TopicQuestionComponent } from './topic-question.component';
 import { TopicQuestionsStore } from './topic-questions.store';
 
@@ -29,6 +30,9 @@ const TYPING_DELAY_MS = 300;
  * Two-pane topic page: subtopic tree on the left, one question of the selected subtopic on the right, with numbered
  * buttons to move between them (`TopicQuestionsStore`). With no subtopic selected it goes through every question of the
  * topic. Ticking a question, or answering it right, moves to the next one; questions can be deleted here by an admin.
+ *
+ * The right side has two views, kept in the URL: what to read about the topic or subtopic (`LessonPanelComponent`, shown
+ * first) and its questions (`?view=questions`).
  *
  * The search box narrows both the tree and the questions to what has every word typed.
  *
@@ -46,6 +50,7 @@ const TYPING_DELAY_MS = 300;
     SubtopicTreeComponent,
     ConfirmDialogComponent,
     ProgressBarComponent,
+    LessonPanelComponent,
     TopicQuestionComponent,
     YoutubeLinkComponent,
   ],
@@ -70,6 +75,11 @@ export class TopicDetailComponent {
     transform: (value: unknown) => (value === undefined || value === null || value === '' ? undefined : Number(value)),
   });
 
+  /** Query parameter ?view=: the questions, or else what to read before them. */
+  readonly view = input<'subtopics' | 'questions', unknown>('subtopics', {
+    transform: (value: unknown) => (value === 'questions' ? 'questions' : 'subtopics'),
+  });
+
   protected readonly difficulties = DIFFICULTIES;
   protected readonly statuses = ITEM_STATUSES;
 
@@ -89,11 +99,15 @@ export class TopicDetailComponent {
     const subtopicId = this.subtopic();
     return subtopicId === undefined ? null : findSubtopicNode(this.tree(), subtopicId);
   });
-  /** The subtopic named above the questions: the picked one, or else that of the question on screen. */
+  /** The subtopic named on the right: the picked one, or else, among the questions, that of the question on screen. */
   protected readonly currentSubtopic = computed(() => {
-    const onScreen = this.store.current()?.subtopicId;
+    const onScreen = this.view() === 'questions' ? this.store.current()?.subtopicId : undefined;
     return this.selectedSubtopic() ?? (onScreen === undefined ? null : findSubtopicNode(this.tree(), onScreen));
   });
+  /** The topic once it is known what is picked in it, so that no other lesson is asked for first. */
+  protected readonly lessonTopic = computed(() =>
+    this.subtopic() === undefined || this.selectedSubtopic() || !this.loadingTree() ? this.topic() : null,
+  );
   /** With the topic's name, as a subtopic such as "Basics" says little alone. */
   protected readonly subtopicSearch = computed(() => {
     const topic = this.topic();
@@ -141,13 +155,22 @@ export class TopicDetailComponent {
   }
 
   protected selectSubtopic(subtopicId: number): void {
-    this.router.navigate([], { queryParams: { subtopic: subtopicId }, replaceUrl: true });
+    this.router.navigate([], { queryParams: { subtopic: subtopicId }, queryParamsHandling: 'merge', replaceUrl: true });
     // Best effort: a failed save only means "Continue" points at the previous place.
     this.progressService.saveResumePoint(this.id(), subtopicId, null).subscribe({ error: () => undefined });
   }
 
   protected showAllItems(): void {
-    this.router.navigate([], { queryParams: { subtopic: null }, replaceUrl: true });
+    this.router.navigate([], { queryParams: { subtopic: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected showView(view: 'subtopics' | 'questions'): void {
+    // The first view needs no parameter, so links to a topic open it.
+    this.router.navigate([], {
+      queryParams: { view: view === 'questions' ? view : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   // ---- Deleting items ----

@@ -91,6 +91,7 @@ for (const [section, heading] of [
   ['Subtopics', 'Subtopics'],
   ['Questions', /Questions waiting for approval/],
   ['AI switches', 'AI switches and limit'],
+  ['AI prompts', 'AI prompts'],
   ['Reports', 'Reported answers'],
 ]) {
   test(`the admin section ${section} is accessible`, async ({ page }) => {
@@ -138,7 +139,7 @@ test('a topic is opened by its card, removed and added back', async ({ page }) =
 });
 
 test('topic, subtopic and question each link to a YouTube search', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await expect(page.locator('#items-heading')).toHaveText('Sample subtopic');
   const search = (words: string) => page.getByRole('link', { name: `Search YouTube for ${words} (opens in a new tab)`, exact: true });
   const url = 'https://www.youtube.com/results?search_query=';
@@ -148,7 +149,7 @@ test('topic, subtopic and question each link to a YouTube search', async ({ page
 });
 
 test('both side menus can be minimised, and stay so after a reload', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   const width = async () => (await page.locator('.items-pane').boundingBox())!.width;
   await expect(page.locator('.items-pane')).toBeVisible();
   const before = await width();
@@ -173,7 +174,7 @@ test('what waits for approval is shown first on both admin pages', async ({ page
 });
 
 test('a search on the topic page narrows the subtopics menu and the questions', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await page.route('**/api/v1/topics/1/items/subtopic-ids?*', (route) => route.fulfill({ json: [] }));
   const listed = page.waitForRequest((request) => request.url().includes('/topics/1/items?') && request.url().includes('search='));
   await page.getByRole('searchbox', { name: 'Search subtopics and questions' }).fill('nothing here');
@@ -184,7 +185,7 @@ test('a search on the topic page narrows the subtopics menu and the questions', 
 });
 
 test('an answer is marked and saved, and the question can be read aloud', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await expect(page.getByRole('button', { name: /^Read the question aloud/ })).toBeVisible();
   await page.getByRole('button', { name: 'What is a sample?', exact: false }).first().click();
   const saved = page.waitForRequest((request) => request.url().endsWith('/items/1/answers'));
@@ -205,7 +206,7 @@ test('one question shows at a time, and ticking it moves to the next', async ({ 
     route.fulfill({ json: { items, page: 0, size: 20, totalItems: 2, totalPages: 1 } }),
   );
   await page.route('**/api/v1/items/1/progress', (route) => route.fulfill({ json: { status: 'DONE' } }));
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await expect(page.getByRole('button', { name: 'What comes next?' })).toBeHidden();
 
   await page.getByRole('checkbox', { name: 'Mark What is a sample? as completed' }).check();
@@ -217,7 +218,7 @@ test('one question shows at a time, and ticking it moves to the next', async ({ 
 });
 
 test('written questions show first and MCQ is a switch away', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await expect(page.getByRole('button', { name: 'Question & answer' })).toHaveAttribute('aria-pressed', 'true');
   const asked = page.waitForRequest((request) => /topics\/1\/items\?.*multipleChoice=true/.test(request.url()));
   await page.getByRole('button', { name: 'MCQ' }).click();
@@ -240,7 +241,7 @@ test('the AI button shows a detailed answer with its comparison table', async ({
   await page.route('**/api/v1/items/1/explanation', (route) =>
     route.fulfill({ json: { questionId: 1, content, provider: 'GROQ', model: 'sample', updatedAt: '2026-01-01T00:00:00Z' } }),
   );
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await page.getByRole('button', { name: /^AI answer/ }).click();
   await expect(page.getByRole('cell', { name: 'Duplicates' })).toBeVisible();
 });
@@ -272,7 +273,7 @@ test('a catalog card opens the topic already added', async ({ page }) => {
 test('writing an AI answer can be stopped and started again', async ({ page }) => {
   // Never answered, so the panel stays busy until stopped.
   await page.route('**/api/v1/items/1/explanation', () => undefined);
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await page.getByRole('button', { name: /^AI answer/ }).click();
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
@@ -383,7 +384,7 @@ test('admin popups: a topic is added by name, and generating asks how many first
 });
 
 test('a question of your own is started from the topic page', async ({ page }) => {
-  await page.goto('/topics/1');
+  await page.goto('/topics/1?view=questions');
   await page.getByRole('link', { name: 'Add question' }).click();
   await expect(page).toHaveURL(/\/items\/new\?subtopicId=1$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -431,4 +432,38 @@ test('a to-do list is spoken and saved, and a note can be copied', async ({ page
   await page.getByRole('button', { name: 'Copy note 1' }).click();
   await expect(page.getByText('Copied')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Sample note\nMade-up text.');
+});
+
+test('a topic opens with what to read, and its questions are a switch away', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/topics/1');
+  await expect(page.getByText('A sample stands for the rest.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Small' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'The flow' })).toBeVisible();
+
+  const asked = page.waitForRequest((request) => request.url().endsWith('/topics/1/lesson?subtopicId=1'));
+  await page
+    .locator('app-subtopic-tree')
+    .getByRole('button', { name: /Sample subtopic/ })
+    .click();
+  await asked;
+  await page.getByRole('button', { name: 'Q&A', exact: true }).click();
+  await expect(page).toHaveURL(/subtopic=1&view=questions/);
+  await expect(page.locator('.item-title')).toBeVisible();
+  await page.getByRole('button', { name: 'Subtopics', exact: true }).click();
+  await expect(page.getByText('A sample stands for the rest.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('an admin changes the prompt for subtopics in a popup', async ({ page }) => {
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'AI prompts', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit prompt: Subtopic explanation' }).click();
+  await expect(page.getByRole('button', { name: 'Save prompt' })).toBeDisabled();
+  await page.getByRole('textbox', { name: /^Prompt/ }).fill('Explain it with a table and a diagram.');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const saved = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/admin/ai/prompts/SUBTOPIC_LESSON'));
+  await page.getByRole('button', { name: 'Save prompt' }).click();
+  expect((await saved).postDataJSON()).toEqual({ content: 'Explain it with a table and a diagram.' });
+  await expect(page.getByText('Prompt saved.')).toBeVisible();
 });

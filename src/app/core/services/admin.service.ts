@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AiControls,
+  AiPrompt,
   AnswerReport,
   ContentSubtopic,
   FoundQuestions,
@@ -86,6 +87,14 @@ export class AdminService {
 
   setDailyLimit(dailyLimit: number): Observable<void> {
     return this.http.put<void>(`${AI_URL}/daily-limit`, { dailyLimit });
+  }
+
+  listAiPrompts(): Observable<AiPrompt[]> {
+    return this.http.get<AiPrompt[]>(`${AI_URL}/prompts`);
+  }
+
+  updateAiPrompt(key: string, content: string): Observable<AiPrompt> {
+    return this.http.put<AiPrompt>(`${AI_URL}/prompts/${key}`, { content });
   }
 
   listReports(): Observable<AnswerReport[]> {

@@ -127,7 +127,7 @@
           </div>
         }
         <div class="actions-row end">
-          <a class="btn" [routerLink]="cancelLink()">Cancel</a>
+          <a class="btn" [routerLink]="cancelLink()" [queryParams]="id() === undefined ? { view: 'questions' } : {}">Cancel</a>
           <button
             type="submit"
             class="btn btn-primary"

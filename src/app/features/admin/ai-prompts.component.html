@@ -1,0 +1,39 @@
+<h2>AI prompts</h2>
+@if (error()) {
+  <app-error-banner [message]="error()" [retryable]="true" (retry)="load()" />
+} @else if (prompts(); as list) {
+  @for (prompt of list; track prompt.key) {
+    <article class="card prompt">
+      <h3>{{ prompt.name }}</h3>
+      <p>{{ prompt.description }}</p>
+      <p class="text-muted">Last changed {{ prompt.updatedAt | date: 'medium' }}</p>
+      <button type="button" class="btn btn-small btn-edit" [attr.aria-label]="'Edit prompt: ' + prompt.name" (click)="edit(prompt)">
+        Edit prompt
+      </button>
+    </article>
+  } @empty {
+    <p class="text-muted">No prompts.</p>
+  }
+} @else {
+  <p class="skeleton" role="status">Loading the prompts…</p>
+}
+
+<app-dialog [open]="!!editing()" [wide]="true" [heading]="editing()?.name ?? ''" (closed)="close()">
+  <label class="field">
+    <span>Prompt</span>
+    <textarea rows="18" maxlength="8000" [value]="text()" [disabled]="saving()" (input)="text.set($any($event.target).value)"></textarea>
+    <small class="field-hint">
+      The app adds the topic, the subtopic and how to lay out text, lists, tables, code and diagrams. Answers already saved stay as they
+      are; press Rewrite on a subtopic to have it written with the new prompt.
+    </small>
+  </label>
+  @if (saveError()) {
+    <p class="form-error" role="alert">{{ saveError() }}</p>
+  }
+  <div class="actions-row end">
+    <button type="button" class="btn" [disabled]="saving()" (click)="close()">Cancel</button>
+    <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="save()">
+      {{ saving() ? 'Saving…' : 'Save prompt' }}
+    </button>
+  </div>
+</app-dialog>

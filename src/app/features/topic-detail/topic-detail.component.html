@@ -18,6 +18,26 @@
       </div>
       @if (topic(); as current) {
         <div class="actions-row header-actions">
+          <div class="kind" role="group" aria-label="Show">
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primary]="view() === 'subtopics'"
+              [attr.aria-pressed]="view() === 'subtopics'"
+              (click)="showView('subtopics')"
+            >
+              Subtopics
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primary]="view() === 'questions'"
+              [attr.aria-pressed]="view() === 'questions'"
+              (click)="showView('questions')"
+            >
+              Q&amp;A
+            </button>
+          </div>
           <input
             type="search"
             name="search"
@@ -76,7 +96,11 @@
             [attr.aria-current]="!selectedSubtopic() ? 'true' : null"
             (click)="showAllItems()"
           >
-            {{ store.matchingSubtopicIds() ? 'All questions found' : 'All questions · ' + (topic()?.itemCount ?? 0) }}
+            @if (view() === 'subtopics') {
+              Whole topic
+            } @else {
+              {{ store.matchingSubtopicIds() ? 'All questions found' : 'All questions · ' + (topic()?.itemCount ?? 0) }}
+            }
           </button>
           @if (loadingTree() && tree().length === 0) {
             <p class="skeleton" role="status">Loading subtopics…</p>
@@ -90,7 +114,7 @@
             <app-subtopic-tree
               [nodes]="shownTree()"
               [selectedId]="selectedSubtopic()?.id ?? null"
-              [currentId]="store.current()?.subtopicId ?? null"
+              [currentId]="view() === 'questions' ? (store.current()?.subtopicId ?? null) : null"
               (selected)="selectSubtopic($event)"
             ></app-subtopic-tree>
           }
@@ -99,116 +123,126 @@
 
       <section class="card items-pane" aria-labelledby="items-heading">
         <div class="title-row subtopic-title">
-          <h2 id="items-heading">{{ currentSubtopic()?.name ?? 'All questions' }}</h2>
+          <h2 id="items-heading">{{ currentSubtopic()?.name ?? (view() === 'questions' ? 'All questions' : 'The whole topic') }}</h2>
           @if (subtopicSearch(); as search) {
             <app-youtube-link [query]="search" />
           }
         </div>
-        <form class="filters" aria-label="Filter items">
-          <label class="field"
-            ><span>Status</span>
-            <select name="status" [(ngModel)]="store.statusFilter" (ngModelChange)="store.applyFilters()">
-              <option [ngValue]="null">Any</option>
-              @for (status of statuses; track status.value) {
-                <option [ngValue]="status.value">{{ status.label }}</option>
-              }
-            </select>
-          </label>
-          <label class="field"
-            ><span>Difficulty</span>
-            <select name="difficulty" [(ngModel)]="store.difficultyFilter" (ngModelChange)="store.applyFilters()">
-              <option [ngValue]="null">Any</option>
-              @for (difficulty of difficulties; track difficulty.value) {
-                <option [ngValue]="difficulty.value">{{ difficulty.label }}</option>
-              }
-            </select>
-          </label>
-          <div class="kind" role="group" aria-label="Question type">
-            <button
-              type="button"
-              class="btn btn-small"
-              [class.btn-primary]="!store.multipleChoice()"
-              [attr.aria-pressed]="!store.multipleChoice()"
-              (click)="store.showKind(false)"
-            >
-              Question &amp; answer
-            </button>
-            <button
-              type="button"
-              class="btn btn-small"
-              [class.btn-primary]="store.multipleChoice()"
-              [attr.aria-pressed]="store.multipleChoice()"
-              (click)="store.showKind(true)"
-            >
-              MCQ
-            </button>
-          </div>
-          @if (store.filtered()) {
-            <div class="filter-actions">
-              <button type="button" class="btn btn-small" (click)="store.clearFilters()">Clear</button>
-            </div>
+        @if (view() === 'subtopics') {
+          @if (lessonTopic(); as current) {
+            <app-lesson-panel
+              [topicId]="current.id"
+              [subtopicId]="selectedSubtopic()?.id ?? null"
+              [name]="selectedSubtopic()?.name ?? current.name"
+            />
           }
-        </form>
-
-        @if (store.error()) {
-          <app-error-banner [message]="store.error()" />
-        } @else if (store.loading() && !store.items()) {
-          <p class="skeleton" role="status">Loading items…</p>
-        } @else if (store.items(); as page) {
-          @if (page.items.length === 0) {
-            <div class="empty-state">
-              <p>
-                {{
-                  store.filtered()
-                    ? 'No questions match.'
-                    : store.multipleChoice()
-                      ? 'No MCQ questions here yet.'
-                      : selectedSubtopic()
-                        ? 'No questions in this subtopic or its subtopics yet.'
-                        : 'No questions in this topic yet.'
-                }}
-              </p>
-            </div>
-          } @else {
-            <nav class="steps" aria-label="Questions">
+        } @else {
+          <form class="filters" aria-label="Filter items">
+            <label class="field"
+              ><span>Status</span>
+              <select name="status" [(ngModel)]="store.statusFilter" (ngModelChange)="store.applyFilters()">
+                <option [ngValue]="null">Any</option>
+                @for (status of statuses; track status.value) {
+                  <option [ngValue]="status.value">{{ status.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="field"
+              ><span>Difficulty</span>
+              <select name="difficulty" [(ngModel)]="store.difficultyFilter" (ngModelChange)="store.applyFilters()">
+                <option [ngValue]="null">Any</option>
+                @for (difficulty of difficulties; track difficulty.value) {
+                  <option [ngValue]="difficulty.value">{{ difficulty.label }}</option>
+                }
+              </select>
+            </label>
+            <div class="kind" role="group" aria-label="Question type">
               <button
                 type="button"
                 class="btn btn-small"
-                aria-label="Previous question"
-                [disabled]="store.isFirst()"
-                (click)="store.previous()"
+                [class.btn-primary]="!store.multipleChoice()"
+                [attr.aria-pressed]="!store.multipleChoice()"
+                (click)="store.showKind(false)"
               >
-                &lt;
+                Question &amp; answer
               </button>
-              @for (step of store.steps(); track step.item.id) {
+              <button
+                type="button"
+                class="btn btn-small"
+                [class.btn-primary]="store.multipleChoice()"
+                [attr.aria-pressed]="store.multipleChoice()"
+                (click)="store.showKind(true)"
+              >
+                MCQ
+              </button>
+            </div>
+            @if (store.filtered()) {
+              <div class="filter-actions">
+                <button type="button" class="btn btn-small" (click)="store.clearFilters()">Clear</button>
+              </div>
+            }
+          </form>
+
+          @if (store.error()) {
+            <app-error-banner [message]="store.error()" />
+          } @else if (store.loading() && !store.items()) {
+            <p class="skeleton" role="status">Loading items…</p>
+          } @else if (store.items(); as page) {
+            @if (page.items.length === 0) {
+              <div class="empty-state">
+                <p>
+                  {{
+                    store.filtered()
+                      ? 'No questions match.'
+                      : store.multipleChoice()
+                        ? 'No MCQ questions here yet.'
+                        : selectedSubtopic()
+                          ? 'No questions in this subtopic or its subtopics yet.'
+                          : 'No questions in this topic yet.'
+                  }}
+                </p>
+              </div>
+            } @else {
+              <nav class="steps" aria-label="Questions">
                 <button
                   type="button"
-                  class="btn btn-small step"
-                  [class.btn-primary]="step.item.id === store.current()?.id"
-                  [class.btn-success]="step.item.id !== store.current()?.id && step.item.status === 'DONE'"
-                  [class.btn-danger]="step.item.id !== store.current()?.id && step.item.lastAnswerCorrect === false"
-                  [attr.aria-current]="step.item.id === store.current()?.id ? 'step' : null"
-                  [attr.aria-label]="
-                    step.number +
-                    (step.item.lastAnswerCorrect === false ? ', answered wrong' : step.item.status === 'DONE' ? ', completed' : '')
-                  "
-                  (click)="store.goTo(step.index)"
+                  class="btn btn-small"
+                  aria-label="Previous question"
+                  [disabled]="store.isFirst()"
+                  (click)="store.previous()"
                 >
-                  {{ step.number }}
+                  &lt;
                 </button>
-              }
-              <button type="button" class="btn btn-small" aria-label="Next question" [disabled]="store.isLast()" (click)="store.next()">
-                &gt;
-              </button>
-              <span class="text-muted">of {{ page.totalItems }}</span>
-            </nav>
-            <ul class="item-list" [attr.aria-busy]="store.loading()">
-              @for (item of shown(); track item.id) {
-                <li class="item-row" [id]="'item-' + item.id">
-                  <app-topic-question [item]="item" (deleteAsked)="askDeleteItem(item)" />
-                </li>
-              }
-            </ul>
+                @for (step of store.steps(); track step.item.id) {
+                  <button
+                    type="button"
+                    class="btn btn-small step"
+                    [class.btn-primary]="step.item.id === store.current()?.id"
+                    [class.btn-success]="step.item.id !== store.current()?.id && step.item.status === 'DONE'"
+                    [class.btn-danger]="step.item.id !== store.current()?.id && step.item.lastAnswerCorrect === false"
+                    [attr.aria-current]="step.item.id === store.current()?.id ? 'step' : null"
+                    [attr.aria-label]="
+                      step.number +
+                      (step.item.lastAnswerCorrect === false ? ', answered wrong' : step.item.status === 'DONE' ? ', completed' : '')
+                    "
+                    (click)="store.goTo(step.index)"
+                  >
+                    {{ step.number }}
+                  </button>
+                }
+                <button type="button" class="btn btn-small" aria-label="Next question" [disabled]="store.isLast()" (click)="store.next()">
+                  &gt;
+                </button>
+                <span class="text-muted">of {{ page.totalItems }}</span>
+              </nav>
+              <ul class="item-list" [attr.aria-busy]="store.loading()">
+                @for (item of shown(); track item.id) {
+                  <li class="item-row" [id]="'item-' + item.id">
+                    <app-topic-question [item]="item" (deleteAsked)="askDeleteItem(item)" />
+                  </li>
+                }
+              </ul>
+            }
           }
         }
       </section>

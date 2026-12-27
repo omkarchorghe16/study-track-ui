@@ -20,14 +20,20 @@ export interface DiagramArrow {
 @Component({
   selector: 'app-flow-diagram',
   template: `
-    <div class="scroll" role="region" tabindex="0" [attr.aria-label]="name()">
-      <svg [attr.viewBox]="'0 0 960 ' + height()" aria-hidden="true">
+    <div class="scroll" role="region" tabindex="0" [attr.aria-label]="label() || name()">
+      <svg
+        [class.own-size]="ownSize()"
+        [attr.width]="ownSize() ? width() : null"
+        [attr.height]="ownSize() ? height() : null"
+        [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
+        aria-hidden="true"
+      >
         <defs>
           <marker [attr.id]="'head-' + name()" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0 0L10 5L0 10z" />
           </marker>
         </defs>
-        @for (arrow of arrows(); track arrow.path) {
+        @for (arrow of arrows(); track $index) {
           <path class="line" [attr.d]="arrow.path" [attr.marker-end]="'url(#head-' + name() + ')'" />
           @if (arrow.label; as label) {
             <text class="note" [attr.x]="label.x" [attr.y]="label.y">{{ label.text }}</text>
@@ -35,13 +41,13 @@ export interface DiagramArrow {
         }
         @for (box of boxes(); track box.title) {
           <rect [attr.x]="box.x" [attr.y]="box.y" [attr.width]="box.width" height="60" rx="10" />
-          <text class="title" [attr.x]="box.x + box.width / 2" [attr.y]="box.y + 26">{{ box.title }}</text>
+          <text class="title" [attr.x]="box.x + box.width / 2" [attr.y]="box.y + (box.note ? 26 : 35)">{{ box.title }}</text>
           <text class="note" [attr.x]="box.x + box.width / 2" [attr.y]="box.y + 45">{{ box.note }}</text>
         }
       </svg>
     </div>
     <ul class="sr-only">
-      @for (arrow of arrows(); track arrow.path) {
+      @for (arrow of arrows(); track $index) {
         <li>{{ arrow.says }}</li>
       }
     </ul>
@@ -54,6 +60,11 @@ export interface DiagramArrow {
       display: block;
       width: 100%;
       min-width: 720px;
+    }
+    /* Scrolled, not shrunk, where it does not fit. */
+    svg.own-size {
+      width: auto;
+      min-width: 0;
     }
     rect {
       fill: var(--panel-raised);
@@ -84,6 +95,11 @@ export interface DiagramArrow {
 export class FlowDiagramComponent {
   /** Also used in the arrow head's id, so it has to be unique on the page and without spaces. */
   readonly name = input.required<string>();
+  /** Names the diagram for screen readers; the name does when there is none. */
+  readonly label = input('');
+  /** Drawn in its own size instead of as wide as the page. */
+  readonly ownSize = input(false);
+  readonly width = input(960);
   readonly height = input.required<number>();
   readonly boxes = input.required<DiagramBox[]>();
   readonly arrows = input.required<DiagramArrow[]>();

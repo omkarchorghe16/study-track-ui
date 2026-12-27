@@ -208,7 +208,7 @@ export class ItemViewComponent {
         this.deleteBusy.set(false);
         this.confirmingDelete.set(false);
         this.toastService.showSuccess(`Item “${item.title}” deleted.`);
-        this.router.navigate(['/topics', item.topicId], { queryParams: { subtopic: item.subtopicId } });
+        this.router.navigate(['/topics', item.topicId], { queryParams: { subtopic: item.subtopicId, view: 'questions' } });
       },
       error: (error: unknown) => {
         this.deleteBusy.set(false);

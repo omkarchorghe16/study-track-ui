@@ -1,0 +1,65 @@
+@for (section of sections(); track $index) {
+  <section>
+    @if (section.title) {
+      <h3>{{ section.title }}</h3>
+    }
+    @for (paragraph of section.paragraphs; track $index) {
+      <p>{{ paragraph }}</p>
+    }
+    @switch (section.kind) {
+      @case ('LIST') {
+        <ul>
+          @for (item of section.items; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+      @case ('STEPS') {
+        <ol>
+          @for (item of section.items; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ol>
+      }
+      @case ('TABLE') {
+        <!-- Focusable so that the keyboard can scroll a wide table. -->
+        <div class="table-wrap" role="region" tabindex="0" [attr.aria-label]="section.title || 'Comparison'">
+          <table>
+            <thead>
+              <tr>
+                @for (header of section.headers; track $index) {
+                  <th scope="col">{{ header }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of section.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index) {
+                    <td>{{ cell }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @case ('CODE') {
+        <app-rich-content [html]="section.codeHtml" />
+      }
+      @case ('DIAGRAM') {
+        @if (section.diagram; as diagram) {
+          <app-flow-diagram
+            [name]="'lesson-' + $index"
+            [label]="section.title || 'Diagram'"
+            [ownSize]="true"
+            [width]="diagram.width"
+            [height]="diagram.height"
+            [boxes]="diagram.boxes"
+            [arrows]="diagram.arrows"
+          />
+        }
+      }
+    }
+  </section>
+}

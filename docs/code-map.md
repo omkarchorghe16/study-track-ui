@@ -10,10 +10,10 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `/dashboard` (also `/`) | `features/dashboard/` (`widget-order.ts`: the user's order; study time counted by `core/services/study-time.service.ts`) | stats (with study goal), progress |
 | `/start` | `features/start/` (role picker, also shown on an empty dashboard) | catalog |
 | `/catalog` | `features/catalog/` | catalog, users, toast |
-| `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `flow-diagram.component.ts`) | users |
+| `/admin/architecture` | `features/admin/architecture.component.ts` (content in `architecture.content.ts`, drawn by `shared/components/flow-diagram/`) | users |
 | `/admin` | `features/admin/` (reuses the import and explanation panels of `features/catalog/`) | catalog, catalog-drafts, explanations, users, toast |
 | `/topics` | `features/topics/` | topics, toast |
-| `/topics/:id` | `features/topic-detail/` | topics, subtopics, items, progress, imports, explanations, users, speech, toast |
+| `/topics/:id` | `features/topic-detail/` (`lesson-panel.component.ts`: what to read about a subtopic; `lesson-diagram.ts` places the boxes of its diagrams) | topics, subtopics, lessons, items, progress, imports, explanations, users, speech, toast |
 | `/subtopics/:id/study` | `features/subtopic-study/` (reuses the explanation panel of `features/topic-detail/`) | subtopics, items, progress, explanations, discussions, toast |
 | `/saved` | `features/saved/` | items |
 | `/notes` | `features/notes/` (`quick-notes.component.ts`: own notes and to-do lists in square tiles, typed or spoken, every line with its checkbox, saved as written) | notes, dictation, items |
@@ -31,7 +31,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | Service | Calls |
 |---|---|
 | `admin-access` | none (whether the user is an admin, through `users`) |
-| `admin` | `/admin/catalog/subtopics`, `/questions`, `/drafts/pending`, `/drafts/approve`, `/tracks/approve`, `/topics/approve`, `/admin/ai`, `/admin/reports` |
+| `admin` | `/admin/catalog/subtopics`, `/questions`, `/drafts/pending`, `/drafts/approve`, `/tracks/approve`, `/topics/approve`, `/admin/ai`, `/admin/ai/prompts`, `/admin/reports` |
 | `catalog-drafts` | `/admin/catalog/subtopics/{id}/drafts`, `/questions/preview`, `/questions/import`, `/topics/{id}/coverage`, `/questions/extract`, `/subtopics/missing`, `/import-prompt` |
 | `catalog` | `/catalog/*`, `/admin/catalog/import`, `/documents/preview`, `/visibility`, `/tracks/{id}`, `/topics/{id}`, `/catalog/preferred-roles` |
 | `discussions` | `/discussions` |
@@ -41,6 +41,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `imports` | `/imports`, `/imports/{id}`, `.../candidates`, `.../approve` |
 | `items` | `/items`, `/items/duplicate-check`, `/subtopics/{id}/items`, `/topics/{id}/items` |
 | `layout-preferences` | none (localStorage) |
+| `lessons` | `/topics/{id}/lesson` |
 | `media` | `/media` |
 | `notes` | `/notes` |
 | `practice` | `/practice` |
@@ -66,8 +67,8 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `shared/ui/` | error-banner, empty-state, pager, youtube-link |
 | `core/guards/` | admin guard for `/admin` and `/admin/architecture` |
 | `core/http/` | http-policy interceptor (retry, timeout, one copy of identical reads, short cache) |
-| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, progress-bar, toast-host |
+| `shared/components/` | shell, dialog, confirm-dialog, subtopic-tree, choice-list (multiple choice), rich-content, explanation-view, flow-diagram, progress-bar, toast-host |
 | `shared/editor/` | Quill image upload and paste handling, editor HTML helpers |
-| `shared/util/` | speech text, word matching for search boxes, study hours |
+| `shared/util/` | speech text, code as HTML, word matching for search boxes, study hours |
 
 "Add questions" runs through `core/services/question-writer.service.ts`. Who sees edit and delete controls comes from `core/services/admin-access.service.ts`. Minimised menus are remembered by `core/services/layout-preferences.service.ts`. Writing a role's pending topics and questions is shown on the Roles and Topics tabs, and `core/services/writing-status.service.ts` follows the jobs for it and for the sidebar's `shared/components/notifications/`. Short lists page with `shared/ui/pager.component.ts`. The sidebar study timer is in `core/services/focus-timer.service.ts`; the Ctrl/⌘K palette (`shared/components/command-palette/`) uses the search and topics services. It is the only way into search (the sidebar has no Search item) and links to `/search` for filters. On `/admin`, questions the AI writes wait for approval; imported and hand-written ones are published at once. The Subtopics tab lists every subtopic with a search over role, topic and name; "Add question" (`add-question-dialog.component.ts`) writes one by hand; "Generate questions" asks how many in `generate-questions-dialog.component.ts`. Catalog questions are not listed there.

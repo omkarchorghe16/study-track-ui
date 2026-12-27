@@ -124,6 +124,9 @@ sequenceDiagram
   after repeated failures, and keeps what it saved, so pressing it again continues.
 - **Explanations are text, not HTML.** `ExplanationViewComponent` draws them with Angular's escaping; only the code
   example goes through `RichContentComponent`, escaped first.
+- **A lesson explains a subtopic before its questions** (`LessonPanelComponent`). It is saved and shared like an explanation,
+  but written as a list of sections, because an admin's prompt decides what they are. The API fixes the kinds of section, and
+  `LessonViewComponent` draws each. The AI gives a diagram as arrows only; `lesson-diagram.ts` places the boxes.
 - **Reading aloud uses the browser** (`SpeechService`, Web Speech API): free, nothing is sent anywhere. Code is skipped,
   and the icon is hidden where speech is missing. Leaving the page or starting another answer stops it.
 - **Keys stay on the server.** The Settings page only says whether each provider's key is set.

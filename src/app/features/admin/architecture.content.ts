@@ -1,4 +1,4 @@
-import { DiagramArrow, DiagramBox } from './flow-diagram.component';
+import { DiagramArrow, DiagramBox } from '../../shared/components/flow-diagram/flow-diagram.component';
 
 /** What the Architecture page shows. Update it with any change to these flows or rules. */
 export const SYSTEM_BOXES: DiagramBox[] = [
@@ -79,6 +79,11 @@ export const RULES = [
     rule: 'AI providers',
     today:
       'Gemini, Groq, Anthropic, OpenAI, in that order. Switched-off and keyless ones are skipped, and one that fails is skipped for the rest of the day.',
+  },
+  {
+    rule: 'Subtopic explanations',
+    today:
+      'Written once by the AI when a learner asks, following the prompt under Admin, AI prompts, then shared by everyone. An admin can rewrite one.',
   },
   { rule: 'AI limits', today: 'Each feature can be switched off; calls per day are limited (300 unless changed).' },
   { rule: 'Marking an item done', today: 'Flashcards: three “Good” or “Easy” ratings in a row.' },

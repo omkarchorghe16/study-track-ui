@@ -41,7 +41,7 @@ type Page = TestPage<TopicDetailComponent>;
 
 /** The topic with three questions, carrying on at the second. */
 async function open(admin = false, inputs: Record<string, unknown> = {}): Promise<Page> {
-  const page = await openPage(TopicDetailComponent, { id: '2', ...inputs });
+  const page = await openPage(TopicDetailComponent, { id: '2', view: 'questions', ...inputs });
   await page.answer('GET', '/users/me', { id: 1, displayName: 'Tester', admin });
   await answerTopic(page);
   return page;
@@ -80,7 +80,7 @@ describe('TopicDetailComponent', () => {
   });
 
   it('shows why the topic or its questions could not be loaded', async () => {
-    const page = await openPage(TopicDetailComponent, { id: '2' });
+    const page = await openPage(TopicDetailComponent, { id: '2', view: 'questions' });
     await page.fail('GET', '/topics/2', 404, 'Topic 2 not found');
     await page.answer('GET', '/topics/2/items/next', { itemId: null, position: null });
     await page.fail('GET', '/topics/2/items', 500);
@@ -124,7 +124,7 @@ describe('TopicDetailComponent', () => {
   });
 
   it('searches the questions and shows only the subtopics found', async () => {
-    const page = await openPage(TopicDetailComponent, { id: '2' });
+    const page = await openPage(TopicDetailComponent, { id: '2', view: 'questions' });
     await page.answer('GET', '/topics/2', topic);
     const node = (id: number, name: string, children: object[] = []) => ({ ...tree[0], id, name, children });
     await page.answer('GET', '/topics/2/subtopics', [
@@ -268,7 +268,7 @@ describe('TopicDetailComponent', () => {
       .find((each) => each.textContent!.includes('Collections'))!
       .click();
 
-    expect(navigate).toHaveBeenCalledWith([], { queryParams: { subtopic: 5 }, replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith([], { queryParams: { subtopic: 5 }, queryParamsHandling: 'merge', replaceUrl: true });
     expect(page.requests('PUT', '/sessions')[0].request.body).toEqual({ topicId: 2, subtopicId: 5, itemId: null });
   });
 
@@ -280,5 +280,38 @@ describe('TopicDetailComponent', () => {
 
     expect(listed.request.params.get('includeSubtopics')).toBe('true');
     expect(page.element.querySelector('.breadcrumbs strong')!.textContent).toBe('Collections');
+  });
+
+  it('starts with what to read about the picked subtopic, without its questions', async () => {
+    const page = await openPage(TopicDetailComponent, { id: '2', subtopic: '5' });
+    await page.answer('GET', '/topics/2', topic);
+    expect(page.requests('GET', '/topics/2/lesson')).toHaveLength(0);
+    await page.answer('GET', '/topics/2/subtopics', tree);
+    const asked = await page.answer('GET', '/topics/2/lesson', null);
+
+    expect(asked.request.params.get('subtopicId')).toBe('5');
+    expect(page.control('Subtopics').getAttribute('aria-pressed')).toBe('true');
+    expect(page.element.querySelector('#items-heading')!.textContent).toBe('Collections');
+    expect(page.find('Search YouTube for Java Collections (opens in a new tab)')).toBeDefined();
+    expect(page.find('Explain with AI: Collections')).toBeDefined();
+    expect(page.element.querySelector('form.filters')).toBeNull();
+  });
+
+  it('shows the whole topic when no subtopic is picked', async () => {
+    const page = await openPage(TopicDetailComponent, { id: '2' });
+    await answerTopic(page);
+    const asked = await page.answer('GET', '/topics/2/lesson', null);
+
+    expect(asked.request.params.has('subtopicId')).toBe(false);
+    expect(page.find('Explain with AI: Java')).toBeDefined();
+  });
+
+  it('keeps the chosen view in the address', async () => {
+    const page = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await page.click('Q&A');
+    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { view: 'questions' }, queryParamsHandling: 'merge', replaceUrl: true });
+    await page.click('Subtopics');
+    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { view: null }, queryParamsHandling: 'merge', replaceUrl: true });
   });
 });

@@ -51,6 +51,35 @@ const attempt = {
   questions: [{ itemId: 1, title: 'What is a sample?', difficulty: 'EASY', subtopicName: 'Sample subtopic' }],
 };
 
+/** One section of every kind. */
+const noParts = { text: '', items: [], headers: [], rows: [], language: '', code: '', arrows: [] };
+const lesson = {
+  topicId: 1,
+  subtopicId: 1,
+  provider: 'GROQ',
+  model: 'sample-model',
+  updatedAt: AT,
+  content: {
+    sections: [
+      { ...noParts, title: 'In short', kind: 'TEXT', text: 'A sample stands for the rest.' },
+      { ...noParts, title: 'Remember', kind: 'LIST', items: ['One', 'Two'] },
+      { ...noParts, title: 'In order', kind: 'STEPS', items: ['First', 'Then'] },
+      { ...noParts, title: 'Sample or whole', kind: 'TABLE', headers: ['Aspect', 'Sample', 'Whole'], rows: [['Size', 'Small', 'Large']] },
+      { ...noParts, title: 'In code', kind: 'CODE', language: 'java', code: 'int sample = 1;' },
+      {
+        ...noParts,
+        title: 'The flow',
+        kind: 'DIAGRAM',
+        arrows: [
+          { from: 'Whole', to: 'Sample', label: 'pick' },
+          { from: 'Sample', to: 'Result', label: '' },
+          { from: 'Result', to: 'Whole', label: 'tells about' },
+        ],
+      },
+    ],
+  },
+};
+
 /** A one-line Word file. */
 const SAMPLE_DOCX =
   'UEsDBBQAAAAIAAFrmV3mdcR+0gAAAIsBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH2QvVLDMAzHX8XnlasVGBh6SToAKzD0BXSOkvjw11luad++Sls6cIVR+n/8ZLebQ/BqT4Vdip1+NI3e9O32mImVKJE7Pdea1wBsZwrIJmWKooypBKwylgky2i+cCJ6a5hlsipViXdWlQ/ftK42481W9HWR9oRTyrNXLxbiwOo05e2exig77OPyirK4EI8mzh2eX+UEMGu4SFuVvwDX3Ic8ubiD1iaW+YxAXfKcywJDsLkjS/F9z5840js7SLb+05ZIsMbs4BW9uSkAXf+6H83f3J1BLAwQUAAAACAABa5ldXzOVUpUAAAAHAQAACwAAAF9yZWxzLy5yZWxzjc87DsIwDAbgq0Q+QJ0yMKCmXVi6Ii4QJW5T0TzkhNftycBAEQOjf//6LHfDw6/iRpyXGBS0jYSh70606lKD7JaURW2ErMCVkg6I2TjyOjcxUaibKbLXpY48Y9LmomfCnZR75E8DtqYYrQIebQvi/Ez0jx2naTF0jObqKZQfJ74aVdY8U1Fwj2zRvuOmsoB9h5sX+xdQSwMEFAAAAAgAAWuZXUs5HqaHAAAAtAAAABEAAAB3b3JkL2RvY3VtZW50LnhtbEXOwQ6DMAgG4Fdpep+4HXYwWp9gD9FZpiYWGorTvf2sO+zyEfgDoe33uJg3Sp6ZOnutatu7dmsCD2tEUnPElJuts5NqagDyMGH0ueKEdGQvluj1aGWEjSUk4QFznmmMC9zq+g7Rz2TLySeHT6mpIAV1Dx/wsiajuGvVQhkV5TSd/tbg/5L7AlBLAQIUAxQAAAAIAAFrmV3mdcR+0gAAAIsBAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAAWuZXV8zlVKVAAAABwEAAAsAAAAAAAAAAAAAAIABAwEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAAWuZXUs5HqaHAAAAtAAAABEAAAAAAAAAAAAAAIABwQEAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAADAAMAuQAAAHcCAAAAAA==';
@@ -80,6 +109,7 @@ const READS: [RegExp, unknown][] = [
   [/\/documents\/1\/file$/, Buffer.from(SAMPLE_DOCX, 'base64')],
   [/\/topics$/, [topic]],
   [/\/topics\/1$/, topic],
+  [/\/topics\/1\/lesson$/, lesson],
   [/\/topics\/1\/subtopics$/, [subtopicNode]],
   [/\/topics\/1\/items$/, page([summary])],
   [/\/topics\/1\/items\/subtopic-ids$/, [1]],
@@ -170,6 +200,18 @@ const READS: [RegExp, unknown][] = [
         questions: [
           { id: 1, question: 'What is a sample?', answer: 'An example.', difficulty: 'EASY', type: 'THEORY', draft: false, visible: true },
         ],
+      },
+    ],
+  ],
+  [
+    /\/admin\/ai\/prompts$/,
+    [
+      {
+        key: 'SUBTOPIC_LESSON',
+        name: 'Subtopic explanation',
+        description: 'Sample use.',
+        content: 'Explain the sample subtopic.',
+        updatedAt: AT,
       },
     ],
   ],
@@ -297,6 +339,7 @@ export const SCREENS = [
   '/start',
   '/topics',
   '/topics/1',
+  '/topics/1?view=questions',
   '/subtopics/1/study',
   '/saved',
   '/practice',

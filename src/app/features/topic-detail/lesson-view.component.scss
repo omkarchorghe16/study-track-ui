@@ -1,0 +1,28 @@
+:host {
+  display: grid;
+  gap: var(--space-5);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+/* Lets a wide table or diagram scroll in its section instead of widening the page. */
+section {
+  min-width: 0;
+}
+h3 {
+  margin: 0 0 var(--space-2);
+}
+p {
+  margin: 0 0 var(--space-2);
+  white-space: pre-line;
+}
+ul,
+ol {
+  margin: 0;
+  padding-left: 22px;
+}
+li {
+  margin: var(--space-1) 0;
+}
+td {
+  vertical-align: top;
+}

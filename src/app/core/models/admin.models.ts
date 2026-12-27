@@ -82,6 +82,15 @@ export interface AiControls {
   topics: { topicId: number; name: string; aiEnabled: boolean }[];
 }
 
+/** GET /api/v1/admin/ai/prompts: instructions to the AI that an admin can change. */
+export interface AiPrompt {
+  key: string;
+  name: string;
+  description: string;
+  content: string;
+  updatedAt: string;
+}
+
 /** GET /api/v1/admin/reports */
 export interface AnswerReport {
   id: number;
