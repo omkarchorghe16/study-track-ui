@@ -54,3 +54,16 @@ export interface LlmConnectionTest {
   provider: LlmProvider;
   model: string;
 }
+
+/** One provider in GET /api/v1/settings/llm/usage: counted by the API for today; limits are requests per day. */
+export interface LlmProviderUsage {
+  provider: LlmProvider;
+  requests: number;
+  failedRequests: number;
+  tokens: number;
+  /** Missing until the provider has told it. */
+  dailyLimit?: number;
+  remaining?: number;
+  toldAt?: string;
+  pausedUntil?: string;
+}

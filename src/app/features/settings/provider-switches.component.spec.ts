@@ -21,6 +21,17 @@ describe('ProviderSwitchesComponent', () => {
     fixture.componentRef.setInput('providers', [info('ANTHROPIC', false), info('GEMINI', true), info('GROQ', true)]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
+    http.expectOne('/api/v1/users/me').flush({ id: 1, displayName: 'Tester', admin: true });
+    fixture.detectChanges();
+    const today = { requests: 2, failedRequests: 0, tokens: 10 };
+    http.expectOne('/api/v1/settings/llm/usage').flush([
+      { provider: 'ANTHROPIC', ...today },
+      { provider: 'GROQ', ...today, dailyLimit: 1000, remaining: 998 },
+    ]);
+    fixture.detectChanges();
+    // Only for a provider that is on.
+    expect(page.querySelectorAll('app-provider-usage')).toHaveLength(1);
+    expect(page.querySelector('app-provider-usage')?.textContent).toContain('2 of 1,000');
     const approve = page.querySelector('button')!;
     expect(approve.disabled).toBe(true);
 

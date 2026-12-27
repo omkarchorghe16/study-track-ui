@@ -220,6 +220,21 @@ const READS: [RegExp, unknown][] = [
   [/\/practice\/1$/, attempt],
   [/\/imports$/, []],
   [
+    /\/settings\/llm\/usage$/,
+    [
+      {
+        provider: 'GROQ',
+        requests: 5,
+        failedRequests: 1,
+        tokens: 1200,
+        dailyLimit: 1000,
+        remaining: 977,
+        toldAt: AT,
+        pausedUntil: AT,
+      },
+    ],
+  ],
+  [
     /\/settings\/llm$/,
     {
       provider: 'GROQ',
@@ -234,6 +249,7 @@ const READS: [RegExp, unknown][] = [
           defaultBaseUrl: 'https://example.invalid',
           apiKeyRequired: true,
           apiKeyConfigured: true,
+          enabled: true,
         },
       ],
     },

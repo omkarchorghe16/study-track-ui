@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { LlmConnectionTest, LlmSettings, LlmSettingsRequest, LlmProvider } from '../models/llm-settings.models';
+import { LlmConnectionTest, LlmProvider, LlmProviderUsage, LlmSettings, LlmSettingsRequest } from '../models/llm-settings.models';
 
 const LLM_SETTINGS_URL = '/api/v1/settings/llm';
 
@@ -20,6 +20,11 @@ export class SettingsService {
   /** Tests the given settings without saving them, or the saved ones when `request` is omitted. */
   testLlmConnection(request?: LlmSettingsRequest): Observable<LlmConnectionTest> {
     return this.http.post<LlmConnectionTest>(`${LLM_SETTINGS_URL}/test`, request ?? null);
+  }
+
+  /** Admin only: today's use of each AI provider and its daily limit where known. */
+  listLlmUsage(): Observable<LlmProviderUsage[]> {
+    return this.http.get<LlmProviderUsage[]>(`${LLM_SETTINGS_URL}/usage`);
   }
 
   /** Admin only: switches on exactly these providers for the whole app. */

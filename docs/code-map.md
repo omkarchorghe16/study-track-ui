@@ -47,7 +47,7 @@ same commit (`scripts/check-docs.sh` checks routes and services). Paths are unde
 | `progress` | `/items/{id}/progress`, `/subtopics/{id}/complete`, `/reviews`, `/reviews/due`, `/sessions` |
 | `question-writer` | none (runs AI writing through `catalog-drafts`, one subtopic at a time) |
 | `search` | `/items/search` |
-| `settings` | `/settings/llm`, `/settings/llm/providers` |
+| `settings` | `/settings/llm`, `/settings/llm/providers`, `/settings/llm/usage` |
 | `speech` | none (browser Web Speech API) |
 | `stats` | `/stats/overview`, `/stats/activity`, `/stats/study-time`, `/study-goal` |
 | `study-time` | none (counts study time and sends it through `stats`) |

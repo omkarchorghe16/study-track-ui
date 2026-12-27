@@ -1,13 +1,16 @@
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
-import { LLM_PROVIDER_LABELS, LlmProvider, LlmProviderInfo, LlmSettings } from '../../core/models/llm-settings.models';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { LLM_PROVIDER_LABELS, LlmProvider, LlmProviderInfo, LlmProviderUsage, LlmSettings } from '../../core/models/llm-settings.models';
+import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ProviderUsageComponent } from './provider-usage.component';
 
-/** Switches AI providers on or off for the whole app; nothing changes until Approve is pressed. */
+/** Switches AI providers on or off for the whole app; nothing changes until Approve is pressed. An admin also sees today's use of each. */
 @Component({
   selector: 'app-provider-switches',
   standalone: true,
+  imports: [ProviderUsageComponent],
   template: `
     <section class="card" aria-labelledby="providers-heading">
       <h2 id="providers-heading">AI providers</h2>
@@ -29,12 +32,27 @@ import { ToastService } from '../../core/services/toast.service';
               <span>{{ labels[option.provider] }}</span>
               <span class="note">{{ describe(option) }}</span>
             </label>
+            @if (usage().get(option.provider); as today) {
+              @if (option.enabled && (!option.apiKeyRequired || option.apiKeyConfigured)) {
+                <app-provider-usage [usage]="today" [label]="labels[option.provider]" />
+              }
+            }
           </li>
         }
       </ul>
-      <button type="button" class="btn btn-primary" [disabled]="!changed() || saving()" (click)="approve()">
-        {{ saving() ? 'Saving…' : 'Approve' }}
-      </button>
+      @if (usageError()) {
+        <p class="form-error" role="alert">{{ usageError() }}</p>
+      }
+      <div class="actions-row">
+        <button type="button" class="btn btn-primary" [disabled]="!changed() || saving()" (click)="approve()">
+          {{ saving() ? 'Saving…' : 'Approve' }}
+        </button>
+        @if (access.isAdmin()) {
+          <button type="button" class="btn" [disabled]="loadingUsage()" (click)="loadUsage()">
+            {{ loadingUsage() ? 'Refreshing…' : 'Refresh usage' }}
+          </button>
+        }
+      </div>
     </section>
   `,
   styles: `
@@ -67,6 +85,7 @@ import { ToastService } from '../../core/services/toast.service';
 export class ProviderSwitchesComponent {
   private readonly settingsService = inject(SettingsService);
   private readonly toastService = inject(ToastService);
+  protected readonly access = inject(AdminAccessService);
 
   readonly providers = input.required<LlmProviderInfo[]>();
   /** The settings after an approval. */
@@ -85,6 +104,33 @@ export class ProviderSwitchesComponent {
   protected readonly changed = computed(() => this.providers().some((option) => this.selected().has(option.provider) !== option.enabled));
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly usage = signal<ReadonlyMap<LlmProvider, LlmProviderUsage>>(new Map());
+  protected readonly loadingUsage = signal(false);
+  protected readonly usageError = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (this.access.isAdmin()) {
+        untracked(() => this.loadUsage());
+      }
+    });
+  }
+
+  protected loadUsage(): void {
+    this.loadingUsage.set(true);
+    this.usageError.set(null);
+    this.settingsService.listLlmUsage().subscribe({
+      next: (usage) => {
+        this.loadingUsage.set(false);
+        this.usage.set(new Map(usage.map((each) => [each.provider, each])));
+      },
+      error: (error: unknown) => {
+        this.loadingUsage.set(false);
+        this.usageError.set(apiErrorMessage(error, 'Could not load the usage.'));
+      },
+    });
+  }
 
   protected describe(option: LlmProviderInfo): string {
     const key = !option.apiKeyRequired || option.apiKeyConfigured ? '' : 'no API key';
