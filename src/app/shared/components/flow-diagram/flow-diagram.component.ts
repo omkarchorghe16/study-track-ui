@@ -55,6 +55,8 @@ export interface DiagramArrow {
   styles: `
     :host {
       display: block;
+      /* Keeps the words for screen readers here instead of at the end of the page. */
+      position: relative;
     }
     .scroll {
       overflow-x: auto;

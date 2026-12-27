@@ -482,9 +482,11 @@ test('a long explanation scrolls inside its card, with the reading controls and 
     code: '',
     arrows: [],
   };
+  // Its words for screen readers are off screen, and must not make the page longer.
+  const diagram = { ...part, kind: 'DIAGRAM', text: '', arrows: [{ from: 'Whole', to: 'Sample', label: 'pick' }] };
   const lesson = { topicId: 1, provider: 'GROQ', model: 'sample-model', updatedAt: '2026-01-15T10:00:00Z' };
   await page.route('**/topics/1/lesson*', (route) =>
-    route.fulfill({ json: { state: 'READY', lesson: { ...lesson, content: { sections: Array(20).fill(part) } } } }),
+    route.fulfill({ json: { state: 'READY', lesson: { ...lesson, content: { sections: [...Array(20).fill(part), diagram] } } } }),
   );
   await page.addInitScript(() => (window.speechSynthesis.speak = () => undefined));
   await page.goto('/topics/1');
