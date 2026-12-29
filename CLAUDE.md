@@ -65,6 +65,11 @@ The Notes page keeps to-do lists. Only when the user asks to work on them, read 
 (Kubernetes: 8091), entries with `kind` `TODO`; a list with `done` true is completed, and `body` has one item per line. Say which open
 items you found and ask about unclear ones, then build one at a time. Leave ticking a list as completed to the user, unless they ask for it.
 
+## Filling a role with content
+
+Topics, subtopics, explanations and questions for a role are written by Claude and saved through the API, not by the app's AI
+providers: follow `../study-track-api/.claude/skills/role-content/SKILL.md`.
+
 ## Before debugging "no data" problems
 
 Check that the API was started after the relevant change (`lsof -nP -iTCP:8084 -sTCP:LISTEN`). `ng serve`
