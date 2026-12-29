@@ -33,15 +33,25 @@ const toasts = () =>
     .toasts()
     .map((toast) => toast.message);
 
+const roleBox = (page: Page) => page.element.querySelector<HTMLInputElement>('[role="combobox"]:not(dialog *)')!;
+const roleGroups = (page: Page) =>
+  Array.from(page.element.querySelectorAll('app-role-select [role="group"]'), (group) => [
+    group.getAttribute('aria-label'),
+    ...Array.from(group.querySelectorAll('[role="option"]'), (option) => option.textContent!.trim()),
+  ]);
+async function press(page: Page, key: string): Promise<void> {
+  roleBox(page).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  await page.settle();
+}
+
 describe('CatalogComponent', () => {
   it('opens on the user’s own role and names one awaiting approval', async () => {
     const page = await open(false, [topic(21, 'CSS')]);
 
-    const groups = Array.from(page.element.querySelectorAll('optgroup'), (group) => [
-      group.label,
-      ...Array.from(group.querySelectorAll('option'), (option) => option.textContent!.trim()),
-    ]);
-    expect(groups).toEqual([
+    expect(roleBox(page).value).toBe('Frontend (1 topics)');
+    roleBox(page).click();
+    await page.settle();
+    expect(roleGroups(page)).toEqual([
       ['Your roles', 'Frontend (1 topics)', 'Data (awaiting approval)'],
       ['Other roles', 'Backend (2 topics)'],
     ]);
@@ -89,10 +99,37 @@ describe('CatalogComponent', () => {
 
   it('shows another role’s topics when it is chosen', async () => {
     const page = await open(false, [topic(21, 'CSS')]);
-    await page.type(page.element.querySelector('select')!, '1');
+    await page.type(roleBox(page), 'back');
+    expect(roleGroups(page)).toEqual([['Other roles', 'Backend (2 topics)']]);
+    await press(page, 'Enter');
+    expect(roleBox(page).value).toBe('Backend (2 topics)');
     await page.answer('GET', '/catalog/tracks/1/topics', []);
 
     expect(page.text).toContain('This role has no topics yet.');
+  });
+
+  it('keeps the role when what is typed matches none, or one that awaits approval', async () => {
+    const page = await open(false, [topic(21, 'CSS')]);
+    await page.type(roleBox(page), 'nothing like it');
+    expect(page.text).toContain('No role matches.');
+    await press(page, 'Enter');
+    await press(page, 'Escape');
+    expect(roleBox(page).value).toBe('Frontend (1 topics)');
+
+    await page.type(roleBox(page), 'data');
+    page.element.querySelector<HTMLElement>('app-role-select [role="option"]')!.click();
+    await press(page, 'Enter');
+    await press(page, 'Escape');
+    expect(roleBox(page).value).toBe('Frontend (1 topics)');
+  });
+
+  it('moves through the roles with the arrow keys', async () => {
+    const page = await open(false, [topic(21, 'CSS')]);
+    await press(page, 'ArrowDown');
+    await press(page, 'ArrowDown');
+    await press(page, 'Enter');
+    await page.answer('GET', '/catalog/tracks/1/topics', []);
+    expect(roleBox(page).value).toBe('Backend (2 topics)');
   });
 
   it('lets an admin rename and delete a topic', async () => {

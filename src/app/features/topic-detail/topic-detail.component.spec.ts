@@ -306,24 +306,30 @@ describe('TopicDetailComponent', () => {
     expect(page.find('Explain with AI: Java')).toBeDefined();
   });
 
-  it('goes to the next subtopic of the menu, whatever its depth, until the last', async () => {
+  it('goes through the subtopics of the menu, whatever their depth, and back', async () => {
     const page = await openPage(TopicDetailComponent, { id: '2' });
     const node = (id: number, name: string, children: object[] = []) => ({ ...tree[0], id, name, children });
     await page.answer('GET', '/topics/2', topic);
     await page.answer('GET', '/topics/2/subtopics', [node(5, 'Collections', [node(6, 'Maps')]), node(8, 'Threads')]);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     expect(page.element.querySelector('.all-items')!.textContent!.trim()).toBe('Java');
+    expect(page.control('Previous subtopic').disabled).toBe(true);
 
     for (const [name, id] of [
-      ['Collections', 5],
-      ['Maps', 6],
-      ['Threads', 8],
+      ['Next subtopic: Collections', 5],
+      ['Next subtopic: Maps', 6],
+      ['Next subtopic: Threads', 8],
+      ['Previous subtopic: Maps', 6],
+      ['Previous subtopic: Collections', 5],
     ]) {
-      await page.click(`Next subtopic: ${name}`);
+      await page.click(`${name}`);
       expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { subtopic: id } }));
       page.fixture.componentRef.setInput('subtopic', id);
       await page.settle();
     }
+    expect(page.control('Previous subtopic').disabled).toBe(true);
+    page.fixture.componentRef.setInput('subtopic', 8);
+    await page.settle();
     expect(page.control('Next subtopic').disabled).toBe(true);
   });
 

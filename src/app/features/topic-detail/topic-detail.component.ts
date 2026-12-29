@@ -104,11 +104,13 @@ export class TopicDetailComponent {
     const onScreen = this.view() === 'questions' ? this.store.current()?.subtopicId : undefined;
     return this.selectedSubtopic() ?? (onScreen === undefined ? null : findSubtopicNode(this.tree(), onScreen));
   });
-  /** The one after it in the menu, whatever its depth; the first when none is named. Null at the end. */
-  protected readonly nextSubtopic = computed(() => {
-    const listed = flattenSubtopics(this.shownTree());
-    return listed[listed.findIndex((each) => each.id === this.currentSubtopic()?.id) + 1] ?? null;
-  });
+  private readonly listedSubtopics = computed(() => flattenSubtopics(this.shownTree()));
+  /** Its place in the menu, whatever its depth; -1 when none is named. */
+  private readonly subtopicIndex = computed(() => this.listedSubtopics().findIndex((each) => each.id === this.currentSubtopic()?.id));
+  /** Null at the first subtopic, and when none is named. */
+  protected readonly previousSubtopic = computed(() => this.listedSubtopics()[this.subtopicIndex() - 1] ?? null);
+  /** The first when none is named. Null at the end. */
+  protected readonly nextSubtopic = computed(() => this.listedSubtopics()[this.subtopicIndex() + 1] ?? null);
   /** The topic once it is known what is picked in it, so that no other lesson is asked for first. */
   protected readonly lessonTopic = computed(() =>
     this.subtopic() === undefined || this.selectedSubtopic() || !this.loadingTree() ? this.topic() : null,

@@ -7,10 +7,10 @@
         ><span>Find among {{ list.length }} roles</span
         ><input type="search" [value]="filter()" (input)="filter.set($any($event.target).value)"
       /></label>
-      <div class="mine" role="group" aria-label="Your roles">
-        <span class="text-muted">Your roles</span>
-        @for (track of preferredTracks(); track track.id) {
-          @if (showTopics()) {
+      @if (showTopics()) {
+        <div class="mine" role="group" aria-label="Your roles">
+          <span class="text-muted">Your roles</span>
+          @for (track of preferredTracks(); track track.id) {
             <button
               type="button"
               class="btn btn-small btn-primary"
@@ -21,13 +21,11 @@
             >
               {{ track.name }}
             </button>
-          } @else {
-            <span class="chosen">{{ track.name }}</span>
+          } @empty {
+            <span class="text-muted">none picked yet</span>
           }
-        } @empty {
-          <span class="text-muted">none picked yet</span>
-        }
-      </div>
+        </div>
+      }
     </div>
   }
   @if (error()) {

@@ -97,6 +97,11 @@ describe('RolePickerComponent', () => {
     expect(catalog.setPreferredRole).toHaveBeenLastCalledWith(1, true);
     expect(listTopics).not.toHaveBeenCalled();
     expect(own.querySelector('fieldset')).toBeNull();
-    expect([...own.querySelectorAll('.chosen')].map((chip) => chip.textContent!.trim())).toEqual(['Data Analyst', 'Scrum Master']);
+    // Highlighted in the list only, not named a second time.
+    expect(own.querySelector('.mine')).toBeNull();
+    expect([...own.querySelectorAll('[aria-pressed="true"]')].map((button) => button.textContent!.replace('✓', '').trim())).toEqual([
+      'Data Analyst',
+      'Scrum Master',
+    ]);
   });
 });

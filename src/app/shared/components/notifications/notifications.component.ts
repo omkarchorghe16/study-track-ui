@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TopicProgress } from '../../../core/models/stats.models';
 import { StatsService } from '../../../core/services/stats.service';
@@ -8,43 +8,56 @@ import { DialogComponent } from '../dialog/dialog.component';
 const DUE_TOPICS = 5;
 
 /**
- * The sidebar's notifications: due flashcards for everyone and, for an admin, the roles being written. Their window opens
+ * The sidebar's notifications, a bell with a count that opens a panel: due flashcards for everyone and, for an admin, the roles being written. Their window opens
  * from here and minimising it puts it back.
  */
 @Component({
   selector: 'app-notifications',
   imports: [RouterLink, DialogComponent],
-  host: { '(document:keydown.escape)': 'open.set(false)' },
+  host: { '(document:keydown.escape)': 'open.set(false)', '(document:click)': 'closeFromOutside($event)' },
   template: `
-    <button type="button" class="bell" [attr.aria-expanded]="open()" title="Notifications" (click)="toggle()">
+    <button type="button" class="icon-btn bell" title="Notifications" [attr.aria-expanded]="open()" (click)="toggle()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg>
-      <span class="label">Notifications</span>
+      <span class="sr-only">Notifications</span>
       @if (count()) {
         <span class="count">{{ count() }}</span>
       }
     </button>
     @if (open()) {
-      <ul class="card menu">
-        @if (admin() && status.noteworthy().length) {
-          <li>
-            <button type="button" class="menu-row" (click)="showRoles()">
-              <strong>Roles and topics</strong>
-              <span class="text-muted">{{ rolesSummary() }}</span>
-            </button>
-          </li>
+      <section class="card menu" aria-labelledby="notifications-heading">
+        <header>
+          <h2 id="notifications-heading">Notifications</h2>
+          <button type="button" class="icon-btn" aria-label="Close notifications" title="Close" (click)="open.set(false)">✕</button>
+        </header>
+        @if (count()) {
+          <ul>
+            @if (admin() && status.noteworthy().length) {
+              <li>
+                <button type="button" class="menu-row" (click)="showRoles()">
+                  <span class="mark" aria-hidden="true">✍️</span>
+                  <span class="words">
+                    <strong>Roles and topics</strong>
+                    <span class="text-muted">{{ rolesSummary() }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+            @for (topic of due(); track topic.id) {
+              <li>
+                <a class="menu-row" [routerLink]="['/study', topic.id]" (click)="open.set(false)">
+                  <span class="mark" aria-hidden="true">{{ topic.icon || '📘' }}</span>
+                  <span class="words">
+                    <strong>{{ topic.name }}</strong>
+                    <span class="text-muted">{{ topic.dueCount }} {{ topic.dueCount === 1 ? 'flashcard' : 'flashcards' }} due</span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-muted empty">Nothing new.</p>
         }
-        @for (topic of due(); track topic.id) {
-          <li>
-            <a [routerLink]="['/study', topic.id]" (click)="open.set(false)">
-              <strong>{{ topic.name }}</strong>
-              <span class="text-muted">{{ topic.dueCount }} flashcards due</span>
-            </a>
-          </li>
-        }
-        @if (!count()) {
-          <li class="text-muted empty">Nothing new.</li>
-        }
-      </ul>
+      </section>
     }
     <app-dialog [open]="roles()" [wide]="true" heading="Roles and topics" (closed)="roles.set(false)">
       @if (roles()) {
@@ -69,6 +82,7 @@ const DUE_TOPICS = 5;
   styleUrl: './notifications.component.scss',
 })
 export class NotificationsComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly statsService = inject(StatsService);
   protected readonly status = inject(WritingStatusService);
 
@@ -101,6 +115,13 @@ export class NotificationsComponent {
       if (this.admin()) {
         this.status.refresh();
       }
+    }
+  }
+
+  protected closeFromOutside(event: Event): void {
+    // By the path of the click, as what was clicked may already be gone from the page.
+    if (!event.composedPath().includes(this.host.nativeElement)) {
+      this.open.set(false);
     }
   }
 

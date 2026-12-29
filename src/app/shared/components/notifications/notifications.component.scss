@@ -1,21 +1,7 @@
-:host {
-  display: block;
+.bell {
   position: relative;
 }
-.bell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 svg {
-  flex: none;
   width: 18px;
   height: 18px;
   fill: none;
@@ -25,35 +11,53 @@ svg {
   stroke-linejoin: round;
 }
 .count {
-  margin-left: auto;
-  min-width: 20px;
-  border-radius: 999px;
-  padding: 0 6px;
-  background: var(--sunken);
-  border: 1px solid var(--primary);
-  color: var(--text);
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-solid);
+  color: var(--on-primary);
   font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
 }
+/* Fixed, so the sidebar's own scrolling does not cut it off. */
 .menu {
   position: fixed;
   left: 12px;
   z-index: 20;
-  width: min(300px, calc(100vw - 24px));
-  max-height: 50vh;
+  width: min(320px, calc(100vw - 24px));
+  max-height: 60vh;
   overflow: auto;
-  margin: 6px 0 0;
-  padding: 6px;
-  list-style: none;
+  margin-top: 6px;
   box-shadow: var(--shadow);
 }
-.menu a,
-.menu button {
-  display: grid;
-  gap: 2px;
+.menu header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.menu h2 {
+  margin: 0;
+}
+.menu ul {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font: inherit;
@@ -61,13 +65,29 @@ svg {
   text-align: left;
   cursor: pointer;
 }
-.menu a:hover,
-.menu button:hover {
+.menu-row:hover {
   background: var(--overlay-1);
 }
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .empty {
-  padding: 8px 10px;
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
   font-size: var(--text-sm);
+  text-align: center;
 }
 .roles {
   max-height: 50vh;
@@ -85,27 +105,4 @@ svg {
 h3 {
   flex-basis: 100%;
   margin: 0;
-}
-@media (max-width: 900px) {
-  /* Hidden from sight only: it still names the button. */
-  .label {
-    position: absolute;
-    overflow: hidden;
-    clip-path: inset(50%);
-    width: 1px;
-  }
-  .bell {
-    justify-content: center;
-    padding-inline: 4px;
-  }
-}
-:host-context(.minimised) .label {
-  position: absolute;
-  overflow: hidden;
-  clip-path: inset(50%);
-  width: 1px;
-}
-:host-context(.minimised) .bell {
-  justify-content: center;
-  padding-inline: 4px;
 }

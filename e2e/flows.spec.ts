@@ -133,7 +133,8 @@ test('a topic is opened by its card, removed and added back', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Remove Sample topic' })).toBeVisible();
 
   const card = (await page.locator('.topic-card').first().boundingBox())!;
-  await page.mouse.click(card.x + card.width - 20, card.y + 20);
+  // Anywhere but the ✕ in the corner.
+  await page.mouse.click(card.x + card.width - 20, card.y + card.height - 10);
   await expect(page).toHaveURL(/\/topics\/1/);
 });
 
@@ -261,6 +262,24 @@ test('topics are grouped by role, and the catalog can add a whole role', async (
   await added;
 });
 
+test('typing in the catalog’s role box narrows the roles', async ({ page }) => {
+  const errors = collectErrors(page);
+  const roles = ['Java developer', 'Data analyst', 'Python developer'].map((name, index) => ({ id: index + 1, name, topicCount: 1 }));
+  await page.route('**/api/v1/catalog/tracks', (route) => route.fulfill({ json: roles }));
+  await page.route('**/api/v1/catalog/tracks/3/topics', (route) => route.fulfill({ json: [] }));
+  await page.goto('/catalog');
+  const box = page.getByRole('combobox', { name: 'Role' });
+  await box.click();
+  await expect(page.getByRole('option')).toHaveCount(3);
+  await box.pressSequentially('dev');
+  await expect(page.getByRole('option')).toHaveCount(2);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('option', { name: 'Python developer' }).click();
+  await expect(box).toHaveValue('Python developer (1 topics)');
+  await expect(page.getByText('This role has no topics yet.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('a catalog card opens the topic already added', async ({ page }) => {
   const added = { id: 5, trackId: 1, name: 'Kafka', subtopicCount: 1, questionCount: 1, copiedTopicId: 1 };
   await page.route('**/api/v1/catalog/tracks/1/topics', (route) => route.fulfill({ json: [added] }));
@@ -314,7 +333,8 @@ test('the roles being written open from the notifications and go back into them'
     }),
   );
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('button', { name: /^Notifications/ }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: /Roles and topics/ }).click();
   await expect(page.getByText('Writing, or waiting its turn…')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -502,6 +522,7 @@ test('a long explanation scrolls inside its card, with the reading controls and 
   await page.getByRole('button', { name: 'Next subtopic: Sample subtopic' }).click();
   await expect(page).toHaveURL(/subtopic=1/);
   await expect(page.getByRole('button', { name: 'Next subtopic' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Previous subtopic' })).toBeDisabled();
 });
 
 for (const width of [1280, 390]) {

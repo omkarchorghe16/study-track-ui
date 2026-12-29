@@ -1,0 +1,57 @@
+.box {
+  position: relative;
+}
+.box input {
+  padding-right: 34px;
+  text-overflow: ellipsis;
+}
+svg {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.list {
+  position: absolute;
+  z-index: 10;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--space-1);
+  box-shadow: var(--shadow);
+}
+.group-name {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.option {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.option:hover {
+  background: var(--overlay-1);
+}
+.option.active {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.option[aria-selected='true'] {
+  font-weight: 700;
+}
+.option[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.none {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+}

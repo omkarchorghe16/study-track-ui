@@ -6,8 +6,8 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
- * "Who are you?": pick the roles you are preparing for, saved at once, and, where topics are shown, add their topics. Picked roles are named beside
- * the search box, highlighted and come first on the next visit; the buttons keep their places while you click. Every role in the database is listed;
+ * "Who are you?": pick the roles you are preparing for, saved at once, and, where topics are shown, add their topics. Picked roles are highlighted and
+ * come first on the next visit (where topics are shown, they are also buttons beside the search box); the buttons keep their places while you click. Every role in the database is listed;
  * one not approved yet can be picked, and its topics appear once it is.
  */
 @Component({

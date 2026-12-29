@@ -24,30 +24,7 @@
       >
     } @else if (tracks().length) {
       <div class="role-row">
-        <label class="field track-field"
-          ><span>Role</span>
-          <select [value]="selectedTrackId()" (change)="selectTrack($event)">
-            @if (myTracks().length || waitingRoles().length) {
-              <optgroup label="Your roles">
-                @for (track of myTracks(); track track.id) {
-                  <option [value]="track.id" [selected]="track.id === selectedTrackId()">
-                    {{ track.name }} ({{ track.topicCount }} topics)
-                  </option>
-                }
-                @for (role of waitingRoles(); track role.id) {
-                  <option disabled>{{ role.name }} (awaiting approval)</option>
-                }
-              </optgroup>
-            }
-            <optgroup [label]="myTracks().length || waitingRoles().length ? 'Other roles' : 'Roles'">
-              @for (track of otherTracks(); track track.id) {
-                <option [value]="track.id" [selected]="track.id === selectedTrackId()">
-                  {{ track.name }} ({{ track.topicCount }} topics)
-                </option>
-              }
-            </optgroup>
-          </select>
-        </label>
+        <app-role-select class="track-field" [groups]="roleGroups()" [selectedId]="selectedTrackId()" (picked)="selectTrack($event)" />
         @if (isAdmin()) {
           <button type="button" class="btn btn-success" (click)="addingTopic.set(true)">Add topic</button>
         }

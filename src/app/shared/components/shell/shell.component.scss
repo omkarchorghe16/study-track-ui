@@ -21,11 +21,16 @@
   border-right: 1px solid var(--border);
   z-index: 5;
 }
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px;
+  gap: 8px;
+  margin-right: auto;
   font-weight: 700;
   font-size: var(--text-lg);
   letter-spacing: -0.02em;
@@ -127,7 +132,13 @@ svg {
 .minimised .sidebar {
   padding: 14px 8px;
 }
-.minimised .brand,
+.minimised .brand-row {
+  flex-direction: column;
+  gap: 8px;
+}
+.minimised .brand {
+  margin: 0;
+}
 .minimised nav a,
 .minimised .jump {
   justify-content: center;
@@ -151,9 +162,12 @@ svg {
   .sidebar {
     padding: 14px 8px;
   }
+  .brand-row {
+    flex-direction: column;
+    gap: 8px;
+  }
   .brand {
-    justify-content: center;
-    padding: 0;
+    margin: 0;
   }
   .name,
   nav span,
@@ -180,6 +194,9 @@ svg {
     padding: 8px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+  .layout .brand-row {
+    flex-direction: row;
   }
   nav {
     flex-direction: row;

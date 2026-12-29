@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Rows and navigation that happen to be buttons. A new action button is never added here.
-const notButtons = ['all-items', 'item-title', 'candidate-title', 'subtopic-name', 'jump', 'bell', 'menu-row'];
+const notButtons = ['all-items', 'item-title', 'candidate-title', 'subtopic-name', 'jump', 'menu-row'];
 const problems = [];
 
 for (const name of readdirSync('src', { recursive: true })) {

@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddTopicDialogComponent } from './add-topic-dialog.component';
 import { NameDialogComponent } from './name-dialog.component';
+import { RoleGroup, RoleSelectComponent } from './role-select.component';
 import { SubtopicPanelComponent } from './subtopic-panel.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TopicsService } from '../../core/services/topics.service';
@@ -25,6 +26,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     EmptyStateComponent,
     ErrorBannerComponent,
     NameDialogComponent,
+    RoleSelectComponent,
     ShellComponent,
     SubtopicPanelComponent,
     RouterLink,
@@ -40,11 +42,21 @@ export class CatalogComponent {
   protected readonly tracks = signal<CatalogTrack[]>([]);
   protected readonly preferred = signal<number[]>([]);
   protected readonly selectedTrackId = signal<number | null>(null);
-  protected readonly myTracks = computed(() => this.tracks().filter((track) => this.preferred().includes(track.id)));
-  protected readonly otherTracks = computed(() => this.tracks().filter((track) => !this.preferred().includes(track.id)));
+  private readonly myTracks = computed(() => this.tracks().filter((track) => this.preferred().includes(track.id)));
+  private readonly otherTracks = computed(() => this.tracks().filter((track) => !this.preferred().includes(track.id)));
   private readonly roles = signal<CatalogRoleSummary[]>([]);
   /** Picked roles the catalog does not show yet, named so that they are not missed. */
-  protected readonly waitingRoles = computed(() => this.roles().filter((role) => !role.ready && this.preferred().includes(role.id)));
+  private readonly waitingRoles = computed(() => this.roles().filter((role) => !role.ready && this.preferred().includes(role.id)));
+  /** What the role dropdown lists: the user's own roles first. */
+  protected readonly roleGroups = computed<RoleGroup[]>(() => {
+    const option = (track: CatalogTrack) => ({ id: track.id, label: `${track.name} (${track.topicCount} topics)` });
+    const mine = [
+      ...this.myTracks().map(option),
+      ...this.waitingRoles().map((role) => ({ id: role.id, label: `${role.name} (awaiting approval)`, disabled: true })),
+    ];
+    const others = { label: mine.length ? 'Other roles' : 'Roles', options: this.otherTracks().map(option) };
+    return mine.length ? [{ label: 'Your roles', options: mine }, others] : [others];
+  });
   protected readonly topics = signal<CatalogTopic[]>([]);
   protected readonly isAdmin = inject(AdminAccessService).isAdmin;
   protected readonly enrollingId = signal<number | null>(null);
@@ -131,8 +143,7 @@ export class CatalogComponent {
     }
   }
 
-  protected selectTrack(event: Event): void {
-    const trackId = Number((event.target as HTMLSelectElement).value);
+  protected selectTrack(trackId: number): void {
     this.selectedTrackId.set(trackId);
     this.loadTopics(trackId);
   }

@@ -134,7 +134,17 @@
           @if (tree().length) {
             <button
               type="button"
-              class="btn btn-small next-subtopic"
+              class="btn btn-small move-subtopic"
+              [disabled]="!previousSubtopic()"
+              [attr.aria-label]="previousSubtopic() ? 'Previous subtopic: ' + previousSubtopic()!.name : 'Previous subtopic'"
+              [title]="previousSubtopic()?.name ?? 'There is no subtopic before this'"
+              (click)="selectSubtopic(previousSubtopic()!.id)"
+            >
+              <span aria-hidden="true">‹</span> Previous
+            </button>
+            <button
+              type="button"
+              class="btn btn-small move-subtopic"
               [disabled]="!nextSubtopic()"
               [attr.aria-label]="nextSubtopic() ? 'Next subtopic: ' + nextSubtopic()!.name : 'Next subtopic'"
               [title]="nextSubtopic()?.name ?? 'This is the last subtopic'"

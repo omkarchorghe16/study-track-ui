@@ -51,6 +51,15 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       <span class="topic-icon" aria-hidden="true">{{ topic.icon || '📘' }}</span>
                       <span class="topic-name">{{ topic.name }}</span>
                     </a>
+                    <button
+                      type="button"
+                      class="icon-btn delete-btn remove"
+                      title="Remove from my topics"
+                      [attr.aria-label]="'Remove ' + topic.name"
+                      (click)="setRemoved(topic, true)"
+                    >
+                      ✕
+                    </button>
                     @if (topic.description) {
                       <p class="topic-description">{{ topic.description }}</p>
                     }
@@ -59,16 +68,6 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       {{ topic.itemCount && topic.percentDone === 100 ? '✓ Completed' : topic.percentDone + '% done' }}
                     </p>
                     <app-progress-bar [value]="topic.percentDone" [label]="topic.name + ' progress'"></app-progress-bar>
-                    <div class="actions-row">
-                      <button
-                        type="button"
-                        class="btn btn-small btn-danger"
-                        [attr.aria-label]="'Remove ' + topic.name"
-                        (click)="setRemoved(topic, true)"
-                      >
-                        Remove
-                      </button>
-                    </div>
                   </li>
                 }
               </ul>
@@ -141,6 +140,16 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       }
       .topic-link:hover .topic-name {
         color: var(--accent);
+      }
+      /* In the corner, above the link that covers the card. */
+      .remove {
+        position: absolute;
+        top: var(--space-2);
+        right: var(--space-2);
+        z-index: 1;
+      }
+      .role-group .topic-link {
+        padding-right: 28px;
       }
       .topic-icon {
         font-size: var(--text-xl);
