@@ -8,14 +8,26 @@
 @if (error()) {
   <app-error-banner [message]="error()" [retryable]="true" (retry)="reload()" />
 }
-@if (pending(); as groups) {
+@if (pending()) {
+  @if (roles().length) {
+    <label class="field field-search"
+      ><span>Role</span>
+      <select #choice (change)="pickRole(choice.value)">
+        <option value="" [selected]="!role()">All roles ({{ waitingCount() }})</option>
+        @for (each of roles(); track each.name) {
+          <option [value]="each.name" [selected]="role() === each.name">{{ each.name }} ({{ each.waiting }})</option>
+        }
+      </select>
+    </label>
+  }
   <app-approval-toolbar
-    [total]="waitingCount()"
+    [total]="listedCount()"
+    [allLabel]="role() ? 'Approve this role' : 'Approve all'"
     [selected]="selectedCount()"
     [busy]="busy()"
     (selectAll)="selectAll($event)"
     (approveSelected)="approveSelected()"
-    (approveAll)="approve(groups)"
+    (approveAll)="approve(listed())"
   />
   @for (group of shown(); track group.catalogSubtopicId) {
     <section class="card">
@@ -67,7 +79,7 @@
       </ol>
     </section>
   }
-  <app-pager [total]="groups.length" [(page)]="page" label="subtopics" />
+  <app-pager [total]="listed().length" [(page)]="page" label="subtopics" />
 } @else if (!error()) {
   <p class="skeleton" role="status">Loading…</p>
 }

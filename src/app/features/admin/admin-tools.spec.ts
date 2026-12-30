@@ -89,6 +89,47 @@ describe('admin tools', () => {
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Question approved.');
   });
 
+  it('approves the waiting questions of the picked role only', () => {
+    const fixture = TestBed.createComponent(CatalogQuestionsComponent);
+    const group = (id: number, role: string) => ({
+      catalogSubtopicId: id,
+      role,
+      topic: 'Java',
+      name: `Part ${id}`,
+      questions: [{ ...question, id: id * 10 }],
+    });
+    const pending = '/api/v1/admin/catalog/drafts/pending';
+    http.expectOne(pending).flush([group(1, 'Tester'), group(2, 'Developer'), group(3, 'Tester')]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const labelled = (text: string) => [...page.querySelectorAll('button')].find((each) => each.textContent!.trim() === text);
+    const options = () => Array.from(page.querySelectorAll('option'), (each) => each.textContent!.trim());
+    expect(options()).toEqual(['All roles (3)', 'Developer (1)', 'Tester (2)']);
+    expect(labelled('Approve all')).toBeDefined();
+
+    // A tick on a role that is then hidden must not be approved with the picked one.
+    page.querySelector<HTMLInputElement>('input[aria-label="Select Part 2 in Java"]')!.click();
+    const select = page.querySelector('select')!;
+    select.value = 'Tester';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('section').length).toBe(2);
+    expect(labelled('Approve selected (0)')!.disabled).toBe(true);
+    expect(labelled('Approve all')).toBeUndefined();
+
+    labelled('Approve this role')!.click();
+    const approval = http.expectOne('/api/v1/admin/catalog/drafts/approve');
+    expect(approval.request.body).toEqual({ ids: [10, 30] });
+    approval.flush({ approved: 2, added: 0 });
+    http.expectOne(pending).flush([group(2, 'Developer')]);
+    fixture.detectChanges();
+
+    // Nothing of the role waits any more, so the list goes back to all roles.
+    expect(options()).toEqual(['All roles (1)', 'Developer (1)']);
+    expect(labelled('Approve all')).toBeDefined();
+    expect(page.querySelectorAll('section').length).toBe(1);
+  });
+
   it('lists approved roles without topics first, then waiting ones, and approves all of those', () => {
     const fixture = TestBed.createComponent(CatalogRolesComponent);
     http.expectOne('/api/v1/admin/catalog/writing').flush([]);

@@ -39,8 +39,22 @@ export class CatalogQuestionsComponent {
 
   protected readonly pending = signal<PendingQuestions[] | null>(null);
   protected readonly page = signal(0);
-  protected readonly shown = computed(() => pageOf(this.pending() ?? [], this.page()));
-  protected readonly waitingCount = computed(() => (this.pending() ?? []).reduce((sum, each) => sum + each.questions.length, 0));
+  /** Every role with waiting questions, and how many. */
+  protected readonly roles = computed(() => {
+    const counts = new Map<string, number>();
+    for (const each of this.pending() ?? []) {
+      counts.set(each.role, (counts.get(each.role) ?? 0) + each.questions.length);
+    }
+    return [...counts].map(([name, waiting]) => ({ name, waiting })).sort((a, b) => a.name.localeCompare(b.name));
+  });
+  private readonly pickedRole = signal('');
+  /** The role the list is narrowed to; '' for all, also once nothing of the picked role waits any more. */
+  protected readonly role = computed(() => (this.roles().some((each) => each.name === this.pickedRole()) ? this.pickedRole() : ''));
+  /** What the list, Select all and the approve buttons cover. */
+  protected readonly listed = computed(() => (this.pending() ?? []).filter((each) => !this.role() || each.role === this.role()));
+  protected readonly shown = computed(() => pageOf(this.listed(), this.page()));
+  protected readonly listedCount = computed(() => this.listed().reduce((sum, each) => sum + each.questions.length, 0));
+  protected readonly waitingCount = computed(() => this.roles().reduce((sum, each) => sum + each.waiting, 0));
   /** Ticked subtopics; approving one approves all its waiting questions. */
   protected readonly selection = createSelection();
   protected readonly busy = signal(false);
@@ -57,8 +71,15 @@ export class CatalogQuestionsComponent {
     });
   }
 
+  /** Ticks of another role would be out of sight, so they are cleared. */
+  protected pickRole(role: string): void {
+    this.pickedRole.set(role);
+    this.page.set(0);
+    this.selection.set([]);
+  }
+
   protected selectAll(all: boolean): void {
-    this.selection.set(all ? (this.pending() ?? []).map((each) => each.catalogSubtopicId) : []);
+    this.selection.set(all ? this.listed().map((each) => each.catalogSubtopicId) : []);
   }
 
   /** How many questions the ticked subtopics hold. */
@@ -81,7 +102,7 @@ export class CatalogQuestionsComponent {
   }
 
   private picked(): PendingQuestions[] {
-    return (this.pending() ?? []).filter((each) => this.selection.ids().has(each.catalogSubtopicId));
+    return this.listed().filter((each) => this.selection.ids().has(each.catalogSubtopicId));
   }
 
   private run(change: Observable<unknown>, done: string): void {

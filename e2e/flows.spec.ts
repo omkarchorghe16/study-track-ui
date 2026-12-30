@@ -173,6 +173,29 @@ test('what waits for approval is shown first on both admin pages', async ({ page
   }
 });
 
+test('the waiting questions of one role are approved together', async ({ page }) => {
+  const group = (id: number, role: string) => ({
+    catalogSubtopicId: id,
+    role,
+    topic: 'Sample topic',
+    name: `Part ${id}`,
+    questions: [{ id, question: `Sample question ${id}?`, answer: 'Yes.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true }],
+  });
+  await page.route('**/api/v1/admin/catalog/drafts/pending', (route) =>
+    route.fulfill({ json: [group(1, 'Tester'), group(2, 'Developer'), group(3, 'Tester')] }),
+  );
+  await page.route('**/api/v1/admin/catalog/drafts/approve', (route) => route.fulfill({ json: { approved: 2, addedToMyTopics: 0 } }));
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Questions', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('Tester');
+  await expect(page.getByText('Sample question 2?')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  const approval = page.waitForRequest('**/api/v1/admin/catalog/drafts/approve');
+  await page.getByRole('button', { name: 'Approve this role' }).click();
+  expect((await approval).postDataJSON()).toEqual({ ids: [1, 3] });
+});
+
 test('a search on the topic page narrows the subtopics menu and the questions', async ({ page }) => {
   await page.goto('/topics/1?view=questions');
   await page.route('**/api/v1/topics/1/items/subtopic-ids?*', (route) => route.fulfill({ json: [] }));

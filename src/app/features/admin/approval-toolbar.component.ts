@@ -12,7 +12,7 @@ import { Component, input, output } from '@angular/core';
       <button type="button" class="btn btn-small btn-primary" [disabled]="busy() || !selected()" (click)="approveSelected.emit()">
         Approve selected ({{ selected() }})
       </button>
-      <button type="button" class="btn btn-small" [disabled]="busy()" (click)="approveAll.emit()">Approve all</button>
+      <button type="button" class="btn btn-small" [disabled]="busy()" (click)="approveAll.emit()">{{ allLabel() }}</button>
     } @else {
       <span class="text-muted">Nothing waits for approval.</span>
     }
@@ -31,6 +31,8 @@ export class ApprovalToolbarComponent {
   readonly total = input.required<number>();
   readonly selected = input.required<number>();
   readonly busy = input(false);
+  /** Names the last button when the list is narrowed, so it says what it covers. */
+  readonly allLabel = input('Approve all');
   readonly selectAll = output<boolean>();
   readonly approveSelected = output<void>();
   readonly approveAll = output<void>();
