@@ -8,13 +8,21 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent, pageOf } from '../../shared/ui/pager.component';
 import { ApprovalToolbarComponent } from './approval-toolbar.component';
+import { EditQuestionDialogComponent } from './edit-question-dialog.component';
 import { QuestionSearchComponent } from './question-search.component';
 import { createSelection } from './selection';
 
 /** Every question waiting for approval, grouped by its role, topic and subtopic. */
 @Component({
   selector: 'app-catalog-questions',
-  imports: [ApprovalToolbarComponent, RichContentComponent, ErrorBannerComponent, PagerComponent, QuestionSearchComponent],
+  imports: [
+    ApprovalToolbarComponent,
+    EditQuestionDialogComponent,
+    RichContentComponent,
+    ErrorBannerComponent,
+    PagerComponent,
+    QuestionSearchComponent,
+  ],
   templateUrl: './catalog-questions.component.html',
   styles: `
     .card {
@@ -30,6 +38,9 @@ import { createSelection } from './selection';
     }
     li {
       margin-bottom: 6px;
+    }
+    .options {
+      margin: 4px 0;
     }
   `,
 })
@@ -57,6 +68,8 @@ export class CatalogQuestionsComponent {
   protected readonly waitingCount = computed(() => this.roles().reduce((sum, each) => sum + each.waiting, 0));
   /** Ticked subtopics; approving one approves all its waiting questions. */
   protected readonly selection = createSelection();
+  /** The waiting question open in the edit dialog. */
+  protected readonly editing = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -95,6 +108,11 @@ export class CatalogQuestionsComponent {
     const ids = groups.flatMap((group) => group.questions.map((question) => question.id));
     const done = ids.length === 1 ? 'Question approved.' : `${ids.length} questions approved.`;
     this.run(this.adminService.approveQuestions(ids), done);
+  }
+
+  protected finishEdit(): void {
+    this.editing.set(null);
+    this.reload();
   }
 
   protected reject(questionId: number): void {

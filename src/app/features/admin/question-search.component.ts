@@ -9,6 +9,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
+import { EditQuestionDialogComponent } from './edit-question-dialog.component';
 
 const PAGE = 10;
 const TYPING_PAUSE_MS = 300;
@@ -21,7 +22,7 @@ interface Group {
 /** Finds any catalog question by words. Nothing is read until something is typed, then one page at a time. */
 @Component({
   selector: 'app-question-search',
-  imports: [ConfirmDialogComponent, RichContentComponent, ErrorBannerComponent, PagerComponent],
+  imports: [ConfirmDialogComponent, EditQuestionDialogComponent, RichContentComponent, ErrorBannerComponent, PagerComponent],
   template: `
     <h2>Find questions</h2>
     <label class="field field-search"
@@ -47,6 +48,14 @@ interface Group {
                       &ngsp;<span class="badge">Awaiting approval</span>
                     }
                   </span>
+                  <button
+                    type="button"
+                    class="btn btn-small btn-edit"
+                    [attr.aria-label]="'Edit question: ' + question.question"
+                    (click)="editing.set(question.id)"
+                  >
+                    Edit
+                  </button>
                   <button
                     type="button"
                     class="icon-btn delete-btn"
@@ -89,6 +98,7 @@ interface Group {
     } @else if (!error()) {
       <p class="skeleton" role="status">Searching…</p>
     }
+    <app-edit-question-dialog [questionId]="editing()" (saved)="finishEdit()" (closed)="editing.set(null)" />
     <app-confirm-dialog
       [open]="!!doomed()"
       heading="Delete this question?"
@@ -121,6 +131,9 @@ interface Group {
       justify-content: space-between;
       gap: 8px;
     }
+    .found > span {
+      flex: 1;
+    }
     .answer {
       white-space: pre-wrap;
     }
@@ -129,7 +142,9 @@ interface Group {
 export class QuestionSearchComponent {
   private readonly adminService = inject(AdminService);
   private readonly toastService = inject(ToastService);
-  readonly deleted = output<void>();
+  /** A question was corrected or deleted. */
+  readonly changed = output<void>();
+  protected readonly editing = signal<number | null>(null);
   protected readonly doomed = signal<FoundQuestion | null>(null);
   private readonly asked = new Subject<{ search: string; page: number; wait: number }>();
 
@@ -181,6 +196,12 @@ export class QuestionSearchComponent {
     this.asked.next({ search, page: 0, wait: TYPING_PAUSE_MS });
   }
 
+  protected finishEdit(): void {
+    this.editing.set(null);
+    this.changed.emit();
+    this.turn(this.page());
+  }
+
   protected deleteDoomed(): void {
     const doomed = this.doomed();
     if (!doomed) {
@@ -190,7 +211,7 @@ export class QuestionSearchComponent {
     this.adminService.deleteQuestion(doomed.id).subscribe({
       next: () => {
         this.toastService.showSuccess('Question deleted.');
-        this.deleted.emit();
+        this.changed.emit();
         // The last one of a page leaves the page empty, so step back.
         this.turn(this.found()?.items.length === 1 ? Math.max(0, this.page() - 1) : this.page());
       },

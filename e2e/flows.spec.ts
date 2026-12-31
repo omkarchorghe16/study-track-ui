@@ -179,7 +179,18 @@ test('the waiting questions of one role are approved together', async ({ page })
     role,
     topic: 'Sample topic',
     name: `Part ${id}`,
-    questions: [{ id, question: `Sample question ${id}?`, answer: 'Yes.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true }],
+    questions: [
+      {
+        id,
+        question: `Sample question ${id}?`,
+        answer: 'Yes.',
+        difficulty: 'EASY',
+        type: 'THEORY',
+        options: [],
+        draft: true,
+        visible: true,
+      },
+    ],
   });
   await page.route('**/api/v1/admin/catalog/drafts/pending', (route) =>
     route.fulfill({ json: [group(1, 'Tester'), group(2, 'Developer'), group(3, 'Tester')] }),
@@ -401,6 +412,23 @@ test('questions are read only once words are typed', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Sample track › Sample topic › Sample part' })).toBeVisible();
   await expect(search.getByText('What is a sample?')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('the options of a question can be corrected', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Questions', exact: true }).click();
+  await page.getByLabel('Find by role, topic, subtopic or question').fill('sample');
+  await page.locator('app-question-search').getByRole('button', { name: 'Edit question: What is a sample?' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Option A', { exact: true })).toHaveValue('A rule');
+  await dialog.getByLabel('Option B is right').check();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const saved = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/admin/catalog/questions/1'));
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  expect((await saved).postDataJSON()).toMatchObject({ options: ['A rule', 'An example'], correctOption: 1 });
+  await expect(dialog).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test('dashboard widgets can be moved, stay moved, and each day says how long was studied', async ({ page }) => {

@@ -25,7 +25,16 @@ describe('admin tools', () => {
   afterEach(() => http.verify());
 
   const visibility = '/api/v1/admin/catalog/visibility';
-  const question = { id: 7, question: 'Why?', answer: 'Because.', difficulty: 'EASY', type: 'THEORY', draft: true, visible: true };
+  const question = {
+    id: 7,
+    question: 'Why?',
+    answer: 'Because.',
+    difficulty: 'EASY',
+    type: 'THEORY',
+    draft: true,
+    visible: true,
+    options: [],
+  };
   const button = (page: HTMLElement, label: string) => page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
   it('lists every subtopic, finds one by any of its names and asks before deleting', () => {

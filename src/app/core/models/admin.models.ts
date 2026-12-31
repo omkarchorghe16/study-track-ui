@@ -15,6 +15,21 @@ export interface ContentQuestion {
   /** Set for questions that keep a document's formatting. */
   questionHtml?: string;
   answerHtml?: string;
+  /** Empty for a question that is not multiple choice. */
+  options: string[];
+  /** Position of the right option, from 0. */
+  correctOption?: number;
+}
+
+/** PUT /api/v1/admin/catalog/questions/{id}. Without options, the ones there stay. */
+export interface QuestionChange {
+  difficulty: Difficulty;
+  question: string;
+  answer: string;
+  explanation?: string;
+  codeExample?: string;
+  options?: string[];
+  correctOption?: number;
 }
 
 export interface ContentSubtopic {

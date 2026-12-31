@@ -4,10 +4,12 @@ import { Observable } from 'rxjs';
 import {
   AiPrompt,
   AnswerReport,
+  ContentQuestion,
   ContentSubtopic,
   FoundQuestions,
   PendingQuestions,
   PendingSubtopic,
+  QuestionChange,
   SubtopicRow,
 } from '../models/admin.models';
 
@@ -58,6 +60,14 @@ export class AdminService {
 
   approveQuestions(ids: number[]): Observable<unknown> {
     return this.http.post(`${CATALOG_URL}/drafts/approve`, { ids });
+  }
+
+  getQuestion(id: number): Observable<ContentQuestion> {
+    return this.http.get<ContentQuestion>(`${CATALOG_URL}/questions/${id}`);
+  }
+
+  updateQuestion(id: number, change: QuestionChange): Observable<void> {
+    return this.http.put<void>(`${CATALOG_URL}/questions/${id}`, change);
   }
 
   deleteQuestion(id: number): Observable<void> {

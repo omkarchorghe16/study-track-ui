@@ -1,0 +1,76 @@
+<app-dialog [open]="questionId() !== null" heading="Edit question" [wide]="true" (closed)="closed.emit()">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+  @if (loaded()) {
+    <form (submit)="$event.preventDefault(); save()">
+      <label class="field"
+        ><span>Question</span><textarea #q rows="4" maxlength="4000" [value]="text()" (input)="text.set(q.value)"></textarea>
+      </label>
+      @if (multipleChoice()) {
+        <fieldset>
+          <legend>Options (mark the right one)</legend>
+          @for (option of options(); track $index; let i = $index) {
+            <div class="option">
+              <input
+                type="radio"
+                name="right-option"
+                [attr.aria-label]="'Option ' + letter(i) + ' is right'"
+                [checked]="right() === i"
+                (change)="right.set(i)"
+              />
+              <input
+                #o
+                class="input"
+                maxlength="500"
+                autocomplete="off"
+                [attr.aria-label]="'Option ' + letter(i)"
+                [value]="option"
+                (input)="changeOption(i, o.value)"
+              />
+              <button
+                type="button"
+                class="btn btn-small btn-danger"
+                [attr.aria-label]="'Remove option ' + letter(i)"
+                [disabled]="options().length <= fewest"
+                (click)="removeOption(i)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+          <button type="button" class="btn btn-small btn-success" [disabled]="options().length >= most" (click)="addOption()">
+            Add option
+          </button>
+        </fieldset>
+      }
+      <label class="field"
+        ><span>Answer</span><textarea #a rows="6" maxlength="20000" [value]="answer()" (input)="answer.set(a.value)"></textarea>
+      </label>
+      <label class="field"
+        ><span>Explanation (optional)</span
+        ><textarea #e rows="4" maxlength="20000" [value]="explanation()" (input)="explanation.set(e.value)"></textarea>
+      </label>
+      <label class="field"
+        ><span>Difficulty</span>
+        <select #level (change)="difficulty.set($any(level.value))">
+          <option value="EASY" [selected]="difficulty() === 'EASY'">Easy</option>
+          <option value="MEDIUM" [selected]="difficulty() === 'MEDIUM'">Medium</option>
+          <option value="HARD" [selected]="difficulty() === 'HARD'">Hard</option>
+        </select>
+      </label>
+      @if (!loaded()!.draft) {
+        <p class="text-muted">Copies already added to someone's topics are not changed.</p>
+      }
+      @if (problem()) {
+        <p class="text-muted" role="status">{{ problem() }}</p>
+      }
+      <div class="actions-row end">
+        <button type="button" class="btn" (click)="closed.emit()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy() || !!problem()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </form>
+  } @else if (!error()) {
+    <p class="skeleton" role="status">Loading…</p>
+  }
+</app-dialog>

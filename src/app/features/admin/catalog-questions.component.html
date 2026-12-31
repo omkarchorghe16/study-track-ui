@@ -60,11 +60,32 @@
             } @else {
               <strong>{{ question.question }}</strong>
             }
+            @if (question.options.length) {
+              <ul class="options">
+                @for (option of question.options; track $index) {
+                  <li>
+                    {{ option }}
+                    @if ($index === question.correctOption) {
+                      <strong>✓ right</strong>
+                    }
+                  </li>
+                }
+              </ul>
+            }
             @if (question.answerHtml) {
               <app-rich-content [html]="question.answerHtml" />
             } @else {
               <div class="text-muted">{{ question.answer }}</div>
             }
+            <button
+              type="button"
+              class="btn btn-small btn-edit"
+              [attr.aria-label]="'Edit question: ' + question.question"
+              [disabled]="busy()"
+              (click)="editing.set(question.id)"
+            >
+              Edit
+            </button>
             <button
               type="button"
               class="btn btn-small btn-danger"
@@ -83,4 +104,5 @@
 } @else if (!error()) {
   <p class="skeleton" role="status">Loading…</p>
 }
-<app-question-search (deleted)="reload()" />
+<app-question-search (changed)="reload()" />
+<app-edit-question-dialog [questionId]="editing()" (saved)="finishEdit()" (closed)="editing.set(null)" />
