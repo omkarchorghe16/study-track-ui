@@ -26,7 +26,9 @@ Unknown paths redirect to `/dashboard`. There is no login; the API acts as user 
 ## On every page
 
 - **Ctrl or ⌘ K** (or "Search…" in the sidebar; there is no Search menu item): search your topics, subtopics (`/api/v1/subtopics/search`, spaces and
-  hyphens ignored) and questions (`/api/v1/items/search`), and open one. Themes are under Settings → Appearance.
+  hyphens ignored) and questions (`/api/v1/items/search`), and open one.
+- **Light or dark:** the sun and moon button beside the search box switches the theme; the choice is kept in the browser. "Same as my system" and the
+  colour sets are under Settings → Appearance.
 - **Notifications**, the bell beside the logo (with a count; it opens a panel), for everyone: topics with flashcards due; for an admin also "Roles and topics", the roles being written, in a window that Minimise puts back there.
 - **Study timer** in the sidebar on wide screens: 25 minutes of focus, then a 5 minute break.
 - **Install:** `public/manifest.webmanifest` lets the browser install StudyTrack as an app. Offline, the built app shows what was already read (`ngsw-config.json`); nothing can be saved.

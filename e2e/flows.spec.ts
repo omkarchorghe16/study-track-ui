@@ -17,6 +17,20 @@ test('the main navigation moves between pages', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the menu switches between the light and the dark theme, and the choice stays', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/dashboard');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(errors).toEqual([]);
+});
+
 test('the search box finds a subtopic from the keyboard', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/dashboard');

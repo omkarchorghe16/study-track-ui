@@ -19,10 +19,21 @@
         </svg>
       </button>
     </div>
-    <button type="button" class="jump" aria-label="Search… ⌘K" (click)="palette.open()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Search…</span
-      ><kbd>⌘K</kbd>
-    </button>
+    <div class="search-row">
+      <button type="button" class="jump" aria-label="Search… ⌘K" (click)="palette.open()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4" /></svg><span>Search…</span
+        ><kbd>⌘K</kbd>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="theme.shown() === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
+        [title]="theme.shown() === 'dark' ? 'Light theme' : 'Dark theme'"
+        (click)="theme.toggleMode()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="theme.shown() === 'dark' ? sunIcon : moonIcon" /></svg>
+      </button>
+    </div>
     <nav aria-label="Main navigation">
       @for (link of links(); track link.path) {
         <a

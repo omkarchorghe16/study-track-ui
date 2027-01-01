@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AdminAccessService } from '../../../core/services/admin-access.service';
 import { FocusTimerService } from '../../../core/services/focus-timer.service';
 import { LayoutPreferencesService } from '../../../core/services/layout-preferences.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { NotificationsComponent } from '../notifications/notifications.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
@@ -27,8 +28,12 @@ export class ShellComponent {
   readonly focus = input(false);
   protected readonly timer = inject(FocusTimerService);
   protected readonly layout = inject(LayoutPreferencesService);
+  protected readonly theme = inject(ThemeService);
   private readonly access = inject(AdminAccessService);
   protected readonly isAdmin = this.access.isAdmin;
+  protected readonly sunIcon =
+    'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5';
+  protected readonly moonIcon = 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z';
   private readonly allLinks: readonly NavLink[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' },
     { path: '/catalog', label: 'Catalog', icon: 'M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13' },

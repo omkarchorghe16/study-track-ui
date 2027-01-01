@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
 /** `system` follows the operating system's light or dark setting. */
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -38,7 +38,15 @@ export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly darkQuery = this.document.defaultView?.matchMedia?.(DARK_QUERY) ?? null;
 
+  private readonly systemIsLight = signal(this.darkQuery?.matches === false);
+
   readonly mode = signal<ThemeMode>('dark');
+
+  /** The theme on screen: the chosen one, or the system's when the choice is to follow it. */
+  readonly shown = computed<'dark' | 'light'>(() => {
+    const mode = this.mode();
+    return mode === 'system' ? (this.systemIsLight() ? 'light' : 'dark') : mode;
+  });
 
   readonly palette = signal<Palette>('midnight');
 
@@ -46,7 +54,10 @@ export class ThemeService {
   readonly readingWidth = signal<ReadingWidth>('normal');
 
   constructor() {
-    this.darkQuery?.addEventListener('change', () => this.applyTheme());
+    this.darkQuery?.addEventListener('change', (event) => {
+      this.systemIsLight.set(!event.matches);
+      this.applyTheme();
+    });
   }
 
   /** Applies the saved choice; called once at startup. */
@@ -66,6 +77,11 @@ export class ThemeService {
       // Storage can be blocked (private mode); the choice then lasts until the page is reloaded.
     }
     this.applyTheme();
+  }
+
+  /** The menu's sun and moon button: from the theme on screen to the other one. */
+  toggleMode(): void {
+    this.changeMode(this.shown() === 'dark' ? 'light' : 'dark');
   }
 
   changePalette(palette: Palette): void {
@@ -98,9 +114,7 @@ export class ThemeService {
   }
 
   private applyTheme(): void {
-    const mode = this.mode();
-    const resolved = mode === 'system' ? (this.darkQuery?.matches === false ? 'light' : 'dark') : mode;
-    this.document.documentElement.dataset['theme'] = resolved;
+    this.document.documentElement.dataset['theme'] = this.shown();
     this.document.documentElement.dataset['palette'] = this.palette();
     this.document.documentElement.dataset['text'] = this.textSize();
     this.document.documentElement.dataset['width'] = this.readingWidth();
