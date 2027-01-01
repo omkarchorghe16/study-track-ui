@@ -1,12 +1,47 @@
 :host {
-  display: grid;
-  gap: var(--space-5);
+  display: flow-root;
+  container-type: inline-size;
   font-size: var(--text-md);
   line-height: 1.6;
 }
-/* Lets a wide table or diagram scroll in its section instead of widening the page. */
 section {
-  min-width: 0;
+  margin-bottom: var(--space-5);
+}
+section:last-child {
+  margin-bottom: 0;
+}
+.picture {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+
+  --diagram-background: var(--sunken);
+}
+/* Beside a picture these keep to their own column; where that would be too narrow they go below it. */
+.table,
+.code {
+  display: flow-root;
+  min-width: min(100%, 420px);
+}
+.list,
+.steps {
+  display: flow-root;
+  min-width: min(100%, 240px);
+}
+@container (min-width: 680px) {
+  .narrow {
+    float: left;
+    max-width: 56%;
+    margin-right: var(--space-5);
+  }
+}
+@container (min-width: 1000px) {
+  .medium {
+    float: left;
+    max-width: 62%;
+    margin-right: var(--space-5);
+  }
 }
 h3 {
   margin: 0 0 var(--space-2);

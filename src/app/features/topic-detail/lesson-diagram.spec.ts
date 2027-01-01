@@ -33,4 +33,10 @@ describe('layOutDiagram', () => {
   it('ends for arrows in a circle only', () => {
     expect(layOutDiagram([arrow('A', 'B'), arrow('B', 'A')]).boxes).toHaveLength(2);
   });
+
+  it('keeps the labels of neighbouring side arrows apart', () => {
+    const diagram = layOutDiagram([arrow('A', 'B'), arrow('B', 'C'), arrow('C', 'A', 'first'), arrow('C', 'A', 'second')]);
+
+    expect(diagram.arrows[2].label!.y).not.toBe(diagram.arrows[3].label!.y);
+  });
 });

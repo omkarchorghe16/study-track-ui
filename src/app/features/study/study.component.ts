@@ -14,6 +14,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { DiscussionPanelComponent } from '../subtopic-study/discussion-panel.component';
 import { ExplanationPanelComponent } from '../topic-detail/explanation-panel.component';
@@ -33,6 +34,7 @@ const CARDS_PER_SESSION = 100;
     ChoiceListComponent,
     EmptyStateComponent,
     ErrorBannerComponent,
+    CopyButtonComponent,
     ListenButtonComponent,
     ShellComponent,
     RouterLink,

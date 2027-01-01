@@ -3,6 +3,7 @@
     <div class="panel-head">
       <h3><span aria-hidden="true">✨</span> Detailed explanation</h3>
       <app-listen-button [source]="words" what="the detailed explanation" [iconOnly]="true" />
+      <app-copy-button [source]="words" what="the detailed explanation" [iconOnly]="true" />
       <span class="text-muted by" data-reading="skip">AI · {{ current.model }}</span>
       @if (isAdmin()) {
         <button type="button" class="btn btn-small" [disabled]="busy()" (click)="rewrite()">

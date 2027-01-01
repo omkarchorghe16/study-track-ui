@@ -24,7 +24,7 @@ export interface DiagramArrow {
       <svg
         [class.own-size]="ownSize()"
         [attr.width]="ownSize() ? width() : null"
-        [attr.height]="ownSize() ? height() : null"
+        [style.min-width.px]="ownSize() ? width() * smallest : null"
         [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
         aria-hidden="true"
       >
@@ -35,8 +35,10 @@ export interface DiagramArrow {
         </defs>
         @for (arrow of arrows(); track $index) {
           <path class="line" [attr.d]="arrow.path" [attr.marker-end]="'url(#head-' + name() + ')'" />
+        }
+        @for (arrow of arrows(); track $index) {
           @if (arrow.label; as label) {
-            <text class="note" [attr.x]="label.x" [attr.y]="label.y">{{ label.text }}</text>
+            <text class="note on-line" [attr.x]="label.x" [attr.y]="label.y">{{ label.text }}</text>
           }
         }
         @for (box of boxes(); track box.title) {
@@ -66,10 +68,11 @@ export interface DiagramArrow {
       width: 100%;
       min-width: 720px;
     }
-    /* Scrolled, not shrunk, where it does not fit. */
+    /* Shrunk a little where it does not fit, then scrolled, so that its words stay readable. */
     svg.own-size {
       width: auto;
-      min-width: 0;
+      max-width: 100%;
+      height: auto;
     }
     rect {
       fill: var(--panel-raised);
@@ -95,9 +98,19 @@ export interface DiagramArrow {
       font-size: var(--text-xs);
       fill: var(--muted);
     }
+    /* The line stops around its label. */
+    .on-line {
+      paint-order: stroke;
+      stroke: var(--diagram-background, var(--panel));
+      stroke-width: 6px;
+      stroke-linejoin: round;
+    }
   `,
 })
 export class FlowDiagramComponent {
+  /** The part of its own size a diagram is shrunk to at most. */
+  protected readonly smallest = 0.75;
+
   /** Also used in the arrow head's id, so it has to be unique on the page and without spaces. */
   readonly name = input.required<string>();
   /** Names the diagram for screen readers; the name does when there is none. */

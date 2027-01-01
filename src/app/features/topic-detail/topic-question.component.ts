@@ -3,6 +3,7 @@ import { ItemSummary, difficultyLabel, itemStatusLabel, itemTypeLabel } from '..
 import { AdminAccessService } from '../../core/services/admin-access.service';
 import { ChoiceListComponent } from '../../shared/components/choice-list/choice-list.component';
 import { RichContentComponent } from '../../shared/components/rich-content/rich-content.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { YoutubeLinkComponent } from '../../shared/ui/youtube-link.component';
 import { ExplanationPanelComponent } from './explanation-panel.component';
@@ -11,7 +12,14 @@ import { TopicQuestionsStore } from './topic-questions.store';
 /** The question on the topic page: its tick, its answer once opened, reading aloud, the AI answer and "did you get it right". */
 @Component({
   selector: 'app-topic-question',
-  imports: [ChoiceListComponent, ExplanationPanelComponent, ListenButtonComponent, RichContentComponent, YoutubeLinkComponent],
+  imports: [
+    ChoiceListComponent,
+    ExplanationPanelComponent,
+    CopyButtonComponent,
+    ListenButtonComponent,
+    RichContentComponent,
+    YoutubeLinkComponent,
+  ],
   templateUrl: './topic-question.component.html',
   styleUrl: './topic-question.component.scss',
 })

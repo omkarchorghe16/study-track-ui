@@ -63,6 +63,7 @@
               <h3>Model answer</h3>
               @if (item.answerHtml) {
                 <app-listen-button [source]="answer" what="the model answer" />
+                <app-copy-button [source]="answer" what="the model answer" />
               }
               <div #answer>
                 <app-rich-content [html]="item.answerHtml" emptyText="No answer is stored for this question."></app-rich-content>

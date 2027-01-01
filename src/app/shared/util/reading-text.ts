@@ -41,7 +41,20 @@ export interface ReadingChunk {
 
 /** The words under the element in reading order, cut into pieces to speak one after the other. */
 export function collectReading(root: Element): ReadingChunk[] {
-  return collectBlocks(root).flatMap(cutBlock);
+  return introductionFirst(collectBlocks(root)).flatMap(cutBlock);
+}
+
+/** What is marked data-reading="after-next", a picture shown before its introduction, is read after the element that follows it. */
+function introductionFirst(blocks: ReadingChunk[]): ReadingChunk[] {
+  const marked = blocks.map((block) => block.element.closest('[data-reading="after-next"]')).find(Boolean);
+  const next = marked?.nextElementSibling;
+  if (!next) {
+    return blocks;
+  }
+  const picture = blocks.filter((block) => marked.contains(block.element));
+  const others = blocks.filter((block) => !marked.contains(block.element));
+  const end = others.map((block) => next.contains(block.element)).lastIndexOf(true) + 1;
+  return [...others.slice(0, end), ...picture, ...others.slice(end)];
 }
 
 /** False once the words were replaced or taken off the page. */

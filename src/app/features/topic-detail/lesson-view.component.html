@@ -1,5 +1,5 @@
 @for (section of sections(); track $index) {
-  <section>
+  <section [class]="section.look" [attr.data-reading]="$first && section.diagram ? 'after-next' : null">
     @if (section.title) {
       <h3>{{ section.title }}</h3>
     }

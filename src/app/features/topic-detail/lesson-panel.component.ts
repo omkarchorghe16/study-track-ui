@@ -6,6 +6,7 @@ import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { LessonsService } from '../../core/services/lessons.service';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 import { LessonViewComponent } from './lesson-view.component';
 
@@ -19,7 +20,7 @@ export const POLL_MS = 3000;
  */
 @Component({
   selector: 'app-lesson-panel',
-  imports: [DatePipe, ErrorBannerComponent, LessonViewComponent, ListenButtonComponent],
+  imports: [DatePipe, ErrorBannerComponent, LessonViewComponent, CopyButtonComponent, ListenButtonComponent],
   templateUrl: './lesson-panel.component.html',
   styles: `
     .actions-row {

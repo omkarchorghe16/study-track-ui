@@ -8,6 +8,7 @@ const MARGIN = 10;
 /** A wider row goes on in the next one. */
 const LONGEST_ROW = 860;
 const LETTER_WIDTH = 8;
+const LABEL_STEP = 20;
 
 export interface LaidOutDiagram {
   width: number;
@@ -35,6 +36,7 @@ export function layOutDiagram(given: LessonArrow[]): LaidOutDiagram {
   });
 
   let lane = MARGIN + widest;
+  let side = 0;
   const arrows = given.map((arrow) => {
     const from = boxes.get(arrow.from)!;
     const to = boxes.get(arrow.to)!;
@@ -48,7 +50,8 @@ export function layOutDiagram(given: LessonArrow[]): LaidOutDiagram {
     return {
       path: `M${from.x + from.width} ${y1}H${lane}V${y2}H${to.x + to.width}`,
       says,
-      label: labelAt(lane, (y1 + y2) / 2, arrow.label),
+      // Not all at one height, where labels of neighbouring lines would cover each other.
+      label: labelAt(lane, (y1 + y2) / 2 + ((side++ % 3) - 1) * LABEL_STEP, arrow.label),
     };
   });
 

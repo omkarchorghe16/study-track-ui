@@ -62,6 +62,13 @@ answered. The search box at the top narrows both the subtopics menu and the ques
 Questions come easy first, then medium and hard. A switch by the filters shows written "Question & answer" (the default) or MCQ; the
 selected subtopic is highlighted in the tree and named in the breadcrumb.
 
+Beside Listen, every answer, AI explanation, lesson and AI chat reply has **Copy** (`shared/ui/copy-button`, `shared/util/copy-content.ts`): formatted
+HTML for Word, mail or documents and plain text for other programs, with code, tables and a closed "Explain more"; a diagram is copied as its arrows in words.
+
+A lesson starts with its first diagram. Where the page is wide enough the next words stand beside it (`lesson-view`); a wide diagram takes the whole
+width, and a table or code goes below the diagram when its column would be too narrow. Only the order on screen changes: what is saved stays, and Listen reads the
+introduction before the picture.
+
 Written questions, and multiple choice ones once answered, have an AI button (with a listen button on what it shows): it shows the saved in-depth explanation (with a comparison table where it helps) or has the AI
 write it. There is no "mark complete": a subtopic or topic is complete when all its questions are ticked or answered right.
 

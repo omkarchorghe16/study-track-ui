@@ -15,6 +15,7 @@
     <div class="actions-row">
       <span class="text-muted by">AI · {{ current.model }} · {{ current.updatedAt | date: 'mediumDate' }}</span>
       <app-listen-button [source]="words" [what]="'the explanation of ' + name()" />
+      <app-copy-button [source]="words" [what]="'the explanation of ' + name()" />
       @if (isAdmin() && !busy()) {
         <button type="button" class="btn btn-small" [attr.aria-label]="'Rewrite the explanation of ' + name()" (click)="write(true)">
           Rewrite

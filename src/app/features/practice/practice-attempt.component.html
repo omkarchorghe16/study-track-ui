@@ -60,6 +60,7 @@
             @if (revealed() || (item.choices?.length && q.result)) {
               @if (item.answerHtml) {
                 <app-listen-button [source]="answer" what="the answer" />
+                <app-copy-button [source]="answer" what="the answer" />
               }
               <div #answer>
                 @if (item.answerHtml) {

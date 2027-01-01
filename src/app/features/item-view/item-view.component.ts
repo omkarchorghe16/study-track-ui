@@ -17,6 +17,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ItemProgressPanelComponent } from './item-progress-panel.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 /**
@@ -30,6 +31,7 @@ import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
     ReportAnswerComponent,
     ChoiceListComponent,
     ErrorBannerComponent,
+    CopyButtonComponent,
     ListenButtonComponent,
     ShellComponent,
     RouterLink,
@@ -88,6 +90,7 @@ import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
               <h2 id="answer-heading" class="eyebrow">Answer</h2>
               @if (item.answerHtml) {
                 <app-listen-button [source]="answer" what="the answer" />
+                <app-copy-button [source]="answer" what="the answer" />
               }
               <div #answer>
                 <app-rich-content [html]="item.answerHtml" emptyText="No answer yet."></app-rich-content>

@@ -84,6 +84,7 @@
     @if (detail(); as detail) {
       @if (detail.answerHtml && (!detail.choices?.length || answered())) {
         <app-listen-button class="listen-btn" [source]="answer" what="the answer" [iconOnly]="true" />
+        <app-copy-button class="copy-btn" [source]="answer" what="the answer" [iconOnly]="true" />
       }
       @if (detail.choices?.length) {
         <app-choice-list

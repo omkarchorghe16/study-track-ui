@@ -8,6 +8,7 @@ Open the one file that answers your question.
 | What does each screen do? | [`screens.md`](screens.md) |
 | How is the app built (diagrams, technologies), and why? | [`architecture.md`](architecture.md) |
 | How do I run it locally, in Docker or in Kubernetes? | [`running-and-deploying.md`](running-and-deploying.md) |
+| What do other learning apps do, and which ideas could we build next? | [`learning-app-ideas.md`](learning-app-ideas.md) |
 | API contract, build plan | `study-track-api`, `docs/` |
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
 

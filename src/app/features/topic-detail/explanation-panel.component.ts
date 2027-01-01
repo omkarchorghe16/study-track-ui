@@ -5,6 +5,7 @@ import { AdminAccessService } from '../../core/services/admin-access.service';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { ExplanationsService } from '../../core/services/explanations.service';
 import { ExplanationViewComponent } from '../../shared/components/explanation-view/explanation-view.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 /**
@@ -14,7 +15,7 @@ import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 @Component({
   selector: 'app-explanation-panel',
   standalone: true,
-  imports: [ExplanationViewComponent, ListenButtonComponent],
+  imports: [ExplanationViewComponent, CopyButtonComponent, ListenButtonComponent],
   templateUrl: './explanation-panel.component.html',
   styleUrl: './explanation-panel.component.scss',
 })

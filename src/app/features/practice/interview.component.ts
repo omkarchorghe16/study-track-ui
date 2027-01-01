@@ -12,6 +12,7 @@ import { RichContentComponent } from '../../shared/components/rich-content/rich-
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { bodyBeyondTitle } from '../../shared/question-body';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { CopyButtonComponent } from '../../shared/ui/copy-button.component';
 import { ListenButtonComponent } from '../../shared/ui/listen-button.component';
 
 export const SECONDS_PER_QUESTION = 120;
@@ -40,6 +41,7 @@ interface Progress {
     AnswerCheckComponent,
     ChoiceListComponent,
     ErrorBannerComponent,
+    CopyButtonComponent,
     ListenButtonComponent,
     ShellComponent,
     RouterLink,

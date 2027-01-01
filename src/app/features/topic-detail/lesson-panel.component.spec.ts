@@ -213,7 +213,8 @@ describe('LessonPanelComponent', () => {
     );
 
     const view = page.element.querySelector('app-lesson-view')!;
-    expect(view.querySelector('ul li')!.textContent).toBe('Point');
+    expect(view.querySelector('section h3')!.textContent).toBe('Lookup'); // the picture first
+    expect(view.querySelector('ul:not(.sr-only) li')!.textContent).toBe('Point');
     expect(view.querySelector('ol li')!.textContent).toBe('Step');
     expect(view.querySelector('td')!.textContent).toBe('Order');
     expect(view.querySelector('pre')!.textContent).toContain('<img src=x onerror=alert(1)>');

@@ -53,6 +53,14 @@ describe('reading text', () => {
     expect(chunk.element.tagName).toBe('APP-FLOW-DIAGRAM');
   });
 
+  it('reads a picture that is shown before its introduction after it', () => {
+    expect(
+      texts(`<section data-reading="after-next"><h3>Picture</h3><p>A to B</p></section><section><h3>Intro</h3><p>Words</p></section>
+        <section><p>Rest</p></section>`),
+    ).toEqual(['Intro.', 'Words.', 'Picture.', 'A to B.', 'Rest.']);
+    expect(texts('<section data-reading="after-next"><p>Only a picture</p></section>')).toEqual(['Only a picture.']);
+  });
+
   it('never points outside the part being read', () => {
     const root = page('<button><span>The question</span></button>').querySelector('span')!;
     const [chunk] = collectReading(root);

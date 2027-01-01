@@ -67,6 +67,7 @@
             <h3 id="answer-heading" class="eyebrow">Answer</h3>
             @if (card.answerHtml) {
               <app-listen-button [source]="answer" what="the answer" />
+              <app-copy-button [source]="answer" what="the answer" />
             }
             <div #answer>
               <app-rich-content [html]="card.answerHtml" emptyText="No answer yet. Add one from the item page."></app-rich-content>
